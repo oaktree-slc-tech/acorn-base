@@ -1,0 +1,66 @@
+#! Guru Labs Helper Methods and Decorators
+import os, random, string, datetime, json, calendar
+from django.conf import settings
+
+from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
+
+POSITIVE = ('true', 'yes', 'affirmative', 'yup',)
+
+
+def gsetting(name, default=None): return getattr(settings, name, default)
+
+
+def unixtimestamp(dateobj): return calendar.timegm(dateobj.utctimetuple())
+
+
+def create_token(token_length, token_chars=string.ascii_letters+string.digits):
+	'''Generate a random token of the specified length from the supplied characters'''
+	return ''.join(random.choice(token_chars) for x in range(token_length))
+
+
+def convert2int(value):
+	'''Convert value to an integer'''
+	
+	# Convert value to integer
+	if type(value) == int: pass
+	else: value = int(value)
+	
+	# Verify conversion
+	if type(value) != int:
+		raise OperationError('Unable to convert object to integer',
+			error_code='incomplete-operation',
+			user_message='Unable to convert the value to an integer',
+			http_code=409)
+
+	return value
+
+
+def str2bool(boolval):
+	'''Convert the string value to an integer'''
+	if boolval.lower() in POSITIVE: return True
+	return False
+
+
+def file_identifer(filename, length=10, gprefix='guru'):
+	'''Creates a semi-randomized filename that can be used when uploading files
+		to prevent over-writing files uploaded by different users.
+		Returns both the random file identifier and the modified filename.
+		Preserves the file extension.'''
+	
+	prefix = ''.join(random.choice(string.ascii_letters) for i in range(length))
+	fext = os.path.splitext(filename)
+	return prefix, '.'.join((gprefix,
+		datetime.datetime.utcnow().strftime(settings.UPLOADS_DATETIME),
+		prefix, fext[1].strip('.')))
+
+
+def parse_request(request_content):
+	'''Attempt to parse a request body to a JSON object'''
+
+	try:
+		json_object = json.loads(request_content)
+		return json_object
+	except:
+		raise ParseError('Unable to parse JSON request',
+			error_code=settings.API_RBUILD_ERROR_PARSE_JSON,
+			user_message='Unable to parse request')

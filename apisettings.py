@@ -1,0 +1,13 @@
+# API - General Codes
+API_STATUS = 'status'
+API_MESSAGE = 'message'
+API_ERROR = 'error'
+API_MESSAGE_HEADER = 'header'
+API_OPTION = 'value'
+
+# API - Status Codes
+API_OP = 'operation'
+API_SUCCESS = 'success'
+API_FAIL = 'fail'
+API_OP_CANCELED = 'canceled'
+API_INIT = 'initialized'
