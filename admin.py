@@ -12,6 +12,9 @@ from django.core.urlresolvers import reverse
 from django.views.decorators.cache import never_cache
 from django.views.defaults import permission_denied, page_not_found, server_error
 
+from django.shortcuts import render_to_response
+from django.template import RequestContext
+
 from .helpers import parse_request
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
 from .errors import operation_error
@@ -59,6 +62,91 @@ def operation_results(response, status, operation=None):
 # Custom Model Admins - SearchModelAdmin, RestModelAdmin
 
 class GuruModelAdmin(admin.ModelAdmin):
+	'''ModelAdmin base blass for Guru Labs admin structures. The GuruModelAdmin
+		provides convenience properties and methods which make it easier to create
+		complex admin applications.
+
+		### Application and Model Labels
+		app_label: Model application label
+		model_label: Model label
+		app_model_labels: Returns a tuple of both the app_label and the model label
+
+		The app_model_labels are useful for creating URL structures that are
+		specific to a particular model, allowing for the same GuruModelAdmin structure
+		to be reused. By convention, URL names follow the convention:
+
+		'%s-%s-urlname' % self.app_model_labels
+
+		### Django Admin Object Row HTML
+		The GuruModelAdmin includes a custom view to add items to the Django admin
+		asynchronously using JavaScript. See the documentation for objectRowHtml
+		below for more information.
+	'''
+
+	objectid_fieldname = 'pk'
+	object_changeform = 'admin/guru/objectmanagementform.html'
+	objectrow_template = 'admin/guru/objectrow.html'
+
+	def get_urls(self):
+		urls = super(GuruModelAdmin, self).get_urls()
+		guru_urls = patterns('',
+			url(r'^(?P<objectid>.+)/admin/managementform/$', 
+				self.admin_site.admin_view(never_cache(self.objectManagementForm)),
+				name='%s-%s-object-changeform' % self.app_model_labels),
+			url(r'^(?P<objectid>.+)/admin/objectrow/$', 
+				self.admin_site.admin_view(never_cache(self.objectRowHtml)),
+				name='%s-%s-objectrow' % self.app_model_labels),
+		)
+		return guru_urls + urls
+
+	def objectManagementForm(self, request, objectid):
+		return self.objectRowHtml(request, objectid, changeform=True)
+
+	def objectRowHtml(self, request, objectid, changeform=False):
+		'''Return AJAX HTML which can be used to add items to the Django admin
+			asynchronously using JavaScript. Uses the object template defined
+			in the ModelAdmin property "objectrow_template" and the object field 
+			name in "objectid_fieldname" property to retrieve the specific row
+			of interest. Returns 404 if the object cannot be retrieved.			
+		'''
+
+		try: gobject = self.model.objects.get(**{self.objectid_fieldname : objectid})
+		except self.model.DoesNotExist: return page_not_found(request)
+		
+		def list_display():
+			'''Generator expression for the model admin list_display properties'''
+			if getattr(self, 'list_display'):
+				for mattr in self.list_display: yield getattr(gobject, mattr)
+
+		fcontext = {
+			'admin_form' : self, 
+			'object' : gobject, 
+			'list_display' : list_display,
+			'admin_change_url' : lambda: self.admin_change_url(gobject),
+		}
+		if changeform:
+
+			def form_listheaders():
+				'''Generator which returns model information for use as form headers'''
+				if getattr(self, 'list_display'):
+					for field_name in getattr(self, 'list_display'):
+						mfield = self.model._meta.get_field_by_name(field_name)[0]
+						yield {
+							'name' : mfield.verbose_name,
+						}
+
+			fcontext.update({
+				'objectrow_template_name' : self.objectrow_template,
+				'changeform_list_display' : form_listheaders,
+			})
+		
+		return render_to_response(self.object_changeform if changeform else self.objectrow_template, 
+			fcontext, context_instance=RequestContext(request))
+
+	def admin_change_url(self, object):
+		return reverse(
+			'admin:%s_%s_change' % self.app_model_labels,
+			args=(getattr(object, 'pk'),))
 
 	@property
 	def app_label(self): return self.model._meta.app_label.lower()
@@ -72,7 +160,8 @@ class GuruModelAdmin(admin.ModelAdmin):
 
 class SearchModelAdmin(GuruModelAdmin):
 	'''Provides a Django model admin which can be querried over a REST-like API.
-		Designed to be consumed via the jQuery UI autocomplete plugin.'''
+		Designed to be consumed via the jQuery UI autocomplete plugin
+	'''
 
 	def searchUrls(self):
 		return patterns('',
@@ -100,8 +189,8 @@ class SearchModelAdmin(GuruModelAdmin):
 	def objectLookup(self, request, lookupQuery=None, objectData=None):
 		'''Search the model attached to the view, return a JSON array of values which match
 			the admin lookupQuery. The returned data is converted to a format suitable for
-			use with jQuery autocomplete by the objectData method'''
-
+			use with jQuery autocomplete by the objectData method
+		'''
 		response = {}
 		if not lookupQuery: lookupQuery = self.objectLookupQuery
 		if not objectData: objectData = self.objectData
@@ -154,10 +243,10 @@ class RestModelAdmin(GuruModelAdmin):
 					gobject = self.createNewObject()
 
 					# Add API points
-					response['pk'] = gobject.pk
+					response[self.objectid_fieldname] = getattr(gobject, self.objectid_fieldname)
 					response['href'] = reverse(
 							'admin:%s-%s-update' % self.app_model_labels,
-							args=(gobject.pk,))
+							args=(getattr(gobject, self.objectid_fieldname),))
 					# Add API instance Urls
 					if hasattr(self, 'instanceApiUrls'):
 						if callable(getattr(self, 'instanceApiUrls')):
@@ -172,7 +261,7 @@ class RestModelAdmin(GuruModelAdmin):
 	def updateObject(self, request, objectid, response={}):
 
 		# Retrieve object reference
-		try: gobject = self.model.objects.get(pk=objectid)
+		try: gobject = self.model.objects.get(**{ self.objectid_fieldname : objectid})
 		except self.model.DoesNotExist: return page_not_found(request)
 
 		if request.method == 'POST':

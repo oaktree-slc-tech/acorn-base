@@ -1,0 +1,15 @@
+<tr class="row">
+<td class="action-checkbox"><input class="action-select" name="_selected_action"
+	type="checkbox" value="{{ object.pk }}" /></td>
+{% if list_display %}
+{% for attr in list_display %}
+{% if forloop.first %}
+<th><a href="{{ admin_change_url }}">{{ attr }}</a></th>
+{% else %}
+<td>{{ attr }}</td>
+{% endif %}
+{% endfor %}
+{% else %}
+<th><a href="{{ admin_change_url }}">{{ object }}</a></th>
+{% endif %}
+</tr>

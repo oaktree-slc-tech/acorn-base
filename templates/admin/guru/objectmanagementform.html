@@ -1,0 +1,18 @@
+<table id="result_list">
+<thead><tr>
+	<th scope="col" class="action-checkbox-column">
+		<div class="text"></div>
+		<span><input type="checkbox" id="action-toggle" style="display: inline-block;" /></span>
+		<div class="clear"></div>
+	</th>
+	{% for field in changeform_list_display %}
+	<th scope="col" class="sortable">
+		<div class="text"><a href="?o={{ forloop.counter }}">{{ field.name }}</a></div>
+		<div class="clear"></div>
+	</th>
+	{% endfor %}
+</tr></thead>
+<tbody>
+{% include objectrow_template_name %}
+</tbody>
+</table>
