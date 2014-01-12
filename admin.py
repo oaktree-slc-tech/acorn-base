@@ -1,4 +1,4 @@
-import json, sys, datetime, content, traceback
+import json, sys, datetime, traceback
 from django.conf import settings
 from django import forms
 from django.contrib import admin
@@ -16,6 +16,8 @@ from .helpers import parse_request
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
 from .errors import operation_error
 from .views import bad_request, object_lookup
+
+import guru.apisettings
 
 
 # Helper methods
@@ -38,7 +40,7 @@ def update_data(data, robject, object_message=None, response={}, **kwargs):
 		if object_message: object_message(response)
 
 		# Save changes, report status back to client
-		response[settings.API_STATUS] = settings.API_SUCCESS
+		response[guru.apisettings.API_STATUS] = guru.apisettings.API_SUCCESS
 		return HttpResponse(json.dumps(response))
 
 	except OperationError as err: return operation_error(err, response)
@@ -49,8 +51,8 @@ def update_data(data, robject, object_message=None, response={}, **kwargs):
 
 def operation_results(response, status, operation=None):
 	'''Return operation status'''
-	if operation: response[settings.API_OP] = operation
-	response[settings.API_STATUS] = status
+	if operation: response[guru.apisettings.API_OP] = operation
+	response[guru.apisettings.API_STATUS] = status
 	return HttpResponse(json.dumps(response))
 
 
