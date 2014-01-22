@@ -11,3 +11,7 @@ API_SUCCESS = 'success'
 API_FAIL = 'fail'
 API_OP_CANCELED = 'canceled'
 API_INIT = 'initialized'
+
+# API - Operation Codes
+API_OBJECT_UPDATE = 'object-updated'
+API_OBJECT_DELETE = 'object-delete'

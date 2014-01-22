@@ -15,7 +15,7 @@ from django.views.defaults import permission_denied, page_not_found, server_erro
 from django.shortcuts import render_to_response
 from django.template import RequestContext
 
-from .helpers import parse_request
+from .helpers import parse_request, operation_results
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
 from .errors import operation_error
 from .views import bad_request, object_lookup
@@ -50,13 +50,6 @@ def update_data(data, robject, object_message=None, response={}, **kwargs):
 	except: response['error'] = 'Unable to update the specified field'
 	
 	return HttpResponseBadRequest(json.dumps(response))
-
-
-def operation_results(response, status, operation=None):
-	'''Return operation status'''
-	if operation: response[guru.apisettings.API_OP] = operation
-	response[guru.apisettings.API_STATUS] = status
-	return HttpResponse(json.dumps(response))
 
 
 # Custom Model Admins - SearchModelAdmin, RestModelAdmin
