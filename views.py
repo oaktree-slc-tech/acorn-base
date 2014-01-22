@@ -61,6 +61,9 @@ class GuruApiRestView(View):
 	model_objectid_fieldname = None
 	
 	modelform = None
+	get_modelform = None
+
+	rest_readonly_fields = tuple()
 
 	def getObject(self, objectid):
 		return self.model.objects.get(**{ self.model_objectid_fieldname : objectid })
@@ -80,22 +83,40 @@ class GuruApiRestView(View):
 			# Parse request, retrieve parameters
 			udata = parse_request(request.body)
 
+			# Prevent overwriting a readonly field
+			invalid_keylist = set(udata.keys()).intersection(set(self.rest_readonly_fields))
+			if  len(invalid_keylist) > 0:
+				errorstring_keylist = ', '.join((str(key) for key in invalid_keylist))
+				raise OperationError('Unable to update file keys: %s' % errorstring_keylist, http_code=400)
+
 			# Retrieve object from database
 			try: gobject = self.getObject(objectid)
 			except self.model.DoesNotExist: return page_not_found(request)
 
-			# Validate model input, update user on outcome
-			forminstance = self.modelform(udata, instance=gobject)
+			# Retrieve model form
+			if self.modelform is None:
+				if not callable(self.get_modelform):
+					raise OperationError(
+						'No modelform class provided or get_modelform method specified', http_code=500)
+				formclass = self.get_modelform(request, obj=gobject)
+			else: formclass = self.modelform(instance=gobject)
+
+			# Convert model data to dictionary
+			odata = model_to_dict(gobject)
+			odata.update(udata)
+			forminstance = formclass(odata, instance=gobject)
+
+			# Validate model input, notify user
 			if forminstance.is_valid():
-				forminstance.save()
+				for mkey in udata.keys():
+					setattr(gobject, mkey, udata.get(mkey))
+				gobject.save()
 				return operation_results({}, guru.apisettings.API_SUCCESS,
 					guru.apisettings.API_OBJECT_UPDATE)
 
 			# Invalid form data, notify user
 			else:
-				return HttpResponse(
-					json.dumps(dict(forminstance.errors.items())), 
-					status_code=400)
+				return HttpResponseBadRequest(json.dumps(dict(forminstance.errors.items())))
 
 		except OperationError as err: return operation_error(err, response)
 		except Exception as err: return operation_error(OperationError(err.message), response)

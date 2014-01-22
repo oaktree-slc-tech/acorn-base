@@ -13,5 +13,8 @@ API_OP_CANCELED = 'canceled'
 API_INIT = 'initialized'
 
 # API - Operation Codes
-API_OBJECT_UPDATE = 'object-updated'
+API_OBJECT_UPDATE = 'object-update'
 API_OBJECT_DELETE = 'object-delete'
+
+# API - Error Codes
+API_JSON_PARSE_ERROR = 'error-parse-JSON'

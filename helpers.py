@@ -4,6 +4,8 @@ from django.conf import settings
 
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
 
+from django.http import HttpResponse, HttpResponseBadRequest
+
 import guru.apisettings
 
 POSITIVE = ('true', 'yes', 'affirmative', 'yup',)
@@ -64,7 +66,7 @@ def parse_request(request_content):
 		return json_object
 	except:
 		raise ParseError('Unable to parse JSON request',
-			error_code=settings.API_RBUILD_ERROR_PARSE_JSON,
+			error_code=guru.apisettings.API_JSON_PARSE_ERROR,
 			user_message='Unable to parse request')
 
 

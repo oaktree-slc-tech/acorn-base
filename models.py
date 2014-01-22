@@ -13,3 +13,7 @@ class GuruModel(models.Model):
 
 	@property
 	def app_model_labels(self): return self.app_label, self.model_label
+
+	class Meta:
+		abstract = True
+		verbose_name = 'Guru Labs Model Base Class'
