@@ -8,6 +8,8 @@ from django.views.defaults import permission_denied, page_not_found, server_erro
 
 from django.forms.models import model_to_dict
 
+from secure.guru_auth import secure_signature_cleanup
+
 from .helpers import parse_request, operation_results
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
 from .errors import operation_error
@@ -82,6 +84,7 @@ class GuruApiRestView(View):
 		try:
 			# Parse request, retrieve parameters
 			udata = parse_request(request.body)
+			secure_signature_cleanup(udata, allkeys=True)
 
 			# Prevent overwriting a readonly field
 			invalid_keylist = set(udata.keys()).intersection(set(self.rest_readonly_fields))

@@ -3,6 +3,7 @@ import json, traceback
 from django.conf import settings
 from django.http import HttpResponse, HttpResponseBadRequest
 
+import guru.apisettings
 
 # Error Classes
 
@@ -39,7 +40,7 @@ def operation_error(err, response):
     '''Return JSON encoded error message to user'''
 
     print traceback.print_exc()
-    response[settings.API_STATUS] = settings.API_FAIL
+    response[guru.apisettings.API_STATUS] = guru.apisettings.API_FAIL
     if err.error_code: response[settings.API_ERROR] = err.error_code
     if err.user_message: response[settings.API_MESSAGE] = err.user_message
     if err.http_code:

@@ -8,6 +8,7 @@ from django.http import HttpResponse, HttpResponseBadRequest
 
 import guru.apisettings
 
+
 POSITIVE = ('true', 'yes', 'affirmative', 'yup',)
 
 
