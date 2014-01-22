@@ -2,9 +2,12 @@
 import os, random, string, datetime, json, calendar
 from django.conf import settings
 
-from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
-
 from django.http import HttpResponse, HttpResponseBadRequest
+
+from django.utils.decorators import method_decorator
+
+from .errors import OperationError, AuthError, ConfigurationError, \
+	ConnectionError, ParseError, operation_error
 
 import guru.apisettings
 
@@ -76,3 +79,15 @@ def operation_results(response, status, operation=None):
 	if operation: response[guru.apisettings.API_OP] = operation
 	response[guru.apisettings.API_STATUS] = status
 	return HttpResponse(json.dumps(response))
+
+
+# Class Based View Decorators
+
+def report_operation_errors(view):
+
+	def _view(request, *args, **kwargs):
+		oresponse = {}
+
+		try: return view(request, *args, **kwargs)
+		except OperationError as err: return operation_error(err, oresponse)
+		except Exception as err: return operation_error(OperationError(err.message), oresponse)

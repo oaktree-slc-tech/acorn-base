@@ -13,6 +13,7 @@ API_OP_CANCELED = 'canceled'
 API_INIT = 'initialized'
 
 # API - Operation Codes
+API_OBJECT_CREATE = 'object-create'
 API_OBJECT_UPDATE = 'object-update'
 API_OBJECT_DELETE = 'object-delete'
 

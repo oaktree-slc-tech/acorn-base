@@ -17,3 +17,9 @@ class GuruModel(models.Model):
 	class Meta:
 		abstract = True
 		verbose_name = 'Guru Labs Model Base Class'
+
+	def updateData(self, key, value):
+		'''Update the value for the provided key. Override to provide custom logic
+			for updating custom types of data.'''
+
+		if hasattr(self, key): setattr(self, key, value)

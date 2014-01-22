@@ -50,7 +50,71 @@ def object_lookup(request, lookupQuery=None, objectData=None, response=None, **k
 
 # REST Views - Guru API
 
-class GuruApiRestView(View):
+class GuruApiBaseView(View):
+
+	model = None
+	model_objectid_fieldname = 'pk'
+	response_objectid_fieldname = 'id'
+
+	modelform = None
+	get_modelform = None
+
+
+	def getObject(self, objectid):
+		return self.model.objects.get(**{ self.model_objectid_fieldname : objectid })
+
+	def getObjectForm(self, request, request_data, instance=None):
+
+		# Retrieve model form
+		if self.modelform is None:
+			if not callable(self.get_modelform):
+				raise OperationError(
+					'No modelform class provided or get_modelform method specified', 
+					http_code=500)
+			formclass = self.get_modelform(request, obj=instance)
+		
+		else: formclass = self.modelform(instance=instance)
+
+		# Convert model data to dictionary
+		if instance: odata = model_to_dict(instance)
+		else: odata = {}
+
+		# Add request data to object data
+		odata.update(request_data)
+
+		# Return an instantiated form class to verify the data
+		return formclass(odata, instance=instance)
+
+
+class GuruApiCreateView(GuruApiBaseView):
+
+	def get(self, request): return bad_request(request)
+	def put(self, request): return bad_request(request)
+
+	def post(self, request, objectid):
+
+		response = {}
+
+		try:
+			# Parse request, retrieve parameters
+			odata = parse_request(request.body)
+			forminstance = self.getObjectForm(request, odata)
+
+			if forminstance.is_valid():
+				gobject = self.model(**forminstance.cleaned_data)
+				gobject.save()
+				response[self.response_objectid_fieldname] = getattr(gobject, self.response_objectid_fieldname)
+
+				return operation_results(response, guru.apisettings.API_SUCCESS,
+					guru.apisettings.API_OBJECT_CREATE)
+
+			return HttpResponseBadRequest(json.dumps(dict(forminstance.errors.items())))
+
+		except OperationError as err: operation_error(err, response)
+		except Exception as err: return operation_error(OperationError(err.message), response)
+
+
+class GuruApiRestView(GuruApiBaseView):
 	'''Provide API access points to retrieve JSON encoded model data,
 		update/modify, or delete a model instance
 
@@ -59,16 +123,8 @@ class GuruApiRestView(View):
 		GET : Retrieve a JSON encoded version of the model data
 		DELETE : Remove the object from the database
 	'''
-	model = None
-	model_objectid_fieldname = None
-	
-	modelform = None
-	get_modelform = None
 
 	rest_readonly_fields = tuple()
-
-	def getObject(self, objectid):
-		return self.model.objects.get(**{ self.model_objectid_fieldname : objectid })
 
 	def get(self, request, objectid):
 
@@ -87,38 +143,30 @@ class GuruApiRestView(View):
 			secure_signature_cleanup(udata, allkeys=True)
 
 			# Prevent overwriting a readonly field
-			invalid_keylist = set(udata.keys()).intersection(set(self.rest_readonly_fields))
+			invalid_keylist = set(udata.keys()).intersection(
+				set(self.rest_readonly_fields))
 			if  len(invalid_keylist) > 0:
 				errorstring_keylist = ', '.join((str(key) for key in invalid_keylist))
-				raise OperationError('Unable to update file keys: %s' % errorstring_keylist, http_code=400)
+				raise OperationError('Unable to update file keys: %s' 
+					% errorstring_keylist, http_code=400)
 
 			# Retrieve object from database
 			try: gobject = self.getObject(objectid)
 			except self.model.DoesNotExist: return page_not_found(request)
-
-			# Retrieve model form
-			if self.modelform is None:
-				if not callable(self.get_modelform):
-					raise OperationError(
-						'No modelform class provided or get_modelform method specified', http_code=500)
-				formclass = self.get_modelform(request, obj=gobject)
-			else: formclass = self.modelform(instance=gobject)
-
-			# Convert model data to dictionary
-			odata = model_to_dict(gobject)
-			odata.update(udata)
-			forminstance = formclass(odata, instance=gobject)
+			forminstance = self.getObjectForm(request, udata, instance=gobject)
 
 			# Validate model input, notify user
 			if forminstance.is_valid():
 				for mkey in udata.keys():
-					setattr(gobject, mkey, udata.get(mkey))
+					gobject.updateData(mkey, udata.get(mkey))
+
 				gobject.save()
 				return operation_results({}, guru.apisettings.API_SUCCESS,
 					guru.apisettings.API_OBJECT_UPDATE)
 
 			# Invalid form data, notify user
 			else:
+				print forminstance.errors.items()
 				return HttpResponseBadRequest(json.dumps(dict(forminstance.errors.items())))
 
 		except OperationError as err: return operation_error(err, response)
