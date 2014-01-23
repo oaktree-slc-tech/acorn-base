@@ -22,8 +22,7 @@ import guru.apisettings
 def bad_request(request, template_name='400.html'):
 	'''400 error handler'''
 
-	try:
-		template = loader.get_template(template_name)
+	try: template = loader.get_template(template_name)
 	except TemplateDoesNotExist:
 		template = Template('<h1>Bad Request (400)</h1>')
 	return HttpResponseBadRequest(template.render(Context({})))
@@ -95,23 +94,20 @@ class GuruApiCreateView(GuruApiBaseView):
 
 		response = {}
 
-		try:
-			# Parse request, retrieve parameters
-			odata = parse_request(request.body)
-			forminstance = self.getObjectForm(request, odata)
+		# Parse request, retrieve parameters
+		odata = parse_request(request.body)
+		forminstance = self.getObjectForm(request, odata)
 
-			if forminstance.is_valid():
-				gobject = self.model(**forminstance.cleaned_data)
-				gobject.save()
-				response[self.response_objectid_fieldname] = getattr(gobject, self.response_objectid_fieldname)
+		if forminstance.is_valid():
+			gobject = self.model(**forminstance.cleaned_data)
+			gobject.save()
+			response[self.response_objectid_fieldname] = \
+				getattr(gobject, self.response_objectid_fieldname)
 
-				return operation_results(response, guru.apisettings.API_SUCCESS,
-					guru.apisettings.API_OBJECT_CREATE)
+			return operation_results(response, guru.apisettings.API_SUCCESS,
+				guru.apisettings.API_OBJECT_CREATE)
 
-			return HttpResponseBadRequest(json.dumps(dict(forminstance.errors.items())))
-
-		except OperationError as err: operation_error(err, response)
-		except Exception as err: return operation_error(OperationError(err.message), response)
+		return HttpResponseBadRequest(json.dumps(dict(forminstance.errors.items())))
 
 
 class GuruApiRestView(GuruApiBaseView):
