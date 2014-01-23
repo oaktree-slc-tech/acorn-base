@@ -1,0 +1,7 @@
+{% for field in fieldset %}
+{% if fieldset.name %}<h2>{{ fieldset.name }}</h2>{% endif %}
+{% if fieldset.description %}<div class="description help">{{ fieldset.description|safe }}</div><hr/>{% endif %}
+{% for line in fieldset %}
+{% for field in line %}{{ field.field }}<hr/>{% endfor %}
+{% endfor %}
+{% endfor %}

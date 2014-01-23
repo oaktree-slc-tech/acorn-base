@@ -1,0 +1,20 @@
+{% extends "admin/change_form.html" %}
+{% block coltype %}colMS{% endblock %}
+
+{% block field_sets %}
+{% for fieldset in adminform %}
+{% if 'sidebar' not in fieldset.classes %}
+{% include "admin/includes/fieldset.html" %}
+{% endif %}
+{% endfor %}
+{% endblock %}
+
+{% block sidebar %}
+<div id="content-related">
+{% for fieldset in adminform %}
+{% if 'sidebar' in fieldset.classes %}
+{% include 'admin/base/includes/admin.sidebar.fieldset.html' %}
+{% endif %}
+{% endfor %}
+</div>
+{% endblock %}

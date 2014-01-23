@@ -1,0 +1,28 @@
+#content-related h2 {
+	font-size: 11px;
+	padding: 2px 5px;
+	border-bottom: 1px solid #ddd;
+	margin-top: 0px;
+	background: #7CA0C7 top left repeat-x;
+	color: white;
+}
+
+#content-related a.add-another { display: none; }
+#content-related input.autocomplete-search {
+	width: 96.5%;
+}
+#content-related .description {
+	margin-bottom: 10px;
+}
+#content-related hr {
+	margin-top: 10px;
+	margin-bottom: 10px;
+}
+
+.submit-buttons-screenbottom .submit-row {
+	position: fixed !important;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	margin-bottom: 0px;
+}
