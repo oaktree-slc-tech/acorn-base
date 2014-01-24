@@ -1,4 +1,4 @@
-import json
+import json, traceback
 
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.template import Context, RequestContext, loader, Template, TemplateDoesNotExist
@@ -58,11 +58,15 @@ class GuruApiBaseView(View):
 	modelform = None
 	get_modelform = None
 
+	rest_readonly_fields = tuple()
 
 	def getObject(self, objectid):
 		return self.model.objects.get(**{ self.model_objectid_fieldname : objectid })
 
 	def getObjectForm(self, request, request_data, instance=None):
+
+		# Add REST API flag to request META
+		request.rest_api = True # Used to retrieve rest_readonly_fields
 
 		# Retrieve model form
 		if self.modelform is None:
@@ -70,7 +74,7 @@ class GuruApiBaseView(View):
 				raise OperationError(
 					'No modelform class provided or get_modelform method specified', 
 					http_code=500)
-			formclass = self.get_modelform(request, obj=instance)
+			formclass = self.get_modelform(request)
 		
 		else: formclass = self.modelform(instance=instance)
 
@@ -90,7 +94,7 @@ class GuruApiCreateView(GuruApiBaseView):
 	def get(self, request): return bad_request(request)
 	def put(self, request): return bad_request(request)
 
-	def post(self, request, objectid):
+	def post(self, request):
 
 		response = {}
 
@@ -99,15 +103,15 @@ class GuruApiCreateView(GuruApiBaseView):
 		forminstance = self.getObjectForm(request, odata)
 
 		if forminstance.is_valid():
-			gobject = self.model(**forminstance.cleaned_data)
-			gobject.save()
+			gobject = forminstance.save()
 			response[self.response_objectid_fieldname] = \
 				getattr(gobject, self.response_objectid_fieldname)
 
 			return operation_results(response, guru.apisettings.API_SUCCESS,
 				guru.apisettings.API_OBJECT_CREATE)
 
-		return HttpResponseBadRequest(json.dumps(dict(forminstance.errors.items())))
+		response['errors'] = dict(forminstance.errors.items())
+		return HttpResponseBadRequest(json.dumps(response))
 
 
 class GuruApiRestView(GuruApiBaseView):
@@ -119,8 +123,6 @@ class GuruApiRestView(GuruApiBaseView):
 		GET : Retrieve a JSON encoded version of the model data
 		DELETE : Remove the object from the database
 	'''
-
-	rest_readonly_fields = tuple()
 
 	def get(self, request, objectid):
 
@@ -153,17 +155,14 @@ class GuruApiRestView(GuruApiBaseView):
 
 			# Validate model input, notify user
 			if forminstance.is_valid():
-				for mkey in udata.keys():
-					gobject.updateData(mkey, udata.get(mkey))
-
-				gobject.save()
+				forminstance.save()
 				return operation_results({}, guru.apisettings.API_SUCCESS,
 					guru.apisettings.API_OBJECT_UPDATE)
 
 			# Invalid form data, notify user
 			else:
-				print forminstance.errors.items()
-				return HttpResponseBadRequest(json.dumps(dict(forminstance.errors.items())))
+				response['errors'] = dict(forminstance.errors.items())
+				return HttpResponseBadRequest(json.dumps(response))
 
 		except OperationError as err: return operation_error(err, response)
 		except Exception as err: return operation_error(OperationError(err.message), response)

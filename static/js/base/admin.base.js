@@ -1,0 +1,33 @@
+// Guru Labs Base - Django Admin Helper Methods
+var GuruLabsAdmin = GuruLabsAdmin || {};
+
+GuruLabsAdmin.setupNotifications = function(options) {
+	options = options || {};
+	_.defaults(options, {
+		layout: 'bottom',
+		theme: 'defaultTheme',
+		type: 'information',
+		dismissQueue: true,
+		template: '<div class="noty_message">'
+			+ '<span class="noty_text"></span>'
+			+ '<div class="noty_close"></div></div>',
+		callback: {
+			onShow: function() {},
+			afterShow: function() {},
+			onClose: function() {},
+			afterClose: function() {},
+		},
+		animation: {
+			open: {height: 'toggle',},
+			close: {height: 'toggle'},
+			easing: 'swing',
+			speed: 350 // opening and closing animation speed
+		},
+		timeout: false,
+		force: true,
+		modal: false,
+		closeWith: ['click', 'dblclick'],
+		buttons: false,
+	});
+	$.noty.defaults = options;
+}

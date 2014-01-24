@@ -15,10 +15,12 @@ from django.views.defaults import permission_denied, page_not_found, server_erro
 from django.shortcuts import render_to_response
 from django.template import RequestContext
 
-from .helpers import parse_request, operation_results
+from secure.helpers import api_request
+
+from .helpers import parse_request, operation_results, modeladmin_readonly_fields
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
 from .errors import operation_error
-from .views import bad_request, object_lookup
+from .views import bad_request, object_lookup, GuruApiCreateView, GuruApiRestView
 
 import guru.apisettings
 
@@ -198,81 +200,116 @@ class SearchModelAdmin(GuruModelAdmin):
 
 class RestModelAdmin(GuruModelAdmin):
 
+	object_apicreate_permission = None
+	object_apiupdate_permission = None
+	rest_readonly_fields = ()
+
+	def __init__(self, *args, **kwargs):
+		super(RestModelAdmin, self).__init__(*args, **kwargs)
+		if not self.object_apicreate_permission:
+			self.object_apicreate_permission = '%s.add_%s' % self.app_model_labels
+		if not self.object_apiupdate_permission:
+			self.object_apiupdate_permission = '%s.change_%s' % self.app_model_labels
+		# Set REST readonly fields to be the same as the admin readonly fields
+		if not self.rest_readonly_fields and self.readonly_fields:
+			self.rest_readonly_fields = self.readonly_fields
+
+	def get_readonly_fields(self, request, obj=None, **kwargs):
+		return modeladmin_readonly_fields(self, request)
+
 	def restUrls(self):
 		return patterns('',
-			url(r'^create/$',
-				self.admin_site.admin_view(never_cache(self.createObject)),
-				name='%s-%s-create' % self.app_model_labels),
-			url(r'^(?P<objectid>.+)/update/$', 
-				self.admin_site.admin_view(never_cache(self.updateObject)),
-				name='%s-%s-update' % self.app_model_labels),
+			# url(r'^api/create/$',
+			#	self.admin_site.admin_view(never_cache(self.createObject)),
+			#	name='%s-%s-create' % self.app_model_labels),
+			
+			# Create new objects
+			url(r'^api/create/$',
+				api_request(self.object_apiupdate_permission)(GuruApiCreateView.as_view(
+					model=self.model,
+					model_objectid_fieldname=self.objectid_fieldname,
+					get_modelform=self.get_form,)),
+				name='%s-%s-apicreate' % self.app_model_labels),
+
+			# Update existing objects
+			url(r'^api/(?P<objectid>.+)/$',
+				api_request(self.object_apicreate_permission)(GuruApiRestView.as_view(
+					model=self.model,
+					model_objectid_fieldname=self.objectid_fieldname,
+					get_modelform=self.get_form,
+					rest_readonly_fields=self.rest_readonly_fields)),
+				name='%s-%s-apiupdate' % self.app_model_labels),
+
+			# url(r'^(?P<objectid>.+)/api/$', 
+			#	self.admin_site.admin_view(never_cache(self.updateObject)),
+			#	name='%s-%s-update' % self.app_model_labels),
 		)
 
-	def createNewObject(self):
-		raise OperationError('Object create method undefined',
-			error_code='Method-Undefined',
-			user_message='The create method for this admin view has '
-				+ 'not been defined. Override this method to provide a create method '
-				+ 'for the model attached to this view. The method should provide '
-				+ 'default values for required fields.',
-				http_code=500)
+	# def createNewObject(self):
+	#	raise OperationError('Object create method undefined',
+	#		error_code='Method-Undefined',
+	#		user_message='The create method for this admin view has '
+	#			+ 'not been defined. Override this method to provide a create method '
+	#			+ 'for the model attached to this view. The method should provide '
+	#			+ 'default values for required fields.',
+	#			http_code=500)
 
-	def restApiMethod(self, api_method, response):
-		try: return api_method()
-		except OperationError as err: return operation_error(err, response)
-		except Exception as err: return operation_error(OperationError(err.message), response)
+	# def restApiMethod(self, api_method, response):
+	# 	try: return api_method()
+	#	except OperationError as err: return operation_error(err, response)
+	#	except Exception as err: return operation_error(OperationError(err.message), response)
 
-	def createObject(self, request, response={}):
-
-		if request.method == 'POST':
-
-			def api_method():
+	# def createObject(self, request, response={}):
+	#
+	#	if request.method == 'POST':
+	#
+	#		def api_method():
 				
-				# Parse request body
-				cdata = parse_request(request.body)
-				if cdata.get('create'):
+	#			# Parse request body
+	#			cdata = parse_request(request.body)
+	#			if cdata.get('create'):
 
 					# Create article page'
-					gobject = self.createNewObject()
+	# 				gobject = self.createNewObject()
 
-					# Add API points
-					response[self.objectid_fieldname] = getattr(gobject, self.objectid_fieldname)
-					response['href'] = reverse(
-							'admin:%s-%s-update' % self.app_model_labels,
-							args=(getattr(gobject, self.objectid_fieldname),))
-					# Add API instance Urls
-					if hasattr(self, 'instanceApiUrls'):
-						if callable(getattr(self, 'instanceApiUrls')):
-							response.update(self.instanceApiUrls(self, gobject))
-					response['operation'] = 'create-%s' % self.model._meta.object_name
-					return update_data(cdata, gobject, response=response)
+	# 				# Add API points
+	# 				response[self.objectid_fieldname] = getattr(gobject, self.objectid_fieldname)
+	# 				response['href'] = reverse(
+	# 						'admin:%s-%s-update' % self.app_model_labels,
+	# 						args=(getattr(gobject, self.objectid_fieldname),))
+	# 				# Add API instance Urls
+	# 				if hasattr(self, 'instanceApiUrls'):
+	# 					if callable(getattr(self, 'instanceApiUrls')):
+	# 						response.update(self.instanceApiUrls(self, gobject))
+	# 				response['operation'] = 'create-%s' % self.model._meta.object_name
+	# 				return update_data(cdata, gobject, response=response)
 
-			return self.restApiMethod(api_method, response)
+	# 		return self.restApiMethod(api_method, response)
 
-		return bad_request(request)
+	# 	return bad_request(request)
 
-	def updateObject(self, request, objectid, response={}):
+	# def updateObject(self, request, objectid, response={}):
 
-		# Retrieve object reference
-		try: gobject = self.model.objects.get(**{ self.objectid_fieldname : objectid})
-		except self.model.DoesNotExist: return page_not_found(request)
+	# 	# Retrieve object reference
+	# 	try: gobject = self.model.objects.get(**{ self.objectid_fieldname : objectid})
+	# 	except self.model.DoesNotExist: return page_not_found(request)
 
-		if request.method == 'POST':
+	# 	if request.method == 'POST':
 
-			def api_method():
-				cdata = parse_request(request.body)
-				# Update properties
-				if cdata.get('update'):
-					return update_data(cdata, gobject, response=response)
-				# Remove from database
-				elif cdata.get('remove'):
-					gobject.delete()
-					response['operation'] = 'delete-%s' % self.model._meta.object_name
-					return operation_results(response, 'success')
+	# 		def api_method():
+	# 			cdata = parse_request(request.body)
+	# 			# Update properties
+	# 			if cdata.get('update'):
+	# 				return update_data(cdata, gobject, response=response)
+	# 			# Remove from database
+	# 			elif cdata.get('remove'):
+	# 				gobject.delete()
+	# 				response['operation'] = 'delete-%s' % self.model._meta.object_name
+	# 				return operation_results(response, 'success')
 
-			return self.restApiMethod(api_method, response)
+	# 		return self.restApiMethod(api_method, response)
 
-		return bad_request(request)
+	# 	return bad_request(request)
 
 	def get_urls(self):
 		urls = super(RestModelAdmin, self).get_urls()

@@ -19,7 +19,7 @@ def append2class(attrs, class_args=[]):
 	attrs['class'] = ' '.join(class_args)
 
 
-AUTOSEARCH_INPUT_BASE = '''<div id="%(autocomplete_name)s" class="%(autocomplete_class)s">\n''' \
+AUTOSEARCH_INPUT_BASE = '''<div id="%(autocomplete_id)s" class="%(autocomplete_class)s">\n''' \
 	+ '''<input %(autocomplete_attrs)s type="text" />\n'''\
 	+ '''<ul class="%(autocomplete_results_class)s"></ul>\n''' \
 	+ '''<ul class="%(autocomplete_fieldvalues_class)s">\n%(autocomplete_fieldvalues)s</ul>\n'''\
@@ -84,7 +84,7 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
         foutput = AUTOSEARCH_INPUT_BASE % {
         	'autocomplete_class' : self.classtag,
         	'autocomplete_attrs' : self.autosearchClassOptionsString(attrs),
-        	'autocomplete_name' : 'gurusearch_%s' % fname,
+        	'autocomplete_id' : 'gurusearch_%s' % fname,
         	'autocomplete_fieldvalues' : '\n'.join(fselections),
         	'autocomplete_results_class' : self.searchresults_tag,
         	'autocomplete_fieldvalues_class' : self.fieldvalues_tag,

@@ -81,6 +81,15 @@ def operation_results(response, status, operation=None):
 	return HttpResponse(json.dumps(response))
 
 
+def modeladmin_readonly_fields(modeladmin, request):
+	'''Look at request data and either return the rest_readonly_fields (for AJAX/REST API requests)
+		or the readonly_fields (for standard requests)'''
+
+	if getattr(request, 'rest_api', None) or request.is_ajax():
+		return getattr(modeladmin, 'rest_readonly_fields', modeladmin.readonly_fields)
+	return modeladmin.readonly_fields
+
+
 # Class Based View Decorators
 
 def report_operation_errors(view):

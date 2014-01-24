@@ -1,0 +1,6 @@
+<!-- Base Django Admin Form - Form Errors - JavaScript Template -->
+<script id="djangoAdminFormError" type="text/x-template">
+<ul class="errorlist" fieldname="<%= field_name %>" >
+<% _.each(errors, function(error_message){ %> <li><%= error_message %></li> <% }); %>
+</ul>
+</script>
