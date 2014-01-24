@@ -31,3 +31,9 @@ GuruLabsAdmin.setupNotifications = function(options) {
 	});
 	$.noty.defaults = options;
 }
+
+GuruLabsAdmin.userNotification = function(usermessage, options) {
+	options = options || {};
+	_.defaults(options, { text : usermessage, });
+	noty(options);
+}
