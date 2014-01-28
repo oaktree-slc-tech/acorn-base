@@ -119,7 +119,8 @@ def background_task_operation_errors(logmodel=None):
 			# Try to run background task
 			try: return task(*args, **kwargs)
 			except Exception as err:
-				logmodel.error(err.message, details=traceback.format_exc())
+				if logmodel:
+					logmodel.error(err.message, details=traceback.format_exc())
 
 		return wraps(task)(_task)
 
