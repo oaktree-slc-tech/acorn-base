@@ -101,8 +101,9 @@ def report_operation_errors(logmodel=None):
 			oresponse = {}
 
 			try: return view(request, *args, **kwargs)
-			except OperationError as err: return operation_error(err, oresponse)
-			except Exception as err: return operation_error(OperationError(err.message), oresponse)
+			except OperationError as err: return operation_error(err, oresponse, logmodel=logmodel)
+			except Exception as err:
+				return operation_error(OperationError(err.message), oresponse, logmodel=logmodel)
 
 		return wraps(view)(_view)
 
