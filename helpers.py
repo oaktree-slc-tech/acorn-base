@@ -1,5 +1,5 @@
 #! Guru Labs Helper Methods and Decorators
-import os, random, string, datetime, json, calendar
+import os, random, string, datetime, json, calendar, traceback
 from django.conf import settings
 
 from django.http import HttpResponse, HttpResponseBadRequest
@@ -90,13 +90,37 @@ def modeladmin_readonly_fields(modeladmin, request):
 	return modeladmin.readonly_fields
 
 
-# Class Based View Decorators
+# View Decorators
 
-def report_operation_errors(view):
+def report_operation_errors(logmodel=None):
+	'''View decorator that can be used to create '''
 
-	def _view(request, *args, **kwargs):
-		oresponse = {}
+	def decorator(view):
 
-		try: return view(request, *args, **kwargs)
-		except OperationError as err: return operation_error(err, oresponse)
-		except Exception as err: return operation_error(OperationError(err.message), oresponse)
+		def _view(request, *args, **kwargs):
+			oresponse = {}
+
+			try: return view(request, *args, **kwargs)
+			except OperationError as err: return operation_error(err, oresponse)
+			except Exception as err: return operation_error(OperationError(err.message), oresponse)
+
+		return wraps(view)(_view)
+
+	return decorator
+
+
+# Background Task Decorators
+
+def background_task_operation_errors(logmodel=None):
+
+	def decorator(task):
+
+		def _task(*args, **kwargs):
+			# Try to run background task
+			try: return task(*args, **kwargs)
+			except Exception as err:
+				logmodel.error(err.message, details=traceback.format_exc())
+
+		return wraps(task)(_task)
+
+	return decorator
