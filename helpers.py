@@ -1,6 +1,9 @@
 #! Guru Labs Helper Methods and Decorators
-import os, random, string, datetime, json, calendar, traceback
+import os, random, string, datetime, json, calendar, traceback, urlparse
+from functools import wraps
+
 from django.conf import settings
+from django.contrib.sites.models import Site
 
 from django.http import HttpResponse, HttpResponseBadRequest
 
@@ -24,6 +27,39 @@ def unixtimestamp(dateobj): return calendar.timegm(dateobj.utctimetuple())
 def create_token(token_length, token_chars=string.ascii_letters+string.digits):
 	'''Generate a random token of the specified length from the supplied characters'''
 	return ''.join(random.choice(token_chars) for x in range(token_length))
+
+
+def site_fullurl(resource_url):
+	''' Check the resource url to ensure that it is a fully qualified resource url
+		with a connection scheme and domain. If the URL does not contain the needed
+		information, it will be taken from the connection cheme (SITE_CONNECT_SCHEME)
+		specified in the site settings, the domain which the site is linked to in the
+		the Django sites framework, and the connection port listed in the settings
+		(SITE_CONNECT_PORT).
+
+		@input resource_url: URL of the resource that should be checked
+	'''
+
+	# Parse URL to components
+	durl = urlparse.urlparse(resource_url)
+	# Check for URL connection scheme, read from settings if not provided
+	if not durl.scheme:
+		scheme = getattr(settings, 'SITE_CONNECT_SCHEME', '')
+		if not scheme:
+			raise ConfigurationError('No connection scheme was provided as part of '
+				+ 'the unsigned  URL and no SITE_CONNECT_SCHEME is specified as '
+				+ 'part of the site configuration')
+	else: scheme = durl.scheme
+
+	# Check for connection domain, read from sites framework if not provided
+	if not durl.netloc:
+		csite = Site.objects.get_current()
+		netloc = csite.domain
+		if getattr(settings, 'SITE_CONNECT_PORT', None):
+			netloc = ':'.join((netloc, getattr(settings, 'SITE_CONNECT_PORT')))
+	else: netloc = durl.netloc
+
+	return urlparse.urlunparse((scheme, netloc, durl.path, '', '', ''))
 
 
 def convert2int(value):
@@ -119,9 +155,15 @@ def background_task_operation_errors(logmodel=None):
 		def _task(*args, **kwargs):
 			# Try to run background task
 			try: return task(*args, **kwargs)
-			except Exception as err:
+			except OperationError as err:
+				print err
 				if logmodel:
-					logmodel.error(err.message, details=traceback.format_exc())
+					logmodel.error(unicode(err), 
+						details=err.details if not None else traceback.format_exc())
+			except Exception as err:
+				print err
+				if logmodel:
+					logmodel.error(unicode(err), details=traceback.format_exc())
 
 		return wraps(task)(_task)
 
