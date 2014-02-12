@@ -1,3 +1,6 @@
+# Date Format
+DATESTRING_FORMAT = '%Y-%m-%d %H:%M:%S'
+
 # API - General Codes
 API_STATUS = 'status'
 API_MESSAGE = 'message'
