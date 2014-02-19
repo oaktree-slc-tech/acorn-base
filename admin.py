@@ -111,7 +111,9 @@ class GuruModelAdmin(admin.ModelAdmin):
 		def list_display():
 			'''Generator expression for the model admin list_display properties'''
 			if getattr(self, 'list_display'):
-				for mattr in self.list_display: yield getattr(gobject, mattr)
+				for mattr in self.list_display:
+					if hasattr(gobject, mattr): yield getattr(gobject, mattr)
+					elif hasattr(self, mattr): yield getattr(self, mattr)
 
 		fcontext = {
 			'admin_form' : self, 
