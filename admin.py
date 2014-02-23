@@ -1,4 +1,4 @@
-import json, sys, datetime, traceback
+import json, sys, datetime, traceback, logging
 from django.conf import settings
 from django import forms
 from django.contrib import admin
@@ -23,6 +23,8 @@ from .errors import operation_error
 from .views import bad_request, object_lookup, GuruApiCreateView, GuruApiRestView
 
 import guru.apisettings
+
+logger = logging.getLogger(__name__)
 
 
 # Helper methods
@@ -110,10 +112,9 @@ class GuruModelAdmin(admin.ModelAdmin):
 		
 		def list_display():
 			'''Generator expression for the model admin list_display properties'''
-			if getattr(self, 'list_display'):
-				for mattr in self.list_display:
-					if hasattr(gobject, mattr): yield getattr(gobject, mattr)
-					elif hasattr(self, mattr): yield getattr(self, mattr)
+			for mattr in getattr(self, 'list_display', []):
+				if hasattr(gobject, mattr): yield getattr(gobject, mattr)
+				elif hasattr(self, mattr): yield getattr(self, mattr)
 
 		fcontext = {
 			'admin_form' : self, 
@@ -126,11 +127,13 @@ class GuruModelAdmin(admin.ModelAdmin):
 			def form_listheaders():
 				'''Generator which returns model information for use as form headers'''
 				if getattr(self, 'list_display'):
-					for field_name in getattr(self, 'list_display'):
-						mfield = self.model._meta.get_field_by_name(field_name)[0]
-						yield {
-							'name' : mfield.verbose_name,
-						}
+					for field_name in getattr(self, 'list_display', []):
+						if hasattr(self, field_name):
+							mfield = getattr(self, field_name, '')
+							yield { 'name' : getattr(mfield, 'short_description', '') }
+						else:
+							mfield = self.model._meta.get_field_by_name(field_name)[0]
+							yield { 'name' : mfield.verbose_name, }
 
 			fcontext.update({
 				'objectrow_template_name' : self.objectrow_template,
