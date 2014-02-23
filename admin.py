@@ -131,7 +131,7 @@ class GuruModelAdmin(admin.ModelAdmin):
 						if hasattr(self, field_name):
 							mfield = getattr(self, field_name, '')
 							yield { 'name' : getattr(mfield, 'short_description', '') }
-						else:
+						elif self.model._meta.get_field_by_name(field_name):
 							mfield = self.model._meta.get_field_by_name(field_name)[0]
 							yield { 'name' : mfield.verbose_name, }
 
