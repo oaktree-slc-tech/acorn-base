@@ -8,7 +8,7 @@ from django.views.defaults import permission_denied, page_not_found, server_erro
 
 from django.forms.models import model_to_dict
 
-from secure.guru_auth import secure_signature_cleanup
+from .auth import secure_signature_cleanup
 
 from .helpers import parse_request, operation_results
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
