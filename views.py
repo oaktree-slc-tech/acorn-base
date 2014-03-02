@@ -61,6 +61,7 @@ class GuruApiBaseView(View):
 	rest_readonly_fields = tuple()
 
 	def getObject(self, objectid):
+		'''Retrieve a specific instance of the model'''
 		return self.model.objects.get(**{ self.model_objectid_fieldname : objectid })
 
 	def getObjectForm(self, request, request_data, instance=None):
@@ -120,6 +121,7 @@ class GuruApiRestView(GuruApiBaseView):
 
 		POST : Returns a 400 error, creating models should be done with
 			a dedicated view at a create URL
+		PUT : Update model data
 		GET : Retrieve a JSON encoded version of the model data
 		DELETE : Remove the object from the database
 	'''
