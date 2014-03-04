@@ -166,6 +166,12 @@ class SearchModelAdmin(GuruModelAdmin):
 	'''
 
 	def searchUrls(self):
+		''' Model search URLs (backend)
+			@url search/json : POST a JSON encoded list of search parameters which
+				can be used to search for model objects. Request example: 
+				{"term" : "Example search term"}
+				URL name: {{ appname }}-{{ modelname }}-lookup
+		'''
 		return patterns('',
 			url(r'^search/json/$',
 				self.admin_site.admin_view(self.objectLookup),
