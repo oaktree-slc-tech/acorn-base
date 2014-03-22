@@ -4,6 +4,71 @@ from django import forms
 from django.conf import settings
 from django.utils.safestring import mark_safe
 
+
+# Asset Lists
+
+# Site Core JS - JavaScript assets used on all Guru Labs sites
+BASE_JS = (
+        settings.STATIC_URL + 'js/jquery/jquery-min.js',
+        settings.STATIC_URL + 'js/jquery/underscore-min.js',
+        settings.STATIC_URL + 'js/jquery/backbone-min.js',
+        settings.STATIC_URL + 'js/jquery/jquery-ui.min.js',
+    )
+
+# JavaScript Plugins used on all Guru Labs sites
+BASE_JS_PLUGINS = (
+        settings.STATIC_URL + 'js/jquery/jquery.browser.js',
+        settings.STATIC_URL + 'js/jquery/jquery.cookie.js',
+        settings.STATIC_URL + 'js/jquery/guru.ajax-init.js',
+    )
+
+# Base Backbone.js Models
+BASE_BACKBONE_JS = (
+        settings.STATIC_URL + 'js/base/base.models.js',
+    )
+
+# Base Backbone.js Models and Views - Admin
+BASE_BACKBONE_JS_ADMIN = (
+        settings.STATIC_URL + 'js/base/admin.base.models.js',
+        settings.STATIC_URL + 'js/base/admin.base.views.js',
+    )
+
+# Base Init Script
+BASE_INIT = (
+        settings.STATIC_URL + 'js/base/admin.base.js',
+    )
+
+# Noty - Notifications
+NOTY_JS = (
+        settings.STATIC_URL + 'js/noty/jquery.noty.js',
+        settings.STATIC_URL + 'js/noty/layouts/bottom.js',
+        settings.STATIC_URL + 'js/noty/themes/default.js',
+    )
+
+# MLightbox Assets - Lightbox
+MLIGHTBOX_CSS = (
+        settings.STATIC_URL + 'js/mlightbox/css/mlightbox.css',
+        settings.STATIC_URL + 'js/mlightbox/css/mlightbox.animate.css',
+    )
+MLIGHTBOX_CSS_ADMIN = (
+        settings.STATIC_URL + 'js/mlightbox/css/admin.lightbox.css',
+    )
+MLIGHTBOX_JS = (
+        settings.STATIC_URL + 'js/mlightbox/mlightbox.js',
+    )
+
+# Autocomplete Search - Backbone.js Views
+AUTOCOMPLETE_BACKBONE_JS = (
+        settings.STATIC_URL + 'js/base/autocomplete.search.views.js',  
+    )
+
+# Admin Site Base CSS
+ADMIN_BASE_CSS = (
+        settings.STATIC_URL + 'css/guru.admin.css', 
+        settings.STATIC_URL + 'css/base/admin.guru.base.css',
+    )
+
+
 # Helper Methods
 
 def class_options_string(attrs):
@@ -44,14 +109,15 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 
     class Media:
     	css = {
-        'all' : ( settings.STATIC_URL + 'js/jquery/ui/themes/base/jquery.ui.autocomplete.css', ),
+        'all' : ADMIN_BASE_CSS,
         }
-        js = (
-        	settings.STATIC_URL + 'js/jquery/jquery-min.js',
-            settings.STATIC_URL + 'js/jquery/underscore-min.js',
-            settings.STATIC_URL + 'js/jquery/backbone-min.js',
-            settings.STATIC_URL + 'js/jquery/jquery-ui.min.js',
-        )
+        js = BASE_JS + AUTOCOMPLETE_BACKBONE_JS
+        # (
+        #	settings.STATIC_URL + 'js/jquery/jquery-min.js',
+        #    settings.STATIC_URL + 'js/jquery/underscore-min.js',
+        #    settings.STATIC_URL + 'js/jquery/backbone-min.js',
+        #    settings.STATIC_URL + 'js/jquery/jquery-ui.min.js',
+        # )
 
     def __init__(self, *args, **kwargs):
         # Filter parent arguments
@@ -113,7 +179,7 @@ class GuruSwitch(forms.RadioSelect):
     class Media:
         css = {
             'all' : (
-                settings.MEDIA_URL + 'css/guru-switch.css',
+                settings.STATIC_URL + 'css/guru-switch.css',
             ),
         }
 
