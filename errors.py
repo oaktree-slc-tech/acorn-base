@@ -55,7 +55,7 @@ def error_report(err, err_traceback=None, include_message=False):
 			(optionally) the error message
 	'''
 	edetails = (err.user_message, err.details, err_traceback)
-	if include_message: details_list = (err.message, ) + detail_list
+	if include_message: edetails = (err.message, ) + edetails
 	return '\n'.join([unicode(s) for s in edetails if s is not None])
 
 def operation_error(err, response, err_traceback=None):

@@ -126,7 +126,15 @@ def modeladmin_readonly_fields(modeladmin, request):
 	return modeladmin.readonly_fields
 
 
+def guruapi_site_credentials():
+	''' Return the site API crednetials defined in GURU_SITE_ID and GURU_SITE_SECRET_KEy
+	'''
+	return gsetting('GURU_SITE_ID'), gsetting('GURU_SITE_SECRET_KEY')
+
+
+
 # Class decorators
+
 class classproperty(object):
 	''' Decorator function which can be used to declare properties on a class,
 		rather than on specific instances of the class.
