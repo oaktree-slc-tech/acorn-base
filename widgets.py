@@ -1,5 +1,8 @@
-from django.conf import settings
+# Guru Labs Widget Sets
+
 from django import forms
+from django.conf import settings
+from django.utils.safestring import mark_safe
 
 # Helper Methods
 
@@ -44,10 +47,10 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
         'all' : ( settings.STATIC_URL + 'js/jquery/ui/themes/base/jquery.ui.autocomplete.css', ),
         }
         js = (
-        	settings.STATIC_URL + 'js/jquery/jquery-1.10.2.min.js',
-            settings.STATIC_URL + 'js/jquery/underscore-1.5.1.min.js',
-            settings.STATIC_URL + 'js/jquery/backbone-1.0.min.js',
-            settings.STATIC_URL + 'js/jquery/ui/ui/jquery-ui.js',
+        	settings.STATIC_URL + 'js/jquery/jquery-min.js',
+            settings.STATIC_URL + 'js/jquery/underscore-min.js',
+            settings.STATIC_URL + 'js/jquery/backbone-min.js',
+            settings.STATIC_URL + 'js/jquery/jquery-ui.min.js',
         )
 
     def __init__(self, *args, **kwargs):
@@ -92,3 +95,63 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
         return foutput
 
     def autosearchClassOptionsString(self, attrs): return class_options_string(attrs)
+
+
+# Custom Form Widget Classes
+
+GURU_LENGTH_OPTIONS = { 3 : 'switch-three', 4 : 'switch-four', 5 : 'switch-five' }
+GURU_SWITCH_BASE = '''<div %(switch_class_options)s >
+%(switch_options)s
+<span class="slide-button"></span>
+</div>'''
+GURU_OPTION_BASE = '''<input id="switch_%(id)s_choiceid_%(model_value)s" name="%(name)s" value="%(model_value)s" type="radio" %(active)s>
+<label for="switch_%(id)s_choiceid_%(model_value)s" onclick="">%(input_value)s</label>'''
+
+class GuruSwitch(forms.RadioSelect):
+    '''Render a Guru Labs switch'''
+
+    class Media:
+        css = {
+            'all' : (
+                settings.MEDIA_URL + 'css/guru-switch.css',
+            ),
+        }
+
+    def __init__(self, *args, **kwargs):
+        '''Initialize Checkbox Widget'''
+        super(forms.RadioSelect, self).__init__(*args, **kwargs)
+        self.switch_html5_class = 'guru-switch guru-emboss blue'
+        self.base_template = GURU_SWITCH_BASE
+        self.option_template = GURU_OPTION_BASE
+
+    def render(self, name, value, attrs={}, choices=()):
+        '''Render the markup for the widget'''
+
+        attrs.update(self.attrs)
+        append2class(attrs, [self.switch_html5_class,])
+
+        if not choices: choices = self.choices
+        switch_options = []
+        for choice in choices:
+            active = ''
+            if value == choice[0]: active = 'checked'
+            if attrs.get('id'): switch_name = attrs.get('id')
+            else: switch_name = name
+            option_markup = self.option_template % {'id' : switch_name, 
+                'name' : name, 'active' : active, 
+                'model_value' : choice[0], 'input_value' : choice[1]}
+            switch_options.append(option_markup)
+
+        if len(choices) > 2:
+            attrs['class'] = ' '.join((attrs.get('class', ''), GURU_LENGTH_OPTIONS[len(choices)]))
+
+        # Add additional classes for switches with more than two choices
+        switch_options = {
+            'switch_options' : ''.join(switch_options),
+            'switch_class_options' : self.switchClassOptionsString(attrs),
+        }
+
+        switch_markup = unicode(self.base_template % switch_options)
+        return mark_safe(switch_markup)
+
+    def switchClassOptionsString(self, attrs): return class_options_string(attrs)
