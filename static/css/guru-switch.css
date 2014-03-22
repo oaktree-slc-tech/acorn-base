@@ -1,0 +1,293 @@
+/* ------------------------------------------
+CSS TOGGLE SWITCHES (Ionuț Colceriu)
+Licensed under Unlicense 
+https://github.com/ghinda/css-toggle-switch
+------------------------------------------ */
+
+/* Hide by default */
+
+.guru-switch .slide-button,
+.guru-toggle p span {
+	display: none;
+}
+
+/* Toggle Switches */
+
+/* We can't test for a specific feature,
+ * so we only target browsers with support for media queries.
+ */
+@media only screen {
+
+	/* Checkbox
+	 */
+	.guru-toggle {
+		position: relative;
+		padding: 0;
+		margin-left: 100px;
+	}
+
+	/* Position the label over all the elements, except the slide-button
+	 * Clicking anywhere on the label will change the switch-state
+	 */
+	.guru-toggle label {
+		position: relative;
+		z-index: 3;
+		
+		display: block;
+		width: 100%;
+	}
+
+	/* Don't hide the input from screen-readers and keyboard access
+	 */
+	.guru-toggle input {
+		position: absolute;
+		opacity: 0;
+		z-index: 5;
+	}
+	
+	.guru-toggle p {
+		position: absolute;
+		left: -100px;
+		
+		width: 100%;
+		margin: 0;
+		padding-right: 100px;
+		
+		text-align: left;
+	}
+	
+	.guru-toggle p span {
+		position: absolute;
+		top: 0;
+		left: 0;
+		z-index: 5;
+		
+		display: block;
+		width: 50%;
+		margin-left: 100px;
+		
+		text-align: center;
+	}
+	
+	.guru-toggle p span:last-child {
+		left: 50%;
+	}
+
+	.guru-toggle .slide-button {
+		position: absolute;
+		right: 0;
+		top: 0;
+		z-index: 4;
+		
+		display: block;
+		width: 50%;
+		height: 100%;
+		padding: 0;
+	}
+
+	/* Radio Switch
+	 */
+	.guru-switch {
+		position: relative;
+		padding: 0;
+	}
+	
+	.guru-switch input {
+		position: absolute;
+		opacity: 0;
+	}
+	
+	.guru-switch label {
+		position: relative;
+		z-index: 2;
+		
+		float: left;
+		width: 50%;
+		height: 100%;
+		
+		margin: 0 !important;
+		text-align: center;
+	}
+
+	.guru-switch .slide-button {
+		position: absolute;
+		top: 0;
+		left: 0;
+		padding: 0;
+		z-index: 1;
+		
+		width: 50%;
+		height: 100%;
+	}
+
+	.guru-switch input:last-of-type:checked ~ .slide-button {
+		left: 50%;
+	}
+
+	/* Switch with 3 items */
+	.guru-switch.switch-three label,
+	.guru-switch.switch-three .slide-button {
+		width: 33.3%;
+	}
+
+	.guru-switch.switch-three input:checked:nth-of-type(2) ~ .slide-button {	
+		left: 33.3%;
+	}
+
+	.guru-switch.switch-three input:checked:last-of-type ~ .slide-button {
+		left: 66.6%;
+	}
+	
+	/* Switch with 4 items */
+	.guru-switch.switch-four label,
+	.guru-switch.switch-four .slide-button {
+		width: 25%;
+	}
+
+	.guru-switch.switch-four input:checked:nth-of-type(2) ~ .slide-button {	
+		left: 25%;
+	}
+	
+	.guru-switch.switch-four input:checked:nth-of-type(3) ~ .slide-button {	
+		left: 50%;
+	}
+
+	.guru-switch.switch-four input:checked:last-of-type ~ .slide-button {
+		left: 75%;
+	}
+	
+	/* Switch with 5 items */
+	.guru-switch.switch-five label,
+	.guru-switch.switch-five .slide-button {
+		width: 20%;
+	}
+
+	.guru-switch.switch-five input:checked:nth-of-type(2) ~ .slide-button {	
+		left: 20%;
+	}
+	
+	.guru-switch.switch-five input:checked:nth-of-type(3) ~ .slide-button {	
+		left: 40%;
+	}
+	
+	.guru-switch.switch-five input:checked:nth-of-type(4) ~ .slide-button {	
+		left: 60%;
+	}
+
+	.guru-switch.switch-five input:checked:last-of-type ~ .slide-button {
+		left: 80%;
+	}
+
+	/* Shared */
+	.guru-toggle,
+	.guru-switch {
+		display: block;
+		height: 30px;
+	}
+	
+	.guru-switch *,
+	.guru-toggle * {
+		-webkit-box-sizing: border-box;
+		-moz-box-sizing: border-box;
+		-ms-box-sizing: border-box;
+		-o-box-sizing: border-box;
+		box-sizing: border-box;
+	}
+	
+	.guru-switch .slide-button,
+	.guru-toggle .slide-button {
+		display: block;
+		
+		-webkit-transition: all 0.3s ease-out;
+		-moz-transition: all 0.3s ease-out;
+		-ms-transition: all 0.3s ease-out;
+		-o-transition: all 0.3s ease-out;
+		transition: all 0.3s ease-out;
+	}
+	
+	.guru-toggle label,
+	.guru-toggle p,
+	.guru-switch label {
+		line-height: 30px;
+		vertical-align: middle;
+	}
+	
+	.guru-toggle input:checked ~ .slide-button {
+		right: 50%;
+	}
+	
+	/* Outline the toggles when the inputs are focused */
+	.guru-toggle input:focus ~ .slide-button,
+	.guru-witch input:focus + label {
+		outline: 1px dotted #888;
+	}
+	
+	/* Bugfix for older Webkit, including mobile Webkit. Adapted from:
+	 * http://css-tricks.com/webkit-sibling-bug/
+	 */
+	.guru-switch, .guru-toggle {
+		-webkit-animation: bugfix infinite 1s;
+	}
+	
+	@-webkit-keyframes bugfix { from { position: relative; } to { position: relative; } }
+
+
+	/* Guru Themes for Toggle Buttons */
+	 
+	.guru-emboss {
+		background-color: #2d3035;
+		
+		color: #fff;
+		font-weight: bold;
+		text-align: center;
+		text-shadow: 1px 1px 1px #191b1e;
+			
+		border-radius: 3px;	
+		
+		box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.3), 0 1px 0px rgba(255, 255, 255, 0.2);
+	}
+
+	.guru-emboss label {
+		color: white !important;
+		font-weight: normal;
+		border-bottom: none !important;
+	}
+
+	.guru-emboss input:checked + label {
+		color: white;
+		text-shadow: 0 1px 0 rgba(255,255,255,0.5);
+	}
+		
+	.guru-emboss .slide-button {
+		border: 1px solid #333;
+
+		background-color: #7EB132;
+		
+		background-image: -webkit-linear-gradient(top, rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0));
+		background-image:    -moz-linear-gradient(top, rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0));
+		background-image:     -ms-linear-gradient(top, rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0));
+		background-image:      -o-linear-gradient(top, rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0));
+		background-image:         linear-gradient(top, rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0));
+		
+		box-shadow: 0 1px 1px rgba(0, 0, 0, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+		
+		border-radius: 3px;
+	}
+
+	.guru-emboss p {
+		color: #333;
+		
+		text-shadow: none;
+	}
+
+	.guru-emboss span {
+		color: #fff;
+	}
+
+	.guru-emboss.blue .slide-button {
+		background-color: #0078C1;
+	}
+
+	.guru-emboss.yellow .slide-button {
+		background-color: #f5e560;
+	}
