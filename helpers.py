@@ -63,8 +63,8 @@ def site_fullurl(resource_url):
 
 
 def convert2int(value):
-	'''Convert value to an integer'''
-	
+	''' Convert value to an integer
+	'''
 	# Convert value to integer
 	if type(value) == int: pass
 	else: value = int(value)
@@ -86,7 +86,7 @@ def str2bool(boolval):
 
 
 def file_identifer(filename, length=10, gprefix='guru'):
-	'''Creates a semi-randomized filename that can be used when uploading files
+	''' Creates a semi-randomized filename that can be used when uploading files
 		to prevent over-writing files uploaded by different users.
 		Returns both the random file identifier and the modified filename.
 		Preserves the file extension.'''
