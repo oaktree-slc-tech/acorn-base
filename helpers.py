@@ -126,6 +126,15 @@ def modeladmin_readonly_fields(modeladmin, request):
 	return modeladmin.readonly_fields
 
 
+# Class decorators
+class classproperty(object):
+	''' Decorator function which can be used to declare properties on a class,
+		rather than on specific instances of the class.
+	'''
+	def __init__(self, getter): self.getter = getter
+	def __get__(self, instance, owner): return self.getter(owner)
+
+
 # View Decorators
 
 def report_operation_errors(logmodel=None):

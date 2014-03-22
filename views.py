@@ -91,6 +91,12 @@ class GuruApiBaseView(View):
 
 
 class GuruApiCreateView(GuruApiBaseView):
+	''' Provide API access points to create new model instances. When
+		interacting with view endpoints, data should be JSON encoded.
+		Data should be validated using a valid django.ModelForm instance.
+
+		POST : Create a new model instance.
+	'''
 
 	def get(self, request): return bad_request(request)
 	def put(self, request): return bad_request(request)
@@ -127,6 +133,8 @@ class GuruApiRestView(GuruApiBaseView):
 	'''
 
 	def get(self, request, objectid):
+		''' Retrieve a model instance encoded as JSON
+		'''
 
 		try: gobject = self.getObject(objectid)
 		except self.model.DoesNotExist: return page_not_found(request)
@@ -134,6 +142,9 @@ class GuruApiRestView(GuruApiBaseView):
 		return HttpResponse(json.dumps(model_to_dict(gobject)))
 
 	def put(self, request, objectid):
+		''' Update model instance attribute. Model data should be sent as JSON
+			encoded key-value pairs.
+		'''
 
 		response = {}
 

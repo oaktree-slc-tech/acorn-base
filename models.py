@@ -1,17 +1,19 @@
 # Base classes and helper methods for Guru Labs websites
 from django.db import models
 
+from .helpers import classproperty
+
 
 class GuruModel(models.Model):
 	'''Base class for Guru Labs Django models'''
 
-	@property
+	@classproperty
 	def app_label(self): return self._meta.app_label.lower()
 
-	@property
+	@classproperty
 	def model_label(self): return self._meta.object_name.lower()
 
-	@property
+	@classproperty
 	def app_model_labels(self): return self.app_label, self.model_label
 
 	class Meta:

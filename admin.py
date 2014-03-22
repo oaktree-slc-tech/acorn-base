@@ -237,7 +237,7 @@ class RestModelAdmin(GuruModelAdmin):
 			#	name='%s-%s-create' % self.app_model_labels),
 			
 			# Create new objects
-			url(r'^api/create/$',
+			url(r'^api/$',
 				api_request(self.object_apiupdate_permission)(GuruApiCreateView.as_view(
 					model=self.model,
 					model_objectid_fieldname=self.objectid_fieldname,
