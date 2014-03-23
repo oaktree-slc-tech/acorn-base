@@ -25,6 +25,7 @@ BASE_JS_PLUGINS = (
 # Base Backbone.js Models
 BASE_BACKBONE_JS = (
         settings.STATIC_URL + 'js/base/base.models.js',
+        settings.STATIC_URL + 'js/base/base.views.js',
     )
 
 # Base Backbone.js Models and Views - Admin

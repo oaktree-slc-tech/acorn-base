@@ -1,33 +1,36 @@
 // Backbone.js model classes used with the Django admin
+var GuruLabsAdmin = GuruLabsAdmin || {
+	Models: {},
+	Collections: {},
+	Views: {},
+};
 
-var AdminBaseModel = BaseModel.extend({
+GuruLabsAdmin.Models.AdminBaseModel = GuruLabs.Models.BaseModel.extend({
+	// Base model used with Guru Labs Django admin applications
+	
+	// @property createurl (default=undefined): URL where new model instance
+	//	data should be sent: POST requests. Passed as part of the options array
+	//	when a model is first instantiated.
+	// @property updateurl (default=undefined): URL where updates to existing
+	// 	models should sent: PUT, DELETE requests. Passed as part of the options
+	//	array when a model is first instantiated.
+	// @method url: Determines which URL should be used for sending updates based
+	//	on whether the model exists on the server.
+	
 	createurl: undefined,
 	updateurl: undefined,
-	related: {},
 	initialize: function(attributes, options) {
-		options = options || {};
-		// Default options
-		_.defaults(options, {related: {}});
+		GuruLabs.BaseModel.Model.prototype.initialize.apply(this, attributes, options);
 		this.createurl = options.createurl;
 		this.updateurl = options.updateurl;
-		this.related = options.related;
-	},
-	toJSON: function() {
-		var mjson = Backbone.Model.prototype.toJSON.apply(this, arguments);
-		_.each(this.related, function(rcollection, rname){
-			mjson[rname] =  _.pluck(rcollection.filter(function(model){
-				return model.get('id') !== undefined;
-			}), 'id');
-		});
-		return mjson;
 	},
 	url: function() {
-		console.log(this.createurl, this.updateurl);
 		if (!_.isUndefined(this.createurl)) return this.createurl;
 		else if (!_.isUndefined(this.updateurl)) return this.updateurl
 	},
 });
 
-var AdminBaseCollection = BaseModelCollection.extend({
-	model: AdminBaseModel,
+GuruLabsAdmin.Collections.AdminBaseCollection = GuruLabs.Collections.BaseModelCollection.extend({
+	// Base collection used with Guru Labs Django admin applications
+	model: GuruLabsAdmin.AdminBaseModel,
 });

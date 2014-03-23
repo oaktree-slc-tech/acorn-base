@@ -1,28 +1,41 @@
 // Backbone.js classes used for managing jQuery UI autocomplete search fields
+var GuruLabs = GuruLabs || {
+	Models: {},
+	Collections: {},
+	Views: {},
+};
 
-var AutocompleteFieldManager = Backbone.View.extend({
+GuruLabs.Views.AutocompleteFieldManager = Backbone.View.extend({
 	// The autocomplete field manager is used on pages where there are many autocomplete
 	// search fields. It can be used to initialize the different search managers/collections
 	// and to connect them to a single model.
 
-	autocomplete_fieldnames: undefined,
-	template_searchresultitem: undefined,
+	odefaults: {},
+
 	autocomplete_container_classname: '.autocomplete-search', // Class name for autocomplete widget container
 	autocomplete_control_classname: '.autocomplete-search', // Class name for the autocomplete input widget
+
+	autocomplete_fieldnames: [],	// Fieldnames used to instantiate autosearch widgets
+
+	template_searchitem: undefined,
+	
 	$apiref: undefined,
 
 	initialize: function(options) {
 		
 		var autofieldmanager = this;
+		// Default options
+		_.defaults(options, _.extend(this.odefaults, 
+			_.pick(autofieldmanager, 'autocomplete_fieldnames', 'autocomplete_container_classname',
+				'autocomplete_control_classname')));
 
 		// Autocomplete manager options
-		this.$apiref = options.apiref;
 		this.autocomplete_fieldnames = options.autocomplete_fieldnames; // Autocomplete fields
+		this.$apiref = options.apiref;
 		this.template_searchitem = options.template_searchitem; // Autocomplete search result item template 
 
 		// Initialize autocomplete search manager
-		if (!_.isUndefined(autofieldmanager, 'autocomplete_fieldnames'))
-			_.each(this.autocomplete_fieldnames, this.initAutocompleteSearchManager.bind(this));
+		_.each(this.autocomplete_fieldnames, this.initAutocompleteSearchManager.bind(this));
 	},
 
 	initAutocompleteSearchManager: function(fieldname) {
@@ -30,16 +43,16 @@ var AutocompleteFieldManager = Backbone.View.extend({
 		// Reference to autocomplete widget container
 		var autocomplete_container = this.$('[name='+fieldname+']')
 			.parents(this.autocomplete_container_classname);
-		
+
 		// Initialize related item collection
-		var related_items_collection = new BaseModelCollection({
+		var related_items_collection = new GuruLabs.Collections.BaseModelCollection({
 			modelname: fieldname,
 		});
 		this.model.related[fieldname] = related_items_collection;
 		
 		// Initialize autocomplete search manager
 		if (!_.isUndefined(this.$apiref)) {
-			var related_items_view = new AutocompleteSearchManager({
+			var related_items_view = new GuruLabs.Views.AutocompleteSearchManager({
 				collection: this.model.related[fieldname],
 				model: this.model,
 				el: autocomplete_container,
@@ -63,7 +76,7 @@ var AutocompleteFieldManager = Backbone.View.extend({
 });
 
 
-var AutocompleteSearchManager = Backbone.View.extend({
+GuruLabs.Views.AutocompleteSearchManager = Backbone.View.extend({
 	// Autocomplete search manager: Used to remotely query remote values and add
 	// the results to a model related items collection
 
@@ -87,7 +100,7 @@ var AutocompleteSearchManager = Backbone.View.extend({
 	errormessage_alreadyselected: '<%= value %> has already been attached',
 	errortemplate_alreadyselected: undefined,
 
-	fieldvalue_model: BaseModel,
+	fieldvalue_model: GuruLabs.Models.BaseModel,
 	
 	initialize: function(options) {
 
@@ -155,7 +168,7 @@ var AutocompleteSearchManager = Backbone.View.extend({
 		this.$('.field-value').each(function() {
 			var control = $(this);
 			// Initialize view
-			var fieldvalue_view = new AutocompleteFileValueView({
+			var fieldvalue_view = new GuruLabs.Views.AutocompleteFileValueView({
 				el: control,
 			});
 			// Add to collection
@@ -178,7 +191,7 @@ var AutocompleteSearchManager = Backbone.View.extend({
 
 	createFieldValueView: function(fieldvalue_control, fmodel) {
 		// Create a fieldvalue view from a fieldvalue item and (optional) jQuery element ref
-		var fieldvalue_view = new AutocompleteFileValueView({
+		var fieldvalue_view = new GuruLabs.Views.AutocompleteFileValueView({
 			model: fmodel, 
 			el: fieldvalue_control,
 		});
@@ -202,7 +215,7 @@ var AutocompleteSearchManager = Backbone.View.extend({
 });
 
 
-var AutocompleteFileValueView = Backbone.View.extend({
+GuruLabs.Views.AutocompleteFileValueView = Backbone.View.extend({
 	// Autocomplete fieldvalue view : Used to manage (add/remove) field values to a fieldvalue list
 
 	template_fieldvalue: undefined,
@@ -263,7 +276,7 @@ var AutocompleteFileValueView = Backbone.View.extend({
 		if (!_.isUndefined(this.$el)) {
 			if (fieldvalue_view.getFieldId() !== 'new') {
 				// Create fieldvalue model
-				fieldvalue_view.model = new BaseModel({
+				fieldvalue_view.model = new GuruLabs.BaseModel({
 					id: fieldvalue_view.getFieldId(),
 				});
 				// Add fieldvalue data

@@ -10,9 +10,7 @@
 }
 
 #content-related a.add-another { display: none; }
-#content-related input.autocomplete-search {
-	width: 96.5%;
-}
+#content-related input { width: 96.5% !important;}
 #content-related .description {
 	margin-bottom: 10px;
 }
@@ -36,7 +34,7 @@ input[name=_addanother] { display: none; }
 
 .field_remove, .field_add, .field_delete, .field_sync, .field_move, .field_close {
 	display: inline-block;
-	background-image: url('/static/img/admin.base.control.png') !important;
+	background-image: url('../../img/admin.base.control.png') !important;
 	background-repeat: no-repeat;
 }
 
@@ -87,7 +85,7 @@ input[name=_addanother] { display: none; }
 .autocomplete-search a.field_remove {
 	position: absolute;
 	right: 0;
-	top: 0;
+	top: 1;
 	float: right;
 }
 .autocomplete-search span.ui-helper-hidden-accessible { display: none; }
@@ -102,8 +100,9 @@ input[name=_addanother] { display: none; }
 .autocomplete-search li.ui-menu-item {
 	list-style: none;
 	position: relative !important;
-	padding: 10px 10px 10px 10px;
+	overflow: hidden;
 }
+
 .autocomplete-search li.ui-menu-item:nth-child(even) {
 	background-color: #EEE;
 }

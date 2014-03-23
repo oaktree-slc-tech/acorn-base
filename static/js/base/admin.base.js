@@ -1,7 +1,13 @@
 // Guru Labs Base - Django Admin Helper Methods
-var GuruLabsAdmin = GuruLabsAdmin || {};
+var GuruLabsAdmin = GuruLabsAdmin || {
+	Models: {},
+	Collections: {},
+	Views: {},
+};
 
 GuruLabsAdmin.setupNotifications = function(options) {
+	// Initialize Noty notifications
+
 	options = options || {};
 	_.defaults(options, {
 		layout: 'bottom',
@@ -33,6 +39,10 @@ GuruLabsAdmin.setupNotifications = function(options) {
 }
 
 GuruLabsAdmin.userNotification = function(usermessage, options) {
+	// Convenience function used for displaying on-screen notifications
+
+	// @input options (default={}): JavaScript object of Noty options which
+	//	can be used to control the appearance and behavior of a notification
 	options = options || {};
 	_.defaults(options, { text : usermessage, });
 	noty(options);
