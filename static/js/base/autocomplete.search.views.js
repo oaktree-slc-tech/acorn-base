@@ -48,12 +48,12 @@ GuruLabs.Views.AutocompleteFieldManager = Backbone.View.extend({
 		var related_items_collection = new GuruLabs.Collections.BaseModelCollection({
 			modelname: fieldname,
 		});
-		this.model.related[fieldname] = related_items_collection;
+		this.model.addRelatedCollection(fieldname, related_items_collection)
 		
 		// Initialize autocomplete search manager
 		if (!_.isUndefined(this.$apiref)) {
 			var related_items_view = new GuruLabs.Views.AutocompleteSearchManager({
-				collection: this.model.related[fieldname],
+				collection: related_items_collection,
 				model: this.model,
 				el: autocomplete_container,
 				searchurl: this.$apiref.attr('href-search-'+fieldname),

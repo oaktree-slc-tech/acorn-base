@@ -33,9 +33,31 @@ GuruLabs.Models.BaseModel = Backbone.Model.extend({
 		options = options || {};
 		bmodel = this;
 		// Default options
-		_.defaults(options, _.extend(this.odefaults, _.pick(bmodel, 'related')));
-		// Add option values to the model
-		this.related = options.related;
+		_.defaults(options, _.extend(this.odefaults, { 'related' : {} }));
+		// Add related model collections
+		_.each(options.related, function(rcollection, rname){
+			bmodel.addRelatedCollection(rname, rcollection);
+		});
+	},
+	addRelatedCollection: function(cname, collection) {
+		// Add related collection to the model
+		// @signal: When new items are added to the collection, two events 
+		// 	are triggered: "related:model:add" and 
+		// 	"related:collection:{{ collection-name }}:model:add"
+		// @signal: When items are removed from the collection, two evfents
+		//	are triggered (similar to when events are added): "related:model:remove"
+		//	and "related:collection:{{ collection-name }}:model:remove"
+
+		var bmodel = this;
+		this.related[cname] = collection;
+		this.listenTo(collection, 'add', function(rmodel){
+			bmodel.trigger('related:model:add', rmodel);
+			bmodel.trigger('related:collection:'+cname+':model:add', rmodel);
+		});
+		this.listenTo(collection, 'remove', function(rmodel){
+			bmodel.trigger('related:model:remove', rmodel);
+			bmodel.trigger('related:collection:'+cname+':model:remove', rmodel);
+		});
 	},
 	toJSON: function() {
 		var mjson = Backbone.Model.prototype.toJSON.apply(this);
