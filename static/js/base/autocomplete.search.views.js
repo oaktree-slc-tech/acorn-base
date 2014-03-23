@@ -276,7 +276,7 @@ GuruLabs.Views.AutocompleteFileValueView = Backbone.View.extend({
 		if (!_.isUndefined(this.$el)) {
 			if (fieldvalue_view.getFieldId() !== 'new') {
 				// Create fieldvalue model
-				fieldvalue_view.model = new GuruLabs.BaseModel({
+				fieldvalue_view.model = new GuruLabs.Models.BaseModel({
 					id: fieldvalue_view.getFieldId(),
 				});
 				// Add fieldvalue data

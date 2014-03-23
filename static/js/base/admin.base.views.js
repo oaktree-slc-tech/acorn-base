@@ -82,8 +82,8 @@ GuruLabsAdmin.Views.AdminPageView = Backbone.View.extend({
 							'errors' : error_list
 						});
 						// Locate field in DOM, add error list before
-						var field_control = adminpage_view
-							.$('[name='+field_name+']').before(error_html);
+						var field_control = adminpage_view.$('[name='+field_name+']')
+							.before(error_html);
 					}
 				});
 			}
