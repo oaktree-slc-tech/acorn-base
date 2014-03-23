@@ -111,9 +111,6 @@ input[name=_addanother] { display: none; }
 	font-size: 10px;
 	color: darkgray;
 }
-.autocomplete-search li.field-value {
-	border-bottom: dotted #EEE thin;
-}
 .autocomplete-search li.field-value:nth-last-child(2) {
 	border: none !important;
 }
@@ -128,4 +125,15 @@ input[name=_addanother] { display: none; }
 	padding-top: 0px;
 	font-size: 13px;
 	color: white !important;
+}
+
+/* Fixed Submission Buttons at Bottom of Screen */
+.fixed-submit-bottom {
+	position: fixed !important;
+	bottom: 0;
+	left: 0;
+	right: 0;
+}
+.fixed-submit-bottom .submit-row {
+	margin-bottom: 0px !important;
 }

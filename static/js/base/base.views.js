@@ -10,7 +10,7 @@ var GuruLabs = GuruLabs || {
 
 GuruLabs.model_fieldnames = function(imodel) {
 	// Returns an array of field names form the model instance
-	return _.keys(imodel.toJSON()); 
+	return _.without(_.keys(imodel.toJSON()), 'id', 'cid');
 }
 
 

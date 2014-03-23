@@ -6,35 +6,35 @@ var GuruLabsAdmin = GuruLabsAdmin || {
 };
 
 GuruLabsAdmin.Views.AdminFormView = GuruLabs.Views.FormView.extend({
-	// Backbone.js view which can be used to load Django admin form data into a Backbone.js model
+	// Backbone.js view which can be used to load Django admin 
+	// form data into a Backbone.js model
 	
 });
 
 GuruLabsAdmin.Views.AdminPageView = Backbone.View.extend({
-	// Backbone.js view used to control major page events
+	// Backbone.js view used to control major page events: Save model, save and add another,
+	// save and continue editing, etc. It handles submission of the model to the server,
+	// showing validation errors to the user, and redirection of the browser once an event
+	// has finished processing.
 	
 	$apiref: undefined,
-	$save_: undefined,
-	$save_addanother: undefined,
-	$save_continue: undefined,
 
-	errormessage_save: 'Unable to save changes. Please see the error descriptions for more information.',
+	successmessage_save: 'Your changes have been saved',
+	errormessage_save: 'Unable to save changes. Please see the error descriptions '
+		+ 'for more information.',
 
 	template_formerror: undefined,
 	
 	initialize: function(options) {
+		options = options || {};
+		_.defaults(options, _.extend({}, _.pick(this, 
+			'successmessage_save', 'errormessage_save')));
 		
 		// Model options
 		this.$apiref = options.apiref;
 		this.template_formerror = options.template_formerror;
-
-		// UI references
-		this.$save_ = this.$('[name=_save]');
-		this.$save_addanother = this.$('[name=_addanother]');
-		this.$save_continue = this.$('[name=_continue]');
-		if (!_.isUndefined(this.$apiref)) {
-			this.model.set('id', this.$apiref.attr('rid'));
-		}
+		this.successmessage_save = options.successmessage_save;
+		this.errormessage_save = options.errormessage_save;
 		
 		// Events
 		this.listenTo(this.model, 'error:form', this.formErrors.bind(this));
@@ -51,11 +51,15 @@ GuruLabsAdmin.Views.AdminPageView = Backbone.View.extend({
 		// Save the model
 		e.preventDefault();
 		var adminpage_view = this;
+		var etarget = $(e.target);
 		this.model.save(this.model.changedAttributes(), {
 			error: function(model, xhr, options) {
 				model.trigger('error:form', xhr.responseJSON);
 				adminpage_view.errorMessage(adminpage_view.errormessage_save);
-			}
+			},
+			success: function(model, response, options) {
+				adminpage_view.userNotification(adminpage_view.successmessage_save);
+			},
 		});
 	},
 
@@ -63,25 +67,31 @@ GuruLabsAdmin.Views.AdminPageView = Backbone.View.extend({
 
 	formErrors: function(server_response) {
 		var adminpage_view = this;
-		
-		// Notify the user of field errors
-		if (_.has(server_response, 'errors')) {
-			var form_errors = server_response.errors;
-			// Clear any previous errors
-			adminpage_view.clearFormErrors();
-			// Compile error list html, append to DOM
-			_.each(form_errors, function(error_list, field_name){
-				if (_.isFunction(adminpage_view.template_formerror)) {
-					// Compile using the form error template
-					var error_html = adminpage_view.template_formerror({
-						'field_name' : field_name,
-						'errors' : error_list
-					});
-					// Locate field in DOM, add error list before
-					var field_control = adminpage_view.$('[name='+field_name+']').before(error_html);
-				}
-			});
+		if (_.isObject(server_response)) {
+			// Notify the user of field errors
+			if (_.has(server_response, 'errors')) {
+				var form_errors = server_response.errors;
+				// Clear any previous errors
+				adminpage_view.clearFormErrors();
+				// Compile error list html, append to DOM
+				_.each(form_errors, function(error_list, field_name){
+					if (_.isFunction(adminpage_view.template_formerror)) {
+						// Compile using the form error template
+						var error_html = adminpage_view.template_formerror({
+							'field_name' : field_name,
+							'errors' : error_list
+						});
+						// Locate field in DOM, add error list before
+						var field_control = adminpage_view
+							.$('[name='+field_name+']').before(error_html);
+					}
+				});
+			}
 		}
+	},
+
+	userNotification: function(user_message) {
+		this.trigger('notification:user', user_message);
 	},
 
 	errorMessage: function(error_message) {
