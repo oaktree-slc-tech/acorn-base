@@ -11,13 +11,13 @@ GuruLabsAdmin.Views.AdminFormView = GuruLabs.Views.FormView.extend({
 	
 });
 
-GuruLabsAdmin.Views.AdminPageView = Backbone.View.extend({
+GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
 	// Backbone.js view used to control major page events: Save model, save and add another,
 	// save and continue editing, etc. It handles submission of the model to the server,
 	// showing validation errors to the user, and redirection of the browser once an event
 	// has finished processing.
 	
-	$apiref: undefined,
+	indexurl: undefined,
 
 	successmessage_save: 'Your changes have been saved',
 	errormessage_save: 'Unable to save changes. Please see the error descriptions '
@@ -30,8 +30,8 @@ GuruLabsAdmin.Views.AdminPageView = Backbone.View.extend({
 		_.defaults(options, _.extend({}, _.pick(this, 
 			'successmessage_save', 'errormessage_save')));
 		
-		// Model options
-		this.$apiref = options.apiref;
+		// Options
+		this.indexurl = options.indexurl;
 		this.template_formerror = options.template_formerror;
 		this.successmessage_save = options.successmessage_save;
 		this.errormessage_save = options.errormessage_save;
@@ -52,13 +52,27 @@ GuruLabsAdmin.Views.AdminPageView = Backbone.View.extend({
 		e.preventDefault();
 		var adminpage_view = this;
 		var etarget = $(e.target);
+		console.log(etarget.attr('name'));
 		this.model.save(this.model.changedAttributes(), {
 			error: function(model, xhr, options) {
 				model.trigger('error:form', xhr.responseJSON);
 				adminpage_view.errorMessage(adminpage_view.errormessage_save);
 			},
 			success: function(model, response, options) {
-				adminpage_view.userNotification(adminpage_view.successmessage_save);
+				// Notify user that the model was saved and redirect
+				adminpage_view.userMessage(adminpage_view.successmessage_save, {
+					type : 'success',
+					callback: {
+						afterShow: function() {
+							// Redirect to home page after save
+							if (etarget.attr('name') == '_save') {
+								var rurl = '../';
+								if (!_.isUndefined(adminpage_view.indexurl)) rurl = adminpage_view.indexurl;
+								window.location.href = rurl;
+							}
+						},
+					}
+				});
 			},
 		});
 	},
@@ -89,13 +103,5 @@ GuruLabsAdmin.Views.AdminPageView = Backbone.View.extend({
 			}
 		}
 	},
-
-	userNotification: function(user_message) {
-		this.trigger('notification:user', user_message);
-	},
-
-	errorMessage: function(error_message) {
-		this.trigger('error', error_message, {'type' : 'error'});
-	}
 
 });;

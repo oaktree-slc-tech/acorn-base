@@ -5,7 +5,7 @@ var GuruLabs = GuruLabs || {
 	Views: {},
 };
 
-GuruLabs.Views.AutocompleteFieldManager = Backbone.View.extend({
+GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	// The autocomplete field manager is used on pages where there are many autocomplete
 	// search fields. It can be used to initialize the different search managers/collections
 	// and to connect them to a single model.
@@ -59,24 +59,14 @@ GuruLabs.Views.AutocompleteFieldManager = Backbone.View.extend({
 				searchurl: this.$apiref.attr('href-search-'+fieldname),
 				template_searchitem: this.template_searchitem,
 			});
-			this.listenTo(related_items_view, 'error', this.userMessage.bind(this));
+			this.listenTo(related_items_view, 'notification:error', this.errorMessage.bind(this));
 		}
-	}, 
-
-	userMessage: function(errormessage, options) {
-		options = options || {};
-		_.defaults(options, {type : 'error'});
-		switch (options.type) {
-			case 'error':
-				this.trigger('error', errormessage, options);
-				break;
-		}
-	}
+	},
 
 });
 
 
-GuruLabs.Views.AutocompleteSearchManager = Backbone.View.extend({
+GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	// Autocomplete search manager: Used to remotely query remote values and add
 	// the results to a model related items collection
 
@@ -208,14 +198,10 @@ GuruLabs.Views.AutocompleteSearchManager = Backbone.View.extend({
 		}
 	},
 
-	errorMessage: function(errormessage, options) {
-		this.trigger('error', errormessage, {'type' : 'error'});
-	}
-
 });
 
 
-GuruLabs.Views.AutocompleteFileValueView = Backbone.View.extend({
+GuruLabs.Views.AutocompleteFileValueView = GuruLabs.Views.BaseView.extend({
 	// Autocomplete fieldvalue view : Used to manage (add/remove) field values to a fieldvalue list
 
 	template_fieldvalue: undefined,
@@ -298,10 +284,5 @@ GuruLabs.Views.AutocompleteFileValueView = Backbone.View.extend({
 		e.preventDefault();
 		if (!_.isUndefined(this.model)) this.model.trigger('destroy', this.model);
 	},
-
-	removeView: function() {
-		var fieldvalue_view = this;
-		fieldvalue_view.$el.fadeOut(function(){ fieldvalue_view.remove() });
-	}
 
 });

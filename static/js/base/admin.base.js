@@ -44,6 +44,6 @@ GuruLabsAdmin.userNotification = function(usermessage, options) {
 	// @input options (default={}): JavaScript object of Noty options which
 	//	can be used to control the appearance and behavior of a notification
 	options = options || {};
-	options[text] = usermessage;
+	options['text'] = usermessage;
 	noty(options);
 }
