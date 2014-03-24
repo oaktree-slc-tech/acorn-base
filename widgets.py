@@ -35,7 +35,7 @@ BASE_BACKBONE_JS_ADMIN = (
     )
 
 # Base Init Script
-BASE_INIT = (
+BASE_FUNCTIONS = (
         settings.STATIC_URL + 'js/base/admin.base.js',
     )
 
@@ -113,12 +113,6 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
         'all' : ADMIN_BASE_CSS,
         }
         js = BASE_JS + AUTOCOMPLETE_BACKBONE_JS
-        # (
-        #	settings.STATIC_URL + 'js/jquery/jquery-min.js',
-        #    settings.STATIC_URL + 'js/jquery/underscore-min.js',
-        #    settings.STATIC_URL + 'js/jquery/backbone-min.js',
-        #    settings.STATIC_URL + 'js/jquery/jquery-ui.min.js',
-        # )
 
     def __init__(self, *args, **kwargs):
         # Filter parent arguments

@@ -65,33 +65,32 @@ GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 	// @property form_loaddata (default=true): Preference which controls whether the view
 	//	should load data from the form
 
-	odefaults: { form_trackchanges: true, form_loaddata: true, },
-	form_fieldnames: [],		// The names of fields which to populate with data
-	form_trackchanges: true, 	// Whether the view should track changes to form fields
-	form_loaddata: true,		// 
+	odefaults: {},				// View default options
+	form_fieldnames: [],		// Model fields which to populate with data
+	form_trackchanges: true, 	// Track changes to form fields
+	form_loaddata: true,		// Load data from the view form
 
 	initialize: function(options) {
 		options = options || {};
 		var mview = this;
-		_.defaults(options, _.extend(mview.odefaults, { 
-			form_fieldnames: GuruLabs.model_fieldnames(mview.model) // Add model 
-		}));
+		_.defaults(options, _.extend(this.odefaults, 
+			{ form_fieldnames: GuruLabs.model_fieldnames(mview.model) },
+			_.pick(this, 'form_trackchanges', 'form_loaddata')));
 		this.form_trackchanges = options.form_trackchanges;
 		this.form_fieldnames = options.form_fieldnames;
 		this.form_loaddata = options.form_loaddata;
-		if (this.form_loaddata) this.loadFormData()
+		if (this.form_loaddata) this.loadFormData();
 	}, 
 
-	loadFormData: function(override_data) {
+	loadFormData: function() {
 		// Copy form field data to the model. Checks to make sure that a non-default,
 		// form value is not already present
 		// @input override_data (default=false): Forcibly override the model value with
 		//	the form data, even a non-default value is present
-		override_data = override_data || false;
 		var mview = this;
 		_.each(mview.form_fieldnames, function(fieldname){
 			var fcontrol = mview.$('[name='+fieldname+']'); // Retrieve HTML control
-			mview.model.set(fieldname, fcontrol.val());
+			mview.model.attributes[fieldname] = fcontrol.val();
 			if (mview.form_trackchanges) mview.trackFormChange(fieldname, fcontrol); // Track field changes
 		})
 	},

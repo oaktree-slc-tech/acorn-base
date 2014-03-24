@@ -10,6 +10,12 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	// search fields. It can be used to initialize the different search managers/collections
 	// and to connect them to a single model.
 
+	// @option autocomplete_fieldnames: Field names to be used to instantiate autosearch widgets
+	// @option apiref (jQuery Element): API reference element with search links for the
+	//	autocomplete widgets which are to be instantiated
+	// @option template_searchitem: Underscore microtemplate to be used for rendering autocomplete
+	// 	search results
+
 	odefaults: {},
 
 	autocomplete_container_classname: '.autocomplete-search', // Class name for autocomplete widget container
@@ -24,15 +30,16 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	initialize: function(options) {
 		
 		var autofieldmanager = this;
-		// Default options
+
+		// Autocomplete manager options
 		_.defaults(options, _.extend(this.odefaults, 
 			_.pick(autofieldmanager, 'autocomplete_fieldnames', 'autocomplete_container_classname',
 				'autocomplete_control_classname')));
-
-		// Autocomplete manager options
 		this.autocomplete_fieldnames = options.autocomplete_fieldnames; // Autocomplete fields
 		this.$apiref = options.apiref;
 		this.template_searchitem = options.template_searchitem; // Autocomplete search result item template 
+		this.autocomplete_container_classname = options.autocomplete_container_classname;
+		this.autocomplete_control_classname = options.autocomplete_control_classname;
 
 		// Initialize autocomplete search manager
 		_.each(this.autocomplete_fieldnames, this.initAutocompleteSearchManager.bind(this));
