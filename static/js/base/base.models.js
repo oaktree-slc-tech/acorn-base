@@ -59,6 +59,8 @@ GuruLabs.Models.BaseModel = Backbone.Model.extend({
 		this.listenTo(collection, 'remove', function(rmodel){
 			bmodel.trigger('related:model:remove', rmodel);
 			bmodel.trigger('related:collection:'+cname+':model:remove', rmodel);
+			bmodel.trigger('change');
+			bmodel.trigger('change:related');
 		});
 	},
 	toJSON: function() {

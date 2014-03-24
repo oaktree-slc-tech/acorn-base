@@ -18,27 +18,40 @@ GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
 	// has finished processing.
 	
 	indexurl: undefined,
+	datachange: false,
 
 	successmessage_save: 'Your changes have been saved',
 	errormessage_save: 'Unable to save changes. Please see the error descriptions '
 		+ 'for more information.',
+	unsaved_changes_message: 'There are changes which have not been saved. '
+		+ 'Are you sure you want to leave?',
 
 	template_formerror: undefined,
 	
 	initialize: function(options) {
 		options = options || {};
 		_.defaults(options, _.extend({}, _.pick(this, 
-			'successmessage_save', 'errormessage_save')));
+			'successmessage_save', 'errormessage_save', 'unsaved_changes_message')));
 		
 		// Options
 		this.indexurl = options.indexurl;
 		this.template_formerror = options.template_formerror;
 		this.successmessage_save = options.successmessage_save;
 		this.errormessage_save = options.errormessage_save;
+		this.unsaved_changes_message = options.unsaved_changes_message;
 		
 		// Events
 		this.listenTo(this.model, 'error:form', this.formErrors.bind(this));
 		this.listenTo(this.model, 'sync', this.clearFormErrors.bind(this));
+		this.listenTo(this.model, 'change', this.dataChange.bind(this));
+		this.listenTo(this.model, 'sync', this.clearDataChange.bind(this));
+
+		// Check for unsaved data before unloading the page
+		$(window).on('beforeunload', function(){
+		if ((this.model.changedAttributes()) | (this.datachange)) {
+			return this.unsaved_changes_message
+		}
+	});
 	},
 	
 	events: {
@@ -46,6 +59,9 @@ GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
 		'click [name=_addanother]' : 'saveModel',
 		'click [name=_continue]' : 'saveModel',
 	},
+
+	dataChange: function() { this.datachange = true; },
+	clearDataChange: function() { this.datachange = false },
 	
 	saveModel: function(e) {
 		// Save the model
@@ -53,9 +69,12 @@ GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
 		var adminpage_view = this;
 		var etarget = $(e.target);
 		// Check if model fields have changed
-		if (!this.model.changedAttributes()) { this.navigateToIndex();
+		if ((!this.model.changedAttributes()) & (!this.datachange)) { 
+			this.navigateToIndex();
 		} else {
-			this.model.save(this.model.changedAttributes(), {
+			var mchanges = {}
+			if (this.model.changedAttributes()) mchanges = this.model.changedAttributes();
+			this.model.save(mchanges, {
 				error: function(model, xhr, options) {
 					model.trigger('error:form', xhr.responseJSON);
 					adminpage_view.errorMessage(adminpage_view.errormessage_save);
