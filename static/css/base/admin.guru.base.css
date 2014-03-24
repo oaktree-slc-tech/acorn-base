@@ -133,6 +133,7 @@ input[name=_addanother] { display: none; }
 	bottom: 0;
 	left: 0;
 	right: 0;
+	z-index: 100;
 }
 .fixed-submit-bottom .submit-row {
 	margin-bottom: 0px !important;
