@@ -5,6 +5,10 @@ var GuruLabs = GuruLabs || {
 	Views: {},
 };
 
+GuruLabs.Collections.AutocompleteValueCollection = GuruLabs.Collections.BaseModelCollection.extend({
+	model: GuruLabs.Models.BaseModel,
+});
+
 GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	// The autocomplete field manager is used on pages where there are many autocomplete
 	// search fields. It can be used to initialize the different search managers/collections
@@ -26,7 +30,7 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	$apiref: undefined,
 
 	initialize: function(options) {
-		
+		options = options || {};
 		var autofieldmanager = this;
 
 		// Autocomplete manager options
@@ -50,9 +54,8 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 			.parents(this.autocomplete_container_classname);
 
 		// Initialize related item collection
-		var related_items_collection = new GuruLabs.Collections.BaseModelCollection({
-			modelname: fieldname,
-		});
+		var related_items_collection = new GuruLabs.Collections.AutocompleteValueCollection(
+			[], { modelname: fieldname, });
 		this.model.addRelatedCollection(fieldname, related_items_collection)
 		
 		// Initialize autocomplete search manager

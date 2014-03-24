@@ -47,3 +47,15 @@ GuruLabsAdmin.userNotification = function(usermessage, options) {
 	options['text'] = usermessage;
 	noty(options);
 }
+
+
+GuruLabsAdmin.viewNotifications = function(view) {
+	// Convenience function used for connection the notification:user and
+	// notification:error signals to the GuruLabsAdmin.userNotification processor.
+	// Uses the view's own listenTo method, which will release the resources upon
+	// having "view.remove" called.
+
+	// @input view: View which should be connected to the notification signals.
+	view.listenTo(view, 'notification:user', GuruLabsAdmin.userNotification);
+	view.listenTo(view, 'notification:error', GuruLabsAdmin.userNotification);
+}
