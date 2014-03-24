@@ -19,6 +19,8 @@ GuruLabs.model_fieldnames = function(imodel) {
 GuruLabs.Views.BaseView = Backbone.View.extend({
 	// Backbone.js view used as a foundation for other Guru Labs views
 
+	odefaults: {}, 		// View default options
+
 	usermessage_notificationtype: 'alert',
 	errormessage_notificationtype: 'error',
 
@@ -56,8 +58,6 @@ GuruLabs.Views.BaseView = Backbone.View.extend({
 GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 	// Backbone.js view which can be used to load form data into a Backbone.js model
 
-	// @property odefaults: Default parameter values which are added to the model as
-	//	part of initialization
 	// @property form_fieldnames (default=model field names): Names of fields from 
 	//	which form data should be copied into the model
 	// @property form_trackchanges (default=true): Preference which controls whether the 
@@ -65,7 +65,6 @@ GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 	// @property form_loaddata (default=true): Preference which controls whether the view
 	//	should load data from the form
 
-	odefaults: {},				// View default options
 	form_fieldnames: [],		// Model fields which to populate with data
 	form_trackchanges: true, 	// Track changes to form fields
 	form_loaddata: true,		// Load data from the view form

@@ -52,29 +52,35 @@ GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
 		e.preventDefault();
 		var adminpage_view = this;
 		var etarget = $(e.target);
-		console.log(etarget.attr('name'));
-		this.model.save(this.model.changedAttributes(), {
-			error: function(model, xhr, options) {
-				model.trigger('error:form', xhr.responseJSON);
-				adminpage_view.errorMessage(adminpage_view.errormessage_save);
-			},
-			success: function(model, response, options) {
-				// Notify user that the model was saved and redirect
-				adminpage_view.userMessage(adminpage_view.successmessage_save, {
-					type : 'success',
-					callback: {
-						afterShow: function() {
-							// Redirect to home page after save
-							if (etarget.attr('name') == '_save') {
-								var rurl = '../';
-								if (!_.isUndefined(adminpage_view.indexurl)) rurl = adminpage_view.indexurl;
-								window.location.href = rurl;
-							}
-						},
-					}
-				});
-			},
-		});
+		// Check if model fields have changed
+		if (!this.model.changedAttributes()) { this.navigateToIndex();
+		} else {
+			this.model.save(this.model.changedAttributes(), {
+				error: function(model, xhr, options) {
+					model.trigger('error:form', xhr.responseJSON);
+					adminpage_view.errorMessage(adminpage_view.errormessage_save);
+				},
+				success: function(model, response, options) {
+					// Notify user that the model was saved and redirect to index
+					adminpage_view.userMessage(adminpage_view.successmessage_save, {
+						type : 'success',
+						callback: {
+							afterShow: function() {
+								// Redirect to home page after save
+								if (etarget.attr('name') == '_save')
+									adminpage_view.navigateToIndex();
+							},
+						}
+					});
+				},
+			});
+		}
+	},
+
+	navigateToIndex: function() {
+		var rurl = '../';
+		if (!_.isUndefined(this.indexurl)) rurl = this.indexurl;
+		window.location.href = rurl;
 	},
 
 	clearFormErrors: function() { this.$('.errorlist').remove(); },

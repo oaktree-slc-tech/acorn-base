@@ -16,8 +16,6 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	// @option template_searchitem: Underscore microtemplate to be used for rendering autocomplete
 	// 	search results
 
-	odefaults: {},
-
 	autocomplete_container_classname: '.autocomplete-search', // Class name for autocomplete widget container
 	autocomplete_control_classname: '.autocomplete-search', // Class name for the autocomplete input widget
 
@@ -60,6 +58,7 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 		// Initialize autocomplete search manager
 		if (!_.isUndefined(this.$apiref)) {
 			var related_items_view = new GuruLabs.Views.AutocompleteSearchManager({
+				fieldname: fieldname,
 				collection: related_items_collection,
 				model: this.model,
 				el: autocomplete_container,
@@ -76,6 +75,8 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	// Autocomplete search manager: Used to remotely query remote values and add
 	// the results to a model related items collection
+
+	fieldname: undefined,	// Model field name
 
 	collection: undefined, // Related item collection where matching items should be added
 	template_searchitem: undefined, // Template used to render search result items
@@ -94,12 +95,16 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	$fieldvalue_newitem: undefined, // Blank new field item template, added to the view collection
 
 	// Error messages and templates
-	errormessage_alreadyselected: '<%= value %> has already been attached',
-	errortemplate_alreadyselected: undefined,
+	errormessage_alreadyselected: '<%= value %> has already been selected',	// Default template to use for error messages
+	errortemplate_alreadyselected: undefined, // User defined template to use for error messages
 
 	fieldvalue_model: GuruLabs.Models.BaseModel,
 	
 	initialize: function(options) {
+		options = options || {};
+		_.defaults(options, _.extend(this.odefaults,
+			_.pick(this, 'fieldname', 'autocomplete_classname', 'autocomplete_results_classname',
+				'fieldvalue_list_classname', 'fieldvalue_newitem_classname')));
 
 		// Search manager reference
 		var searchmanager = this;
@@ -109,10 +114,14 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		this.template_searchitem = options.template_searchitem;
 		this.searchurl = options.searchurl;
 		this.errortemplate_alreadyselected = options.errortemplate_alreadyselected;
+		this.fieldname = options.fieldname;
+		this.autocomplete_classname = options.autocomplete_classname;
+		this.autocomplete_results_classname = options.fieldvalue_list_classname;
+		this.fieldvalue_newitem_classname = options.fieldvalue_newitem_classname;
 
 		// Compile default error templates
-		if (_.isUndefined(this.errortemplate_alreadyselected))
-			this.errortemplate_alreadyselected = _.template(this. errormessage_alreadyselected);
+		if (!_.isFunction(this.errortemplate_alreadyselected))
+			this.errortemplate_alreadyselected = _.template(this.errormessage_alreadyselected);
 
 		// UI References
 		this.$autocomplete_control = this.$(this.autocomplete_classname);
@@ -174,7 +183,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	},
 
 	renderSearchResponse: function(item) {
-		if (!_.isUndefined(this.template_searchitem)) return this.template_searchitem(item);
+		if (_.isFunction(this.template_searchitem)) return this.template_searchitem(item);
 	},
 
 	createFieldValueModel: function(searchitem) {
