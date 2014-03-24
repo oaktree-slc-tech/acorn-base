@@ -30,6 +30,7 @@ GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
 	
 	initialize: function(options) {
 		options = options || {};
+		var mview = this;
 		_.defaults(options, _.extend({}, _.pick(this, 
 			'successmessage_save', 'errormessage_save', 'unsaved_changes_message')));
 		
@@ -47,11 +48,11 @@ GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
 		this.listenTo(this.model, 'sync', this.clearDataChange.bind(this));
 
 		// Check for unsaved data before unloading the page
-		$(window).on('beforeunload', function(){
-		if ((this.model.changedAttributes()) | (this.datachange)) {
-			return this.unsaved_changes_message
-		}
-	});
+		$(window).on('beforeunload', function() {
+			if ((mview.model.changedAttributes()) | (mview.datachange)) {
+				return mview.unsaved_changes_message
+			}
+		});
 	},
 	
 	events: {
