@@ -7,10 +7,21 @@ var GuruLabs = GuruLabs || {
 };
 
 
+// Helper data structures
+GuruLabs._positive = ['true', 'positive', 'yes', '1']
+
+
 // Helper functions
 
 GuruLabs.remove_newlines = function(rstring) {
+	// Remove new lines from the input string
+	// @input rstring: String from which to remove all newline characters
 	return rstring.replace(/(\r\n|\n|\r)/gm,"");
+}
+
+GuruLabs.str2bool = function(istring) {
+	// Convert the input string value to a boolean
+	return _.contains(GuruLabs._positive, istring.toLowerCase());
 }
 
 
