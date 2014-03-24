@@ -63,6 +63,16 @@ AUTOCOMPLETE_BACKBONE_JS = (
         settings.STATIC_URL + 'js/base/autocomplete.search.views.js',  
     )
 
+# Toggle Switch - CSS
+GURUSWITCH_CSS = (
+        settings.STATIC_URL + 'css/guru-switch.css',
+    )
+
+# Toggle Switch - Backbone.js Views
+GURUSWITCH_JS = (
+        settings.STATIC_URL + 'js/base/toggleswitch.views.js',
+    )
+
 # Admin Site Base CSS
 ADMIN_BASE_CSS = (
         settings.STATIC_URL + 'css/guru.admin.css', 
@@ -75,7 +85,7 @@ ADMIN_BASE_CSS = (
 def class_options_string(attrs):
 	class_options = []
 	for field in attrs.keys():
-		field_val = attrs[field]
+		field_val = attrs.get(field)
 		fieldstr = '%s="%s"' % (str(field), str(field_val))
 		class_options.append(fieldstr)
 
@@ -169,13 +179,11 @@ GURU_OPTION_BASE = '''<input id="switch_%(id)s_choiceid_%(model_value)s" name="%
 <label for="switch_%(id)s_choiceid_%(model_value)s" onclick="">%(input_value)s</label>'''
 
 class GuruSwitch(forms.RadioSelect):
-    '''Render a Guru Labs switch'''
+    '''CSS3 Styled Switch'''
 
     class Media:
         css = {
-            'all' : (
-                settings.STATIC_URL + 'css/guru-switch.css',
-            ),
+            'all' : GURUSWITCH_CSS,
         }
 
     def __init__(self, *args, **kwargs):
@@ -216,3 +224,11 @@ class GuruSwitch(forms.RadioSelect):
         return mark_safe(switch_markup)
 
     def switchClassOptionsString(self, attrs): return class_options_string(attrs)
+
+
+class BackboneGuruSwitch(GuruSwitch):
+    ''' Guru Labs styled switch which can be used with Backbone.js models
+    '''
+
+    class Media:
+        js = BASE_JS + GURUSWITCH_JS
