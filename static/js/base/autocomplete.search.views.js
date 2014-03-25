@@ -20,8 +20,8 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	// @option template_searchitem: Underscore microtemplate to be used for rendering autocomplete
 	// 	search results
 
-	autocomplete_container_classname: '.autocomplete-search', // Class name for autocomplete widget container
-	autocomplete_control_classname: '.autocomplete-search', // Class name for the autocomplete input widget
+	autocomplete_container_selector: '.autocomplete-search', // Class name for autocomplete widget container
+	autocomplete_control_selector: '.autocomplete-search', // Class name for the autocomplete input widget
 
 	autocomplete_fieldnames: [],	// Fieldnames used to instantiate autosearch widgets
 
@@ -35,13 +35,13 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 
 		// Autocomplete manager options
 		_.defaults(options, _.extend(this.odefaults, 
-			_.pick(autofieldmanager, 'autocomplete_fieldnames', 'autocomplete_container_classname',
-				'autocomplete_control_classname')));
+			_.pick(autofieldmanager, 'autocomplete_fieldnames', 'autocomplete_container_selector',
+				'autocomplete_control_selector')));
 		this.autocomplete_fieldnames = options.autocomplete_fieldnames; // Autocomplete fields
 		this.$apiref = options.apiref;
 		this.template_searchitem = options.template_searchitem; // Autocomplete search result item template 
-		this.autocomplete_container_classname = options.autocomplete_container_classname;
-		this.autocomplete_control_classname = options.autocomplete_control_classname;
+		this.autocomplete_container_selector = options.autocomplete_container_selector;
+		this.autocomplete_control_selector = options.autocomplete_control_selector;
 
 		// Initialize autocomplete search manager
 		_.each(this.autocomplete_fieldnames, this.initAutocompleteSearchManager.bind(this));
@@ -51,7 +51,7 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 
 		// Reference to autocomplete widget container
 		var autocomplete_container = this.$('[name='+fieldname+']')
-			.parents(this.autocomplete_container_classname);
+			.parents(this.autocomplete_container_selector);
 
 		// Initialize related item collection
 		var related_items_collection = new GuruLabs.Collections.AutocompleteValueCollection(
@@ -86,10 +86,10 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	searchurl: undefined, // URL where search querries should be sent
 
 	// UI Class Names
-	autocomplete_classname: '.autocomplete-search', // Class name for autocomplete input widget
-	autocomplete_results_classname: '.search-results', // Class name for search results list
-	fieldvalue_list_classname: '.field-values', // Class name for the field values list
-	fieldvalue_newitem_classname: '.new-value.empty-form', // Class name 
+	autocomplete_selector: '.autocomplete-search', // Class name for autocomplete input widget
+	autocomplete_results_selector: '.search-results', // Class name for search results list
+	fieldvalue_list_selector: '.field-values', // Class name for the field values list
+	fieldvalue_newitem_selector: '.new-value.empty-form', // Class name 
 
 	// UI References
 	$autocomplete_control: undefined, // Autocomplete input widget
@@ -106,8 +106,8 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	initialize: function(options) {
 		options = options || {};
 		_.defaults(options, _.extend(this.odefaults,
-			_.pick(this, 'fieldname', 'autocomplete_classname', 'autocomplete_results_classname',
-				'fieldvalue_list_classname', 'fieldvalue_newitem_classname')));
+			_.pick(this, 'fieldname', 'autocomplete_selector', 'autocomplete_results_selector',
+				'fieldvalue_list_selector', 'fieldvalue_newitem_selector')));
 
 		// Search manager reference
 		var searchmanager = this;
@@ -118,19 +118,20 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		this.searchurl = options.searchurl;
 		this.errortemplate_alreadyselected = options.errortemplate_alreadyselected;
 		this.fieldname = options.fieldname;
-		this.autocomplete_classname = options.autocomplete_classname;
-		this.autocomplete_results_classname = options.fieldvalue_list_classname;
-		this.fieldvalue_newitem_classname = options.fieldvalue_newitem_classname;
+		this.autocomplete_selector = options.autocomplete_selector;
+		this.autocomplete_results_selector = options.autocomplete_results_selector;
+		this.fieldvalue_list_selector = options.fieldvalue_list_selector;
+		this.fieldvalue_newitem_selector = options.fieldvalue_newitem_selector;
 
 		// Compile default error templates
 		if (!_.isFunction(this.errortemplate_alreadyselected))
 			this.errortemplate_alreadyselected = _.template(this.errormessage_alreadyselected);
 
 		// UI References
-		this.$autocomplete_control = this.$(this.autocomplete_classname);
-		this.$search_resultslist = this.$(this.autocomplete_results_classname);
-		this.$fieldvalue_list = this.$(this.fieldvalue_list_classname);
-		this.$fieldvalue_newitem = this.$(this.fieldvalue_newitem_classname);
+		this.$autocomplete_control = this.$(this.autocomplete_selector);
+		this.$search_resultslist = this.$(this.autocomplete_results_selector);
+		this.$fieldvalue_list = this.$(this.fieldvalue_list_selector);
+		this.$fieldvalue_newitem = this.$(this.fieldvalue_newitem_selector);
 		
 		// Initialize jQuery autocomplete widget
 		if (this.$autocomplete_control.length > 0) {
@@ -224,18 +225,17 @@ GuruLabs.Views.AutocompleteFileValueView = GuruLabs.Views.BaseView.extend({
 	// Autocomplete fieldvalue view : Used to manage (add/remove) field values to a fieldvalue list
 
 	template_fieldvalue: undefined,
-	remove_fieldvalue_classname: '.field_remove',
+	remove_fieldvalue_selector: '.field_remove',
 	fieldvalue_selectors: {
 		'value' : '.label',
 		'description' : '.description',
 	},
 
 	initialize: function(options) {
-		// Fieldvalue view options
-		if (!_.isUndefined(options.remove_fieldvalue_classname))
-			this.remove_fieldvalue_classname = options.remove_fieldvalue_classname;
+		options = options || {};
+		_.defaults(options, _.extend(this.odefaults, _.pick(this, 'remove_fieldvalue_selector')));
 		// Modify events hash based on options
-		this.events['click '+this.remove_fieldvalue_classname] = 'removeFieldValue';
+		this.events['click '+this.remove_fieldvalue_selector] = 'removeFieldValue';
 		// Initialize fieldvalue model if none provided
 		if (_.isUndefined(this.model)) this.initFieldValueModel();
 		// Initialize events
