@@ -25,8 +25,8 @@ GuruLabsAdmin.Models.AdminBaseModel = GuruLabs.Models.BaseModel.extend({
 		this.updateurl = options.updateurl;
 	},
 	url: function() {
-		if (!_.isUndefined(this.createurl)) return this.createurl;
-		else if (!_.isUndefined(this.updateurl)) return this.updateurl
+		if (this.isNew()) return(this.createurl);
+		return this.updateurl;
 	},
 });
 

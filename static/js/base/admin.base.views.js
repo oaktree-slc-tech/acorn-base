@@ -69,10 +69,13 @@ GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
 		e.preventDefault();
 		var adminpage_view = this;
 		var etarget = $(e.target);
+		var toindex = function() {
+			// Redirect to index page if "save button was clicked"
+			if (etarget.attr('name') == '_save') adminpage_view.navigateToIndex();
+		}
 		// Check if model fields have changed
-		if ((!this.model.changedAttributes()) & (!this.datachange)) { 
-			this.navigateToIndex();
-		} else {
+		if ((!this.model.changedAttributes()) & (!this.datachange)) toindex(); 
+		else {
 			var mchanges = {}
 			if (this.model.changedAttributes()) mchanges = this.model.changedAttributes();
 			this.model.save(mchanges, {
@@ -81,15 +84,15 @@ GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
 					adminpage_view.errorMessage(adminpage_view.errormessage_save);
 				},
 				success: function(model, response, options) {
+					// Add model attributes from server
+					if (_.has(response, 'href-update')) adminpage_view.model.updateurl = response['href-update']
+					if (_.has(response, 'id')) adminpage_view.model.set('id', response.id);
 					// Notify user that the model was saved and redirect to index
 					adminpage_view.userMessage(adminpage_view.successmessage_save, {
 						type : 'success',
 						callback: {
-							afterShow: function() {
-								// Redirect to home page after save
-								if (etarget.attr('name') == '_save')
-									adminpage_view.navigateToIndex();
-							},
+							// Redirect to home page after save
+							afterShow: function() { toindex(); },
 						}
 					});
 				},

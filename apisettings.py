@@ -22,3 +22,6 @@ API_OBJECT_DELETE = 'object-delete'
 
 # API - Error Codes
 API_JSON_PARSE_ERROR = 'error-parse-JSON'
+
+# API - Update URL Codes
+API_UPDATE_URL = 'href-update'
