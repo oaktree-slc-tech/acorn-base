@@ -75,14 +75,13 @@ class GuruApiBaseView(View):
 		request.rest_api = True # Used to retrieve rest_readonly_fields
 
 		# Retrieve model form
-		if self.modelform is None:
+		formclass = self.modelform
+		if not formclass:
 			if not callable(self.get_modelform):
 				raise OperationError(
 					'No modelform class provided or get_modelform method specified', 
 					http_code=500)
 			formclass = self.get_modelform(request)
-		
-		else: formclass = self.modelform(instance=instance)
 
 		# Convert model data to dictionary
 		if instance: odata = model_to_dict(instance)

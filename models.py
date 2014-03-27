@@ -8,13 +8,13 @@ class GuruModel(models.Model):
 	'''Base class for Guru Labs Django models'''
 
 	@classproperty
-	def app_label(self): return self._meta.app_label.lower()
+	def app_label(cls): return cls._meta.app_label.lower()
 
 	@classproperty
-	def model_label(self): return self._meta.object_name.lower()
+	def model_label(cls): return cls._meta.object_name.lower()
 
 	@classproperty
-	def app_model_labels(self): return self.app_label, self.model_label
+	def app_model_labels(cls): return cls.app_label, cls.model_label
 
 	class Meta:
 		abstract = True
@@ -25,3 +25,8 @@ class GuruModel(models.Model):
 			for updating custom types of data.'''
 
 		if hasattr(self, key): setattr(self, key, value)
+
+	@classproperty
+	def rel_fieldnames(cls):
+		for field in cls._meta.fields:
+			if field.rel: yield field.name

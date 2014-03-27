@@ -92,8 +92,9 @@ GuruLabs.Models.BaseModel = Backbone.Model.extend({
 		this.addCollection('related', cname, collection);
 	},
 
-	toJSON: function() {
-		var mjson = Backbone.Model.prototype.toJSON.apply(this);
+	toJSON: function(options) {
+		options = options || {};
+		var mjson = Backbone.Model.prototype.toJSON.apply(this, [options,]);
 		_.each(this.related, function(rcollection, rname){
 			mjson[rname] =  _.pluck(rcollection.filter(function(model){
 				return model.get('id') !== undefined;

@@ -87,6 +87,7 @@ GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
 					// Add model attributes from server
 					if (_.has(response, 'href-update')) adminpage_view.model.updateurl = response['href-update']
 					if (_.has(response, 'id')) adminpage_view.model.set('id', response.id);
+					adminpage_view.model.trigger('sync:response', response)
 					// Notify user that the model was saved and redirect to index
 					adminpage_view.userMessage(adminpage_view.successmessage_save, {
 						type : 'success',
