@@ -17,16 +17,8 @@ GuruLabsAdmin.Models.AdminBaseModel = GuruLabs.Models.BaseModel.extend({
 	// @method url: Determines which URL should be used for sending updates based
 	//	on whether the model exists on the server.
 	
-	createurl: undefined,
-	updateurl: undefined,
 	initialize: function(attributes, options) {
 		GuruLabs.BaseModel.Model.prototype.initialize.apply(this, attributes, options);
-		this.createurl = options.createurl;
-		this.updateurl = options.updateurl;
-	},
-	url: function() {
-		if (this.isNew()) return(this.createurl);
-		return this.updateurl;
 	},
 });
 

@@ -30,27 +30,29 @@ GuruLabs.str2bool = function(istring) {
 GuruLabs.Models.BaseModel = Backbone.Model.extend({
 	// Base model from which all other Guru Labs models inherit
 
-	// @property odefaults: Default parameters values which are added to the model
-	// 	are part of the initialization
 	// @property related (default={}): JS object which can be used to store named
 	// 	collections of objects. When the model's toJSON method is called, all objects
 	// 	in the collection 
 	// @method override toJSON: Serializes model data to JSON. Includes the IDs
 	//	of collections that have been added to "related"
 	
-	odefaults: {},
+	createurl: undefined,
+	updateurl: undefined,
 	related: undefined,
 
 	initialize: function(attributes, options) {
 		options = options || {};
 		_.defaults(options, { related : {} });
 		bmodel = this;
+		this.createurl = options.createurl;
+		this.updateurl = options.updateurl;
 		// Default options
 		this.related = {};
 		// Add related model collections
 		_.each(options.related, function(rcollection, rname){
 			bmodel.addRelatedCollection(rname, rcollection);
 		});
+		bmodel.listenTo(bmodel, 'sync', bmodel.serverResponse.bind(bmodel));
 	},
 
 	addCollection: function(group_name, cname, collection) {
@@ -100,8 +102,25 @@ GuruLabs.Models.BaseModel = Backbone.Model.extend({
 				return model.get('id') !== undefined;
 			}), 'id');
 		});
+		if (this.isNew()) mjson.cid = this.cid;
 		return mjson;
 	},
+
+	serverResponse: function(model, response, options) {
+		// Process a successful server sync
+		// Retrieves the model ID, update URL, and other important information
+		if (_.has(response, 'id')) model.set('id', response.id);
+		if (_.has(response, 'href-update')) model.updateurl = response['href-update']
+	},
+
+	url: function() {
+		if (this.isNew()) {
+			if (_.isUndefined(this.createurl))
+				throw new Error('Unable to provide url, no create url defined');
+			return this.createurl;
+		}
+		return this.updateurl;
+	}
 
 });
 
@@ -115,5 +134,15 @@ GuruLabs.Collections.BaseModelCollection = Backbone.Collection.extend({
 
 	modelname: undefined,
 	model: GuruLabs.Models.BaseModel,
-	initialize: function(initmodels, options) { this.modelname = options.modelname; }
+	collectionurl: undefined,
+
+	initialize: function(initmodels, options) {
+		options = options || {};
+		_.defaults(options, { model : this.model });
+		this.model = options.model;
+		this.modelname = options.modelname; 
+
+	},
+
+	url: function() { return this.collectionurl },
 });

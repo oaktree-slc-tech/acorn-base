@@ -114,9 +114,7 @@ GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 		// @input fieldname (string): Model field name to which changes should be written
 		// @input fcontrol (jQuery element): Form field which should be watched for changes
 		var mview = this;
-		fcontrol.on('change', function(event) {
-			mview.model.set(fieldname, fcontrol.val());
-		});
+		fcontrol.on('change', function(event) { mview.model.set(fieldname, fcontrol.val()); });
 	}, 
 
 });
