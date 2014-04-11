@@ -116,9 +116,11 @@ GuruLabs.Models.BaseModel = Backbone.Model.extend({
 	url: function() {
 		if (this.isNew()) {
 			if (_.isUndefined(this.createurl))
-				throw new Error('Unable to provide url, no create url defined');
+				throw new Error('Unable to provide url, no create url defined for model');
 			return this.createurl;
 		}
+		if (_.isUndefined(this.updateurl))
+			throw new Error('Unable to provide url, no update url defined for model');
 		return this.updateurl;
 	}
 
