@@ -1,10 +1,4 @@
 // Backbone.js classes used for managing Guru Labs toggle switches
-var GuruLabs = GuruLabs || {
-	Models: {},
-	Collections: {},
-	Views: {}
-}
-
 GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 	// ToggleSwitchManager: Used to initialize toggle switches
 

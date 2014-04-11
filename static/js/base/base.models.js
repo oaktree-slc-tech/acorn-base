@@ -8,7 +8,8 @@ var GuruLabs = GuruLabs || {
 
 
 // Helper data structures
-GuruLabs._positive = ['true', 'positive', 'yes', '1', 'yup', 'y', 't']
+GuruLabs._positive = ['true', 'positive', 'yes', '1', 'yup', 'y', 't'];
+GuruLabs.namespace_structure = { Models: {}, Collections: {}, Views: {} }
 
 
 // Helper functions

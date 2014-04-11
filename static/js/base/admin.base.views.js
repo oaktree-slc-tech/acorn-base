@@ -1,9 +1,5 @@
 // Backbone.js view classes used with the Django admin
-var GuruLabsAdmin = GuruLabsAdmin || {
-	Models: {},
-	Collections: {},
-	Views: {},
-};
+var GuruLabsAdmin = GuruLabsAdmin || _.clone(GuruLabs.namespace_structure);
 
 GuruLabsAdmin.Views.AdminFormView = GuruLabs.Views.FormView.extend({
 	// Backbone.js view which can be used to load Django admin 

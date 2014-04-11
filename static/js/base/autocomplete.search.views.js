@@ -1,10 +1,4 @@
 // Backbone.js classes used for managing jQuery UI autocomplete search fields
-var GuruLabs = GuruLabs || {
-	Models: {},
-	Collections: {},
-	Views: {},
-};
-
 GuruLabs.Collections.AutocompleteValueCollection = GuruLabs.Collections.BaseModelCollection.extend({
 	model: GuruLabs.Models.BaseModel,
 });
