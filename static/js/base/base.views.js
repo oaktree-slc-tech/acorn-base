@@ -10,7 +10,20 @@ var GuruLabs = GuruLabs || {
 
 GuruLabs.model_fieldnames = function(imodel) {
 	// Returns an array of field names form the model instance
+	// @input imodel (Backbone.js model subclass): Model from which to retrieve the model fieldnames
 	return _.without(_.keys(imodel.toJSON()), 'id', 'cid');
+}
+
+GuruLabs.form_fieldnames = function(mform) {
+	// 	Return an array of fieldnames from a form. Looks for inputs, text areas, and button elements
+	// 	@input mform (jQuery element reference): The form (or form fieldset) that should be
+	//		searched for form elements. Only children of "mform" will be searched
+	var fnames = []
+	mform.find(':input').each(function(){
+		var control = $(this);
+		if (!_.isUndefined(control.attr('name'))) fnames.push(control.attr('name'));
+	});
+	return fnames;
 }
 
 
@@ -18,8 +31,6 @@ GuruLabs.model_fieldnames = function(imodel) {
 
 GuruLabs.Views.BaseView = Backbone.View.extend({
 	// Backbone.js view used as a foundation for other Guru Labs views
-
-	odefaults: {}, 		// View default options
 
 	usermessage_notificationtype: 'alert',
 	errormessage_notificationtype: 'error',
@@ -72,9 +83,11 @@ GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 	initialize: function(options) {
 		options = options || {};
 		var mview = this;
-		_.defaults(options, _.extend(this.odefaults, 
-			{ form_fieldnames: GuruLabs.model_fieldnames(mview.model) },
-			_.pick(this, 'form_trackchanges', 'form_loaddata')));
+		_.defaults(options, { 
+			form_fieldnames: GuruLabs.model_fieldnames(mview.model),
+			form_trackchanges: mview.form_trackchanges,
+			form_loaddata: mview.form_loaddata,
+		});
 		this.form_trackchanges = options.form_trackchanges;
 		this.form_fieldnames = options.form_fieldnames;
 		this.form_loaddata = options.form_loaddata;
@@ -91,7 +104,7 @@ GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 			var fcontrol = mview.$('[name='+fieldname+']'); // Retrieve HTML control
 			mview.model.attributes[fieldname] = fcontrol.val();
 			if (mview.form_trackchanges) mview.trackFormChange(fieldname, fcontrol); // Track field changes
-		})
+		});
 	},
 
 	trackFormChange: function(fieldname, fcontrol) {

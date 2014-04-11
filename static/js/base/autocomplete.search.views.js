@@ -34,10 +34,10 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 		var autofieldmanager = this;
 
 		// Autocomplete manager options
-		_.defaults(options, _.extend(this.odefaults, 
+		_.defaults(options, _.extend({}, 
 			_.pick(autofieldmanager, 'autocomplete_fieldnames', 'autocomplete_container_selector',
 				'autocomplete_control_selector')));
-		this.autocomplete_fieldnames = options.autocomplete_fieldnames; // Autocomplete fields
+		this.autocomplete_fieldnames = options.autocomplete_fieldnames || []; // Autocomplete fields
 		this.$apiref = options.apiref;
 		this.template_searchitem = options.template_searchitem; // Autocomplete search result item template 
 		this.autocomplete_container_selector = options.autocomplete_container_selector;
@@ -105,7 +105,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	
 	initialize: function(options) {
 		options = options || {};
-		_.defaults(options, _.extend(this.odefaults,
+		_.defaults(options, _.extend({},
 			_.pick(this, 'fieldname', 'autocomplete_selector', 'autocomplete_results_selector',
 				'fieldvalue_list_selector', 'fieldvalue_newitem_selector')));
 
@@ -233,7 +233,7 @@ GuruLabs.Views.AutocompleteFileValueView = GuruLabs.Views.BaseView.extend({
 
 	initialize: function(options) {
 		options = options || {};
-		_.defaults(options, _.extend(this.odefaults, _.pick(this, 'remove_fieldvalue_selector')));
+		_.defaults(options, _.extend({}, _.pick(this, 'remove_fieldvalue_selector')));
 		// Modify events hash based on options
 		this.events['click '+this.remove_fieldvalue_selector] = 'removeFieldValue';
 		// Initialize fieldvalue model if none provided

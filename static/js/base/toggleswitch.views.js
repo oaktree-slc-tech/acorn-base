@@ -20,7 +20,7 @@ GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 		var mview = this;
 		
 		// View options
-		_.defaults(options, _.extend(this.odefaults, 
+		_.defaults(options, _.extend({}, 
 			_.pick(this, 'form_loaddata', 'form_trackchanges', 'toggleswitch_fieldnames')));
 		this.form_loaddata = options.form_loaddata;
 		this.form_trackchanges = options.form_trackchanges;
@@ -59,7 +59,7 @@ GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
 		var mview = this;
 
 		// View options
-		_.defaults(options, _.extend(this.odefaults,
+		_.defaults(options, _.extend({},
 			_.pick(this, 'form_loaddata', 'form_trackchanges')));
 		this.fieldname = options.fieldname;
 		this.form_loaddata = options.form_loaddata;
