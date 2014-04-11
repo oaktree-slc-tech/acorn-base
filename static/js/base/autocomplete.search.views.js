@@ -221,7 +221,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 });
 
 
-GuruLabs.Views.AutocompleteFileValueView = GuruLabs.Views.BaseView.extend({
+GuruLabs.Views.AutocompleteFileValueView = GuruLabs.Views.BaseModelView.extend({
 	// Autocomplete fieldvalue view : Used to manage (add/remove) field values to a fieldvalue list
 
 	template_fieldvalue: undefined,

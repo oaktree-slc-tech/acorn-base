@@ -35,6 +35,21 @@ GuruLabs.Views.BaseView = Backbone.View.extend({
 	usermessage_notificationtype: 'alert',
 	errormessage_notificationtype: 'error',
 
+	userMessage: function(usermessage, options) {
+		options = options || {};
+		_.defaults(options, { type: this.usermessage_notificationtype, });
+		this.trigger('notification:user', usermessage, options);
+	}, 
+
+	errorMessage: function(errormessage, options) {
+		options = options || {};
+		_.defaults(options, { type: this.errormessage_notificationtype });
+		this.trigger('notification:error', errormessage, options);
+	}
+
+});
+
+GuruLabs.Views.BaseModelView = GuruLabs.Views.BaseView.extend({
 	removeView: function(options) {
 		// Causes a view to fadeout and then removes it from the DOM.
 		// 	Calls the view's remove function, which will deactivate listeners and event handlers
@@ -51,19 +66,6 @@ GuruLabs.Views.BaseView = Backbone.View.extend({
 			view.remove();
 		});
 	},
-
-	userMessage: function(usermessage, options) {
-		options = options || {};
-		_.defaults(options, { type: this.usermessage_notificationtype, });
-		this.trigger('notification:user', usermessage, options);
-	}, 
-
-	errorMessage: function(errormessage, options) {
-		options = options || {};
-		_.defaults(options, { type: this.errormessage_notificationtype });
-		this.trigger('notification:error', errormessage, options);
-	}
-
 });
 
 GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
