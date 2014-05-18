@@ -10,6 +10,16 @@ logger = logging.getLogger(__name__)
 # Error Classes
 
 class OperationError(Exception):
+	'''	Guru error used to provide data about operation and application errors
+
+		@input message: Message describing the error
+		@input error_code (default=None): Error code describing the type of error
+		@input user_message (default=None): User facing message describing the error
+		@input http_code (default=None): Numeric http code which should be added to 
+			error reports that are sent to user's or clients.
+		@input details (default=None): Details describing the error. Added to reports
+			and log entries.
+	'''
 	def __init__(self, message, error_code=None, user_message=None, 
 			http_code=None, details=None):
 		Exception.__init__(self, message)
@@ -39,6 +49,7 @@ class ParseError(OperationError):
 		OperationError.__init__(self, message, error_code, user_message, **kwargs)
 
 
+
 # Helper Methods
 
 def error_report(err, err_traceback=None, include_message=False):
@@ -58,8 +69,16 @@ def error_report(err, err_traceback=None, include_message=False):
 	if include_message: edetails = (err.message, ) + edetails
 	return '\n'.join([unicode(s) for s in edetails if s is not None])
 
+
 def operation_error(err, response, err_traceback=None):
     ''' Return JSON encoded error message to user
+
+    	@input err (OperationError instance): operation error instance which
+    		which should be used as the basis of the user error reoprt
+    	@input response (dictionary): Dictionary object which will be
+    		serialized to JSON 
+    	@input err_traceback (default=None): An optional string containing a traceback
+    		that can be added to the error report.
     '''
     # Log error and user message
     logger.error(error_report(err, err_traceback, include_message=True))
