@@ -1,8 +1,36 @@
 // Backbone.js classes used for managing Guru Labs toggle switches
+
+// Global Variables and Data Structures
+GuruLabs.toggleswitch_classname = '.guru-switch'
+
+// Helper Methods
+GuruLabs.toggleswitch_fieldnames = function(mform, toggleswitch_classname) {
+	// 	Return an array of fieldnames from a form.
+	// 	@input mform (jQuery element reference): The form (or form fieldset) that should
+	//		be searched for form elements. Only children of "mform" will be searched.
+	//	@input toggleswitch_classname (default=GuruLabs.toggleswitch_classname):
+	//		The selector string which should be used to search for toggle switch controls.
+	//		By default, it will use the selector string defined in the global variable
+	//		GuruLabs.toggleswitch_classname (the same value used to initialize the
+	//		GuruLabs.Views.ToggleSwitchManager).
+	var fnames = [];
+	toggleswitch_classname = toggleswitch_classname || GuruLabs.toggleswitch_classname;
+	if (_.isUndefined(mform)) throw new Error('Please provide a reference to a valid '
+		+ 'jQuery form element');
+	mform.find(toggleswitch_classname).each(function() {
+		var mcontrol = $(this);
+		var fname = mcontrol.find('input').first().attr('name');
+		if (!_.isUndefined(fname)) fnames.push(fname);
+	});
+	return fnames;
+}
+
+// Toggle Switch Manager View Classes
+
 GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 	// ToggleSwitchManager: Used to initialize toggle switches
 
-	toggleswitch_container_classname: '.guru-switch',	// Class name for toggle container
+	toggleswitch_container_classname: GuruLabs.toggleswitch_classname,	// Class name for toggle container
 
 	form_loaddata: true,	// Whether the data should be loaded from the view
 	form_trackchanges: true,	// Whether the view should track switch changes
