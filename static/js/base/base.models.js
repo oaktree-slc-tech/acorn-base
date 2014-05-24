@@ -132,7 +132,7 @@ GuruLabs.Collections.BaseModelCollection = Backbone.Collection.extend({
 
 	// @property modelname (default=undefined): Name of the collection model,
 	//	when added to a model's related object, the modelname is frequently
-	// 	used as the key. THe modelname can be passed as a parameter in the
+	// 	used as the key. The modelname can be passed as a parameter in the
 	// 	options object
 
 	modelname: undefined,

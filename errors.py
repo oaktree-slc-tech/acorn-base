@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 # Error Classes
 
 class OperationError(Exception):
-	'''	Guru error used to provide data about operation and application errors
+	'''	Operation or applicaion error
 
 		@input message: Message describing the error
 		@input error_code (default=None): Error code describing the type of error
@@ -21,32 +21,30 @@ class OperationError(Exception):
 			and log entries.
 	'''
 	def __init__(self, message, error_code=None, user_message=None, 
-			http_code=None, details=None):
-		Exception.__init__(self, message)
+			http_code=None, details=None, *args, **kwargs):
+		super(type(self), self).__init__(message, *args, **kwargs)
 		self.error_code = error_code
 		self.user_message = user_message
 		self.http_code = http_code
 		self.details=details
 
 
-class AuthError(OperationError):
-	def __init__(self, message, error_code=None, user_message=None, details=None, **kwargs):
-		OperationError.__init__(self, message, error_code, user_message, **kwargs)
+class AuthError(OperationError): pass
 
 
 class ConfigurationError(OperationError):
-	def __init__(self, message, error_code=None, user_message=None, details=None, **kwargs):
-		OperationError.__init__(self, message, error_code, user_message, **kwargs)
+	'''	Incorrect configuration parameter or value	
+	'''
+	pass
 
 
-class ConnectionError(OperationError):
-	def __init__(self, message, error_code=None, user_message=None, **kwargs):
-		OperationError.__init__(self, message, error_code, user_message, **kwargs)
+class ConnectionError(OperationError): pass
 
 
 class ParseError(OperationError):
-	def __init__(self, message, error_code=None, user_message=None, **kwargs):
-		OperationError.__init__(self, message, error_code, user_message, **kwargs)
+	''' Incorrect arguments or syntax provided to parser
+	'''
+	pass
 
 
 
