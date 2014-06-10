@@ -35,7 +35,7 @@ BASE_BACKBONE_JS_ADMIN = (
     )
 
 # Base Init Script
-BASE_FUNCTIONS = (
+ADMIN_BASE_FUNCTIONS = (
         settings.STATIC_URL + 'js/base/admin.base.js',
     )
 
