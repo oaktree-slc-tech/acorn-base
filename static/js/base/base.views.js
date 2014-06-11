@@ -34,6 +34,7 @@ GuruLabs.Views.BaseView = Backbone.View.extend({
 
 	usermessage_notificationtype: 'alert',
 	errormessage_notificationtype: 'error',
+	successmessage_notificationtype: 'success',
 
 	userMessage: function(usermessage, options) {
 		options = options || {};

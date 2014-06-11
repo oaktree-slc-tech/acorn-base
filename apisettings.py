@@ -5,6 +5,7 @@ DATESTRING_FORMAT = '%Y-%m-%d %H:%M:%S'
 API_STATUS = 'status'
 API_MESSAGE = 'message'
 API_ERROR = 'error'
+API_ERRORS = 'errors'
 API_MESSAGE_HEADER = 'header'
 API_OPTION = 'value'
 
@@ -22,6 +23,7 @@ API_OBJECT_DELETE = 'object-delete'
 
 # API - Error Codes
 API_JSON_PARSE_ERROR = 'error-parse-JSON'
+API_AUTH_ERROR = 'error-authorization'
 
 # API - Update URL Codes
 API_UPDATE_URL = 'href-update'

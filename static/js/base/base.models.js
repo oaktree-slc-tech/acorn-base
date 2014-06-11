@@ -123,6 +123,12 @@ GuruLabs.Models.BaseModel = Backbone.Model.extend({
 		if (_.isUndefined(this.updateurl))
 			throw new Error('Unable to provide url, no update url defined for model');
 		return this.updateurl;
+	},
+
+	retire: function() {
+		// 	Triggers a 'destroy' event on the model, which can be used to remove it from
+		// 	collections and close views WITHOUT modifying the model state on the server.
+		this.trigger('destroy', this);
 	}
 
 });

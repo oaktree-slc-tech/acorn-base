@@ -106,6 +106,7 @@ GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
 	clearFormErrors: function() { this.$('.errorlist').remove(); },
 
 	formErrors: function(server_response) {
+		// Append form errors 
 		var adminpage_view = this;
 		if (_.isObject(server_response)) {
 			// Notify the user of field errors
