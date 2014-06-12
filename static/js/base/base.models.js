@@ -155,3 +155,21 @@ GuruLabs.Collections.BaseModelCollection = Backbone.Collection.extend({
 
 	url: function() { return this.collectionurl },
 });
+
+
+// Application Models and Collections
+
+GuruLabs.Models.ApplicationModel = Backbone.Model.extend({
+	// Client application models without a representation on the server
+
+	save: function(attributes, options) {
+		throw new Error('Application model instances cannot be saved to the server');
+	}, 
+
+});
+
+GuruLabs.Collections.ApplicationModelCollection = Backbone.Collection.extend({
+	// A collection of client models without a represenation on the server
+
+	model: GuruLabs.Models.ApplicationModel,
+});
