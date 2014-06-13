@@ -174,6 +174,7 @@ GuruLabs.Models.BaseModel = Backbone.Model.extend({
 	retire: function() {
 		// 	Triggers a 'destroy' event on the model, which can be used to remove it from
 		// 	collections and close views WITHOUT modifying the model state on the server.
+		this.stopListening();
 		this.trigger('destroy', this);
 	}
 

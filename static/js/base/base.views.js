@@ -67,6 +67,12 @@ GuruLabs.Views.BaseView = Backbone.View.extend({
 });
 
 GuruLabs.Views.BaseModelView = GuruLabs.Views.BaseView.extend({
+	// 	Backbone.us view used as a foundation for views closely associated with models
+	//	@property template (_.template function): Function which should be used to render
+	//		view HTML
+
+	template: undefined,
+	
 	removeView: function(options) {
 		// Causes a view to fadeout and then removes it from the DOM.
 		// 	Calls the view's remove function, which will deactivate listeners and event handlers
@@ -83,6 +89,17 @@ GuruLabs.Views.BaseModelView = GuruLabs.Views.BaseView.extend({
 			view.remove();
 		});
 	},
+
+	render: function() {
+		// Render view HTML, add to view root element
+		if (_.isFunction(this.template)) {
+			this.$el.html(this.template(this.model.toJSON()));
+		} else {
+			throw new Error('render: A template function has not been provided for this view');
+		}
+		return this;
+	}
+
 });
 
 GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
