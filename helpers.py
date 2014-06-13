@@ -107,7 +107,8 @@ def parse_request(request_content):
 	except:
 		raise ParseError('Unable to parse JSON request',
 			error_code=guru.apisettings.API_JSON_PARSE_ERROR,
-			user_message='Unable to parse request')
+			user_message='Unable to parse request', 
+			details=request_content)
 
 
 def operation_results(response, status, operation=None):
