@@ -26,6 +26,22 @@ GuruLabs.form_fieldnames = function(mform) {
 	return fnames;
 }
 
+GuruLabs.forward_view_notifications_to_container = function(view, container) {
+	// 	Forward view notifications from a view to a container view. Useful for dealing with
+	// 	cases where there are nested views. Forwarding is done using anonymous callbacks,
+	//	which means that they will be retired after calling stopListening() or close() on the
+	//	view.
+	
+	//	@input view (GuruLabs.Views.BaseView subclass): View for which the notifications should
+	//		be forwarded
+	//	@input container (GuruLabs.Views.BaseView subclass): View to which the notifications
+	//		should be forwarded
+	view.listenTo(view, 'notification:user',
+		function(usermessage, options){ container.userMessage(usermessage, options); });
+	view.listenTo(view, 'notification:error',
+		function(errormessage, options){ container.errorMessage(errormessage, options); });
+}
+
 
 // Base - Views
 

@@ -132,6 +132,12 @@ def guruapi_site_credentials():
 	return gsetting('GURU_SITE_ID'), gsetting('GURU_SITE_SECRET_KEY')
 
 
+def user_displayname(user):
+	'''	Return the user's full name or the displayname
+	'''
+	return user.get_full_name() or user.__unicode__()
+
+
 
 # Class decorators
 

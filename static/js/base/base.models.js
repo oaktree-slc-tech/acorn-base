@@ -6,6 +6,25 @@ var GuruLabs = GuruLabs || {
 	Views: {},
 };
 
+// Guru Labs API Codes
+GuruLabs.api = {
+	op : 'operation',	
+	ops : 'operations',
+	status : 'status',
+	error : 'error',	
+	message_header : 'header',
+	option : 'value',
+	message : 'message',
+	success : 'success',
+	fail : 'fail',
+	canceled : 'canceled',
+	init : 'initialized',
+	errors: {
+		json_parse_error : 'error-parse-JSON',
+		auth_error : 'error-authorization',
+	}
+}
+
 
 // Helper data structures
 GuruLabs._positive = ['true', 'positive', 'yes', '1', 'yup', 'y', 't'];
@@ -23,6 +42,33 @@ GuruLabs.remove_newlines = function(rstring) {
 GuruLabs.str2bool = function(istring) {
 	// Convert the input string value to a boolean
 	return _.contains(GuruLabs._positive, istring.toLowerCase());
+}
+
+GuruLabs.extend = function(protoProps, staticProps) {
+	// Helper function to correctly set up the prototype chain for subclasses.
+	// Similar to goog.inherits, but uses a hash of the prototype properties and
+	// class properties to be extended.
+	// The constructor property for the new subclass is either defined by you, 
+	// the "constructor" property in your extend definition, or default to simply
+	// call the parent's constructor.
+	var parent = this;
+	var child;
+	if (protoProps && _.has(protoProps, 'constructor')) { 
+		child = protoProps.constructor;
+	} else { 
+		child = function(){ return parent.apply(this, arguments); };
+	}
+	// Add static properties to the constructor function, if supplied
+	_.extend(child, parent, staticProps);
+	// Set the prototype chain to inherit from parent, without calling parent's
+	// constructor arguments.
+	var Surrogate = function() { this.constructor = child; };
+	Surrogate.prototype = parent.prototype;
+	child.prototype = new Surrogate;
+	// Add prototype properties (instance properties) to the subclass, if supplied
+	if (protoProps) _.extend(child.prototype, protoProps);
+	child.__super__ = parent.prototype;
+	return child;
 }
 
 

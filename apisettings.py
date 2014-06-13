@@ -11,6 +11,7 @@ API_OPTION = 'value'
 
 # API - Status Codes
 API_OP = 'operation'
+API_OPS = 'operations'
 API_SUCCESS = 'success'
 API_FAIL = 'fail'
 API_OP_CANCELED = 'canceled'
