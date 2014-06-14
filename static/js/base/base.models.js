@@ -71,6 +71,26 @@ GuruLabs.extend = function(protoProps, staticProps) {
 	return child;
 }
 
+GuruLabs.create_token = function(length, options) {
+	// 	Helper function to create a random string of a specified length
+	//	@option charset (default=ASCII letters, upper and lowercase; numbers; digits):
+	//		Characters which shuld be used to generate the token
+
+	options = options || {};
+	// Check input length
+	if (_.isUndefined(length))
+		throw new Error('create_token: The length of the token must be an integer');
+	// Set default options
+	_.defaults(options, {
+		charset: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',
+	});
+	var token = '';
+	_.each(_.range(0, length), function(){
+		token += options.charset.charAt(_.random(0, options.charset.length));
+	});
+	return token;
+}
+
 
 // Base - Models and Collections
 
