@@ -43,6 +43,15 @@ GuruLabs.forward_view_notifications_to_container = function(view, container) {
 }
 
 
+// Convenience templates for rendering all or part of an API message as a text string
+GuruLabs.template_apimessage_text_complete = _.template(
+	'<%= header %> '
+	+ '<% if (typeof(subheader) != undefined) { %> <%= subheader %> <% } %>'
+	+ '<% if (typeof(message) != undefined) { %> <%= message %> <% } %>')
+GuruLabs.template_apimessage_text_header = _.template(
+	'<%= header %><% if (typeof(subheader) != undefined) { %> <%= subheader %> <% } %>')
+
+
 // Base - Views
 
 GuruLabs.Views.BaseView = Backbone.View.extend({

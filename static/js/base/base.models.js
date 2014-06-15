@@ -162,13 +162,14 @@ GuruLabs.Models.BaseModel = Backbone.Model.extend({
 	},
 
 	toJSON: function(options) {
+		// 	Convert the contents of the model to a JSON structure which can be sent to
+		//	server. For models with related model collections, the array of related models
+		// 	will also be serialized and added to the object (indexed to the collection's
+		//	name in the related array).
+
 		options = options || {};
 		var mjson = Backbone.Model.prototype.toJSON.apply(this, [options,]);
-		_.each(this.related, function(rcollection, rname){
-			mjson[rname] =  _.pluck(rcollection.filter(function(model){
-				return model.get('id') !== undefined;
-			}), 'id');
-		});
+		_.each(this.related, function(rcollection, rname){ mjson[rname] =  rcollection.toJSON(); });
 		if (this.isNew()) mjson.cid = this.cid;
 		return mjson;
 	},
