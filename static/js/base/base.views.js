@@ -1,0 +1,163 @@
+// Backbone.js helper methods and views used to build Backbone.js applications
+var GuruLabs = GuruLabs || {
+	Models: {},
+	Collections: {},
+	Views: {},
+};
+
+
+// Helper functions
+
+GuruLabs.model_fieldnames = function(imodel) {
+	// Returns an array of field names form the model instance
+	// @input imodel (Backbone.js model subclass): Model from which to retrieve the model fieldnames
+	return _.without(_.keys(imodel.toJSON()), 'id', 'cid');
+}
+
+GuruLabs.form_fieldnames = function(mform) {
+	// 	Return an array of fieldnames from a form. Looks for inputs, text areas, and button elements
+	// 	@input mform (jQuery element reference): The form (or form fieldset) that should be
+	//		searched for form elements. Only children of "mform" will be searched
+	var fnames = []
+	mform.find(':input').each(function(){
+		var control = $(this);
+		if (!_.isUndefined(control.attr('name'))) fnames.push(control.attr('name'));
+	});
+	return fnames;
+}
+
+GuruLabs.forward_view_notifications_to_container = function(view, container) {
+	// 	Forward view notifications from a view to a container view. Useful for dealing with
+	// 	cases where there are nested views. Forwarding is done using anonymous callbacks,
+	//	which means that they will be retired after calling stopListening() or close() on the
+	//	view.
+	
+	//	@input view (GuruLabs.Views.BaseView subclass): View for which the notifications should
+	//		be forwarded
+	//	@input container (GuruLabs.Views.BaseView subclass): View to which the notifications
+	//		should be forwarded
+	view.listenTo(view, 'notification:user',
+		function(usermessage, options){ container.userMessage(usermessage, options); });
+	view.listenTo(view, 'notification:error',
+		function(errormessage, options){ container.errorMessage(errormessage, options); });
+}
+
+
+// Convenience templates for rendering all or part of an API message as a text string
+GuruLabs.template_apimessage_text_complete = _.template(
+	'<%= header %> '
+	+ '<% if (typeof(subheader) != undefined) { %> <%= subheader %> <% } %>'
+	+ '<% if (typeof(message) != undefined) { %> <%= message %> <% } %>')
+GuruLabs.template_apimessage_text_header = _.template(
+	'<%= header %><% if (typeof(subheader) != undefined) { %> <%= subheader %> <% } %>')
+
+
+// Base - Views
+
+GuruLabs.Views.BaseView = Backbone.View.extend({
+	// Backbone.js view used as a foundation for other Guru Labs views
+
+	usermessage_notificationtype: 'alert',
+	errormessage_notificationtype: 'error',
+	successmessage_notificationtype: 'success',
+
+	userMessage: function(usermessage, options) {
+		options = options || {};
+		_.defaults(options, { type: this.usermessage_notificationtype, });
+		this.trigger('notification:user', usermessage, options);
+	}, 
+
+	errorMessage: function(errormessage, options) {
+		options = options || {};
+		_.defaults(options, { type: this.errormessage_notificationtype });
+		this.trigger('notification:error', errormessage, options);
+	}
+
+});
+
+GuruLabs.Views.BaseModelView = GuruLabs.Views.BaseView.extend({
+	// 	Backbone.us view used as a foundation for views closely associated with models
+	//	@property template (_.template function): Function which should be used to render
+	//		view HTML
+
+	template: undefined,
+	
+	removeView: function(options) {
+		// Causes a view to fadeout and then removes it from the DOM.
+		// 	Calls the view's remove function, which will deactivate listeners and event handlers
+		// @input options(object): Options to control how the view is removed
+		//		@callback afterFadeout(): Optional function which can be called after a view has
+		//			faded from view, but before it is removed from the DOM.
+		options = options || {};
+		var view = this;
+		_.defaults(options, {
+			afterFadeout : function() { },
+		});
+		view.$el.fadeOut(function(){
+			if (_.isFunction(options.afterFadeout)) options.afterFadeout();
+			view.remove();
+		});
+	},
+
+	render: function() {
+		// Render view HTML, add to view root element
+		if (_.isFunction(this.template)) {
+			this.$el.html(this.template(this.model.toJSON()));
+		} else {
+			throw new Error('render: A template function has not been provided for this view');
+		}
+		return this;
+	}
+
+});
+
+GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
+	// Backbone.js view which can be used to load form data into a Backbone.js model
+
+	// @property form_fieldnames (default=model field names): Names of fields from 
+	//	which form data should be copied into the model
+	// @property form_trackchanges (default=true): Preference which controls whether the 
+	//	view should track changes to the form field input.
+	// @property form_loaddata (default=true): Preference which controls whether the view
+	//	should load data from the form
+
+	form_fieldnames: [],		// Model fields which to populate with data
+	form_trackchanges: true, 	// Track changes to form fields
+	form_loaddata: true,		// Load data from the view form
+
+	initialize: function(options) {
+		options = options || {};
+		var mview = this;
+		_.defaults(options, { 
+			form_fieldnames: GuruLabs.model_fieldnames(mview.model),
+			form_trackchanges: mview.form_trackchanges,
+			form_loaddata: mview.form_loaddata,
+		});
+		this.form_trackchanges = options.form_trackchanges;
+		this.form_fieldnames = options.form_fieldnames;
+		this.form_loaddata = options.form_loaddata;
+		if (this.form_loaddata) this.loadFormData();
+	}, 
+
+	loadFormData: function() {
+		// Copy form field data to the model. Checks to make sure that a non-default,
+		// form value is not already present
+		// @input override_data (default=false): Forcibly override the model value with
+		//	the form data, even a non-default value is present
+		var mview = this;
+		_.each(mview.form_fieldnames, function(fieldname){
+			var fcontrol = mview.$('[name='+fieldname+']'); // Retrieve HTML control
+			mview.model.attributes[fieldname] = fcontrol.val();
+			if (mview.form_trackchanges) mview.trackFormChange(fieldname, fcontrol); // Track field changes
+		});
+	},
+
+	trackFormChange: function(fieldname, fcontrol) {
+		// Track form field changes changes 
+		// @input fieldname (string): Model field name to which changes should be written
+		// @input fcontrol (jQuery element): Form field which should be watched for changes
+		var mview = this;
+		fcontrol.on('change', function(event) { mview.model.set(fieldname, fcontrol.val()); });
+	}, 
+
+});

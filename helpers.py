@@ -1,8 +1,19 @@
 #! Guru Labs Helper Methods and Decorators
-import os, random, string, datetime, json, calendar
-from django.conf import settings
+import os, random, string, datetime, json, calendar, traceback, urlparse
+from functools import wraps
 
-from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
+from django.conf import settings
+from django.contrib.sites.models import Site
+
+from django.http import HttpResponse, HttpResponseBadRequest
+
+from django.utils.decorators import method_decorator
+
+from .errors import OperationError, AuthError, ConfigurationError, \
+	ConnectionError, ParseError, operation_error
+
+import guru.apisettings
+
 
 POSITIVE = ('true', 'yes', 'affirmative', 'yup',)
 
@@ -18,9 +29,42 @@ def create_token(token_length, token_chars=string.ascii_letters+string.digits):
 	return ''.join(random.choice(token_chars) for x in range(token_length))
 
 
+def site_fullurl(resource_url):
+	''' Check the resource url to ensure that it is a fully qualified resource url
+		with a connection scheme and domain. If the URL does not contain the needed
+		information, it will be taken from the connection cheme (SITE_CONNECT_SCHEME)
+		specified in the site settings, the domain which the site is linked to in the
+		the Django sites framework, and the connection port listed in the settings
+		(SITE_CONNECT_PORT).
+
+		@input resource_url: URL of the resource that should be checked
+	'''
+
+	# Parse URL to components
+	durl = urlparse.urlparse(resource_url)
+	# Check for URL connection scheme, read from settings if not provided
+	if not durl.scheme:
+		scheme = getattr(settings, 'SITE_CONNECT_SCHEME', '')
+		if not scheme:
+			raise ConfigurationError('No connection scheme was provided as part of '
+				+ 'the unsigned  URL and no SITE_CONNECT_SCHEME is specified as '
+				+ 'part of the site configuration')
+	else: scheme = durl.scheme
+
+	# Check for connection domain, read from sites framework if not provided
+	if not durl.netloc:
+		csite = Site.objects.get_current()
+		netloc = csite.domain
+		if getattr(settings, 'SITE_CONNECT_PORT', None):
+			netloc = ':'.join((netloc, getattr(settings, 'SITE_CONNECT_PORT')))
+	else: netloc = durl.netloc
+
+	return urlparse.urlunparse((scheme, netloc, durl.path, '', '', ''))
+
+
 def convert2int(value):
-	'''Convert value to an integer'''
-	
+	''' Convert value to an integer
+	'''
 	# Convert value to integer
 	if type(value) == int: pass
 	else: value = int(value)
@@ -42,7 +86,7 @@ def str2bool(boolval):
 
 
 def file_identifer(filename, length=10, gprefix='guru'):
-	'''Creates a semi-randomized filename that can be used when uploading files
+	''' Creates a semi-randomized filename that can be used when uploading files
 		to prevent over-writing files uploaded by different users.
 		Returns both the random file identifier and the modified filename.
 		Preserves the file extension.'''
@@ -62,5 +106,45 @@ def parse_request(request_content):
 		return json_object
 	except:
 		raise ParseError('Unable to parse JSON request',
-			error_code=settings.API_RBUILD_ERROR_PARSE_JSON,
-			user_message='Unable to parse request')
+			error_code=guru.apisettings.API_JSON_PARSE_ERROR,
+			user_message='Unable to parse request', 
+			details=request_content)
+
+
+def operation_results(response, status, operation=None):
+	'''Return operation status'''
+	if operation: response[guru.apisettings.API_OP] = operation
+	response[guru.apisettings.API_STATUS] = status
+	return HttpResponse(json.dumps(response))
+
+
+def modeladmin_readonly_fields(modeladmin, request):
+	'''Look at request data and either return the rest_readonly_fields (for AJAX/REST API requests)
+		or the readonly_fields (for standard requests)'''
+
+	if getattr(request, 'rest_api', None) or request.is_ajax():
+		return getattr(modeladmin, 'rest_readonly_fields', modeladmin.readonly_fields)
+	return modeladmin.readonly_fields
+
+
+def guruapi_site_credentials():
+	''' Return the site API crednetials defined in GURU_SITE_ID and GURU_SITE_SECRET_KEy
+	'''
+	return gsetting('GURU_SITE_ID'), gsetting('GURU_SITE_SECRET_KEY')
+
+
+def user_displayname(user):
+	'''	Return the user's full name or the displayname
+	'''
+	return user.get_full_name() or user.__unicode__()
+
+
+
+# Class decorators
+
+class classproperty(object):
+	''' Decorator function which can be used to declare properties on a class,
+		rather than on specific instances of the class.
+	'''
+	def __init__(self, getter): self.getter = getter
+	def __get__(self, instance, owner): return self.getter(owner)

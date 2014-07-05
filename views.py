@@ -1,11 +1,20 @@
-import json
+import json, traceback
 
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.template import Context, RequestContext, loader, Template, TemplateDoesNotExist
 
-from .helpers import parse_request
+from django.views.generic.base import View
+from django.views.defaults import permission_denied, page_not_found, server_error
+
+from django.forms.models import model_to_dict
+
+from .auth import secure_signature_cleanup
+
+from .helpers import parse_request, operation_results
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
 from .errors import operation_error
+
+import guru.apisettings
 
 
 # Generic Views
@@ -13,8 +22,7 @@ from .errors import operation_error
 def bad_request(request, template_name='400.html'):
 	'''400 error handler'''
 
-	try:
-		template = loader.get_template(template_name)
+	try: template = loader.get_template(template_name)
 	except TemplateDoesNotExist:
 		template = Template('<h1>Bad Request (400)</h1>')
 	return HttpResponseBadRequest(template.render(Context({})))
@@ -25,15 +33,189 @@ def bad_request(request, template_name='400.html'):
 def object_lookup(request, lookupQuery=None, objectData=None, response=None, **kwargs):
 
 	if not response: response = {}
-	try:			
-		if request.method != 'POST': return bad_request(request)
-		# Parse search request
-		d = parse_request(request.body)
-		# Search database
-		results = lookupQuery(d, **kwargs)
-		# Return search data
-		response['results'] = map(objectData, results)
-		return HttpResponse(json.dumps(response))
+	
+	if request.method != 'POST': return bad_request(request)
+	# Parse search request
+	d = parse_request(request.body)
+	# Search database
+	results = lookupQuery(d, **kwargs)
+	# Return search data
+	response['results'] = map(objectData, results)
+	return HttpResponse(json.dumps(response))
 
-	except OperationError as err: return operation_error(err, response)
-	except Exception as err: return operation_error(OperationError(err.message), response)
+
+# REST Views - Guru API
+
+class GuruApiBaseView(View):
+
+	model = None
+	model_objectid_fieldname = 'pk'
+	response_objectid_fieldname = 'id'
+
+	modelform = None
+	get_modelform = None
+
+	rest_readonly_fields = tuple()
+
+	def getObject(self, objectid):
+		'''Retrieve a specific instance of the model'''
+		return self.model.objects.get(**{ self.model_objectid_fieldname : objectid })
+
+	def getObjectForm(self, request, request_data, instance=None):
+		''' Retrieve the master form instance which should be used for data validation
+
+			@input request : WSGI request instance
+			@input request_data : Dictionary or dictionary like object that should be 
+				used to instantiate the form instance
+			@input instance (default=None): A model instance that should be added to
+				the form instance
+		'''
+
+		# Add REST API flag to request META
+		request.rest_api = True # Used to retrieve rest_readonly_fields
+
+		# Retrieve model form
+		formclass = self.modelform
+		if not formclass:
+			if not callable(self.get_modelform):
+				raise OperationError(
+					'No modelform class provided or get_modelform method specified', 
+					http_code=500)
+			formclass = self.get_modelform(request)
+
+		# Convert model data to dictionary
+		if instance: odata = model_to_dict(instance)
+		else: odata = {}
+
+		# Add request data to object data
+		odata.update(request_data)
+
+		# Return an instantiated form class to verify the data
+		return formclass(odata, instance=instance)
+
+	def validateData(self, request, object_data, objectid=None):
+		''' Validate the data from a REST request
+
+			@input request : WSGI request instance
+			@input object_data : Request data to be validated
+			@input objectid (default=None) : ID of the object which should be retrieved.
+				If no ID is provided, a new instance of the object will be created
+		'''
+		# Retrieve object from database
+		if objectid: gobject = self.getObject(objectid)
+		else: gobject = None
+		
+		# Create form instance to be validated
+		forminstance = self.getObjectForm(request, object_data, instance=gobject)
+		
+		# Validate data
+		if forminstance.is_valid():
+			gobject = forminstance.save()
+			opdetails = getattr(forminstance, 'opdetails', {})
+			return gobject, guru.apisettings.API_SUCCESS, opdetails
+
+		raise OperationError('Unable to validate data', details=dict(forminstance.errors.items()))
+
+
+class GuruApiCreateView(GuruApiBaseView):
+	''' Provide API access points to create new model instances. When
+		interacting with view endpoints, data should be JSON encoded.
+		Data should be validated using a valid django.ModelForm instance.
+
+		POST : Create a new model instance.
+	'''
+
+	def get(self, request): return bad_request(request)
+	def put(self, request): return bad_request(request)
+
+	def post(self, request):
+
+		response = {}
+
+		# Parse request, retrieve parameters
+		odata = parse_request(request.body)
+		secure_signature_cleanup(odata, allkeys=True)
+
+		try:
+			# Validate request data
+			gobject, opcode, opdetails = self.validateData(request, odata)
+			# Update client with object UID
+			response[self.response_objectid_fieldname] = \
+				getattr(gobject, self.response_objectid_fieldname)
+			# Additional details from operation
+			for opkey in opdetails: response[opkey] = opdetails.get(opkey)
+			# Add update URL
+			updateurl = getattr(gobject, 'url_apiupdate' , None) \
+				or getattr(gobject, 'url_admin_apiupdate', None)
+			if updateurl: response[guru.apisettings.API_UPDATE_URL] = updateurl
+				
+			return operation_results(response, opcode, guru.apisettings.API_OBJECT_CREATE)
+
+		# Unable to validate data
+		except OperationError as err: response['errors'] = err.details
+
+		return HttpResponseBadRequest(json.dumps(response))
+
+
+class GuruApiRestView(GuruApiBaseView):
+	'''Provide API access points to retrieve JSON encoded model data,
+		update/modify, or delete a model instance
+
+		POST : Returns a 400 error, creating models should be done with
+			a dedicated view at a create URL
+		PUT : Update model data
+		GET : Retrieve a JSON encoded version of the model data
+		DELETE : Remove the object from the database
+	'''
+
+	def get(self, request, objectid):
+		''' Retrieve a model instance encoded as JSON
+		'''
+
+		try: gobject = self.getObject(objectid)
+		except self.model.DoesNotExist: return page_not_found(request)
+
+		return HttpResponse(json.dumps(model_to_dict(gobject)))
+
+	def put(self, request, objectid):
+		''' Update model instance attribute. Model data should be sent as JSON
+			encoded key-value pairs.
+		'''
+
+		response = {}
+
+		# Parse request, retrieve parameters
+		udata = parse_request(request.body)
+		secure_signature_cleanup(udata, allkeys=True)
+
+		# Prevent overwriting a readonly field
+		invalid_keylist = set(udata.keys()).intersection(
+			set(self.rest_readonly_fields))
+		if  len(invalid_keylist) > 0:
+			errorstring_keylist = ', '.join((str(key) for key in invalid_keylist))
+			raise OperationError('Unable to update file keys: %s' 
+				% errorstring_keylist, http_code=400)
+
+		try:
+			gobject, opcode, opdetails = self.validateData(request, udata, objectid)
+			for opkey in opdetails: response[opkey] = opdetails.get(opkey)
+			return operation_results(response, opcode, guru.apisettings.API_OBJECT_UPDATE)
+		
+		# Unable to retrieve object
+		except self.model.DoesNotExist: return page_not_found(request)
+		
+		# Unable to validate form
+		except OperationError as err: response['errors'] = err.details
+
+		return HttpResponseBadRequest(json.dumps(response))
+
+	def delete(self, request, objectid):
+
+		# Retrieve object
+		try: object = self.getObject(objectid)
+		except self.model.DoesNotExist: return page_not_found(request)
+
+		# Remove object
+		goboject.delete()
+		return operation_results({}, guru.apisettings.API_SUCCESS,
+			guru.apisettings.API_OBJECT_DELETE)

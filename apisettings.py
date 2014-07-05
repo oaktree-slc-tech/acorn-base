@@ -1,13 +1,31 @@
+# Date Format
+DATESTRING_FORMAT = '%Y-%m-%d %H:%M:%S'
+
 # API - General Codes
 API_STATUS = 'status'
 API_MESSAGE = 'message'
 API_ERROR = 'error'
+API_ERRORS = 'errors'
 API_MESSAGE_HEADER = 'header'
+API_MESSAGE_SUBHEAD = 'subheader'
 API_OPTION = 'value'
 
 # API - Status Codes
 API_OP = 'operation'
+API_OPS = 'operations'
 API_SUCCESS = 'success'
 API_FAIL = 'fail'
 API_OP_CANCELED = 'canceled'
 API_INIT = 'initialized'
+
+# API - Operation Codes
+API_OBJECT_CREATE = 'object-create'
+API_OBJECT_UPDATE = 'object-update'
+API_OBJECT_DELETE = 'object-delete'
+
+# API - Error Codes
+API_JSON_PARSE_ERROR = 'error-parse-JSON'
+API_AUTH_ERROR = 'error-authorization'
+
+# API - Update URL Codes
+API_UPDATE_URL = 'href-update'

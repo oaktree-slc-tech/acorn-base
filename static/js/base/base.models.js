@@ -1,0 +1,243 @@
+// Backbone.js helper methods, models, and collections 
+// which can be used to manage complex data structures
+var GuruLabs = GuruLabs || {
+	Models: {},
+	Collections: {},
+	Views: {},
+};
+
+// Guru Labs API Codes
+GuruLabs.api = {
+	op : 'operation',	
+	ops : 'operations',
+	status : 'status',
+	error : 'error',	
+	message_header : 'header',
+	option : 'value',
+	message : 'message',
+	success : 'success',
+	fail : 'fail',
+	canceled : 'canceled',
+	init : 'initialized',
+	errors: {
+		json_parse_error : 'error-parse-JSON',
+		auth_error : 'error-authorization',
+	}
+}
+
+
+// Helper data structures
+GuruLabs._positive = ['true', 'positive', 'yes', '1', 'yup', 'y', 't'];
+GuruLabs.namespace_structure = { Models: {}, Collections: {}, Views: {} }
+
+
+// Helper functions
+
+GuruLabs.remove_newlines = function(rstring) {
+	// Remove new lines from the input string
+	// @input rstring: String from which to remove all newline characters
+	return rstring.replace(/(\r\n|\n|\r)/gm,"");
+}
+
+GuruLabs.str2bool = function(istring) {
+	// Convert the input string value to a boolean
+	return _.contains(GuruLabs._positive, istring.toLowerCase());
+}
+
+GuruLabs.extend = function(protoProps, staticProps) {
+	// Helper function to correctly set up the prototype chain for subclasses.
+	// Similar to goog.inherits, but uses a hash of the prototype properties and
+	// class properties to be extended.
+	// The constructor property for the new subclass is either defined by you, 
+	// the "constructor" property in your extend definition, or default to simply
+	// call the parent's constructor.
+	var parent = this;
+	var child;
+	if (protoProps && _.has(protoProps, 'constructor')) { 
+		child = protoProps.constructor;
+	} else { 
+		child = function(){ return parent.apply(this, arguments); };
+	}
+	// Add static properties to the constructor function, if supplied
+	_.extend(child, parent, staticProps);
+	// Set the prototype chain to inherit from parent, without calling parent's
+	// constructor arguments.
+	var Surrogate = function() { this.constructor = child; };
+	Surrogate.prototype = parent.prototype;
+	child.prototype = new Surrogate;
+	// Add prototype properties (instance properties) to the subclass, if supplied
+	if (protoProps) _.extend(child.prototype, protoProps);
+	child.__super__ = parent.prototype;
+	return child;
+}
+
+GuruLabs.create_token = function(length, options) {
+	// 	Helper function to create a random string of a specified length
+	//	@option charset (default=ASCII letters, upper and lowercase; numbers; digits):
+	//		Characters which shuld be used to generate the token
+
+	options = options || {};
+	// Check input length
+	if (_.isUndefined(length))
+		throw new Error('create_token: The length of the token must be an integer');
+	// Set default options
+	_.defaults(options, {
+		charset: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',
+	});
+	var token = '';
+	_.each(_.range(0, length), function(){
+		token += options.charset.charAt(_.random(0, options.charset.length));
+	});
+	return token;
+}
+
+
+// Base - Models and Collections
+
+GuruLabs.Models.BaseModel = Backbone.Model.extend({
+	// Base model from which all other Guru Labs models inherit
+
+	// @property related (default={}): JS object which can be used to store named
+	// 	collections of objects. When the model's toJSON method is called, all objects
+	// 	in the collection 
+	// @method override toJSON: Serializes model data to JSON. Includes the IDs
+	//	of collections that have been added to "related"
+	
+	createurl: undefined,
+	updateurl: undefined,
+	related: undefined,
+
+	initialize: function(attributes, options) {
+		options = options || {};
+		_.defaults(options, { related : {} });
+		bmodel = this;
+		this.createurl = options.createurl;
+		this.updateurl = options.updateurl;
+		// Default options
+		this.related = {};
+		// Add related model collections
+		_.each(options.related, function(rcollection, rname){
+			bmodel.addRelatedCollection(rname, rcollection);
+		});
+		bmodel.listenTo(bmodel, 'sync', bmodel.serverResponse.bind(bmodel));
+	},
+
+	addCollection: function(group_name, cname, collection) {
+		// Add a model collection to a named group object
+		// @input group_name (string): Group to which the named collection should be added.
+		//	The model must have a property name which matches the group name, otherwise
+		//	an error will be thrown.
+		// @input cname (string): Name of the collection to be added to the group
+		//	object. Collections are indexed by the collection name.
+		// @input collection (Backbone.Collection): Collection object to be added to the group
+		var bmodel = this;
+		if (!_.has(this, group_name)) throw new Error('addCollection(): The model does not have ' 
+			+ 'a "' + group_name + '"" property ');
+		if (!_.isObject(this[group_name])) throw new Error('addCollection(): ' + group_name 
+			+ ' is not a JavaScript object')
+		this[group_name][cname] = collection;
+		this.listenTo(collection, 'add', function(rmodel){
+			bmodel.trigger('related:model:add', rmodel);
+			bmodel.trigger('related:collection:'+cname+':model:add', rmodel);
+			bmodel.trigger('change');
+			bmodel.trigger('change:related:')
+		});
+		this.listenTo(collection, 'remove', function(rmodel) {
+			bmodel.trigger('related:model:remove', rmodel);
+			bmodel.trigger('related:collection:'+cname+':model:remove', rmodel);
+			bmodel.trigger('change');
+			bmodel.trigger('change:related');
+		});
+	},
+
+	addRelatedCollection: function(cname, collection) {
+		// Add related collection to the model
+		// @signal: When new items are added to the collection, two events 
+		// 	are triggered: "related:model:add" and 
+		// 	"related:collection:{{ collection-name }}:model:add"
+		// @signal: When items are removed from the collection, two evfents
+		//	are triggered (similar to when events are added): "related:model:remove"
+		//	and "related:collection:{{ collection-name }}:model:remove"
+		this.addCollection('related', cname, collection);
+	},
+
+	toJSON: function(options) {
+		// 	Convert the contents of the model to a JSON structure which can be sent to
+		//	server. For models with related model collections, the array of related models
+		// 	will also be serialized and added to the object (indexed to the collection's
+		//	name in the related array).
+
+		options = options || {};
+		var mjson = Backbone.Model.prototype.toJSON.apply(this, [options,]);
+		_.each(this.related, function(rcollection, rname){ mjson[rname] =  rcollection.toJSON(); });
+		if (this.isNew()) mjson.cid = this.cid;
+		return mjson;
+	},
+
+	serverResponse: function(model, response, options) {
+		// Process a successful server sync
+		// Retrieves the model ID, update URL, and other important information
+		if (_.has(response, 'id')) model.set('id', response.id);
+		if (_.has(response, 'href-update')) model.updateurl = response['href-update']
+	},
+
+	url: function() {
+		if (this.isNew()) {
+			if (_.isUndefined(this.createurl))
+				throw new Error('Unable to provide url, no create url defined for model');
+			return this.createurl;
+		}
+		if (_.isUndefined(this.updateurl))
+			throw new Error('Unable to provide url, no update url defined for model');
+		return this.updateurl;
+	},
+
+	retire: function() {
+		// 	Triggers a 'destroy' event on the model, which can be used to remove it from
+		// 	collections and close views WITHOUT modifying the model state on the server.
+		this.stopListening();
+		this.trigger('destroy', this);
+	}
+
+});
+
+GuruLabs.Collections.BaseModelCollection = Backbone.Collection.extend({
+	// Base collection from which all other Guru Labs collections inherit
+
+	// @property modelname (default=undefined): Name of the collection model,
+	//	when added to a model's related object, the modelname is frequently
+	// 	used as the key. The modelname can be passed as a parameter in the
+	// 	options object
+
+	modelname: undefined,
+	model: GuruLabs.Models.BaseModel,
+	collectionurl: undefined,
+
+	initialize: function(initmodels, options) {
+		options = options || {};
+		_.defaults(options, { model : this.model });
+		this.model = options.model;
+		this.modelname = options.modelname; 
+
+	},
+
+	url: function() { return this.collectionurl },
+});
+
+
+// Application Models and Collections
+
+GuruLabs.Models.ApplicationModel = Backbone.Model.extend({
+	// Client application models without a representation on the server
+
+	save: function(attributes, options) {
+		throw new Error('Application model instances cannot be saved to the server');
+	}, 
+
+});
+
+GuruLabs.Collections.ApplicationModelCollection = Backbone.Collection.extend({
+	// A collection of client models without a represenation on the server
+
+	model: GuruLabs.Models.ApplicationModel,
+});

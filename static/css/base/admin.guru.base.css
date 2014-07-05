@@ -1,0 +1,143 @@
+/* Sidebar Styles */
+
+#content-related h2 {
+	font-size: 11px;
+	padding: 2px 5px;
+	border-bottom: 1px solid #ddd;
+	margin-top: 0px;
+	background: #7CA0C7 top left repeat-x;
+	color: white;
+}
+
+#content-related a.add-another { display: none; }
+#content-related input { width: 96.5% !important;}
+#content-related .description {
+	margin-bottom: 10px;
+}
+#content-related hr {
+	margin-top: 10px;
+	margin-bottom: 10px;
+}
+
+.submit-buttons-screenbottom .submit-row {
+	position: fixed !important;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	margin-bottom: 0px;
+}
+
+input[name=_addanother] { display: none; }
+
+
+/* Icons and Design Assets */
+
+.field_remove, .field_add, .field_delete, .field_sync, .field_move, .field_close {
+	display: inline-block;
+	background-image: url('../../img/admin.base.control.png') !important;
+	background-repeat: no-repeat;
+}
+
+.field_remove {
+	height: 26px;
+	width: 26px;
+	background-position: -25.5px -1px;
+}
+
+.field_add {
+	height: 26px;
+	width: 26px;
+	background-position: -1px -1px;
+}
+
+.field_delete {
+	height: 27px;
+	width: 21px;
+	background-position: -53px -1px;
+}
+
+.field_sync {
+	height: 20px;
+	width: 20px;
+	background-position: -3px -27px;
+}
+
+.field_move {
+	height: 22px;
+	width: 22px;
+	background-position: -24px -27px;
+}
+
+.field_close {
+	height: 26px;
+	width: 26px;
+	background-position: -47px -25px
+}
+
+/* Autocomplete Search CSS */
+.autocomplete-search ul.field-values { padding: 0; }
+.autocomplete-search li.field-value {
+	list-style: none;
+	position: relative;
+	padding: 5px 0 10px 0;
+	margin-top: 10px;
+}
+.autocomplete-search a.field_remove {
+	position: absolute;
+	right: 0;
+	top: 1;
+	float: right;
+}
+.autocomplete-search span.ui-helper-hidden-accessible { display: none; }
+.autocomplete-search .ui-autocomplete.ui-menu {
+	background-color: white;
+	border: rgb(204, 204, 204) thin solid;
+	border-radius-bottom-right: 5px;
+	border-radius-bottom-left: 5px;
+	z-index: 1000;
+	padding: 0;
+}
+.autocomplete-search li.ui-menu-item {
+	list-style: none;
+	position: relative !important;
+	overflow: hidden;
+}
+
+.autocomplete-search li.ui-menu-item:nth-child(even) {
+	background-color: #EEE;
+}
+.autocomplete-search li.ui-menu-item .result-description {
+	margin-top: 7.5px;
+	font-size: 10px;
+	color: darkgray;
+}
+.autocomplete-search li.field-value:nth-last-child(2) {
+	border: none !important;
+}
+.autocomplete-search li.field-value div.label {
+	padding-left: 5px;
+	width: 180px;
+}
+
+/* Notifications Customizations */
+.noty_text h5 {
+	margin-top: 0px;
+	padding-top: 0px;
+	font-size: 13px;
+	color: white !important;
+}
+
+/* Fixed Submission Buttons at Bottom of Screen */
+.fixed-submit-bottom {
+	position: fixed !important;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	z-index: 100;
+}
+.fixed-submit-bottom .submit-row {
+	margin-bottom: 0px !important;
+}
+#page-content .page-content:nth-last-child(2) {
+	margin-bottom: 30px;
+}
