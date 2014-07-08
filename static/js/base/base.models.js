@@ -94,7 +94,20 @@ GuruLabs.create_token = function(length, options) {
 
 // Base - Models and Collections
 
-GuruLabs.Models.BaseModel = Backbone.Model.extend({
+GuruLabs.Models.GuruCoreModel = Backbone.Model.extend({
+	// 	Core model which serve as the foundation for BaseModel and ApplicationModel.
+	//	Child models should inherit from BaseModel or ApplicationModel.
+
+	retire: function() {
+		// 	Triggers a 'destroy' event on the model, which can be used to remove it from
+		// 	collections and close views WITHOUT modifying the model state on the server.
+		this.trigger('destroy', this);
+		this.stopListening();
+	}
+
+});
+
+GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 	// Base model from which all other Guru Labs models inherit
 
 	// @property related (default={}): JS object which can be used to store named
@@ -192,13 +205,6 @@ GuruLabs.Models.BaseModel = Backbone.Model.extend({
 		return this.updateurl;
 	},
 
-	retire: function() {
-		// 	Triggers a 'destroy' event on the model, which can be used to remove it from
-		// 	collections and close views WITHOUT modifying the model state on the server.
-		this.stopListening();
-		this.trigger('destroy', this);
-	}
-
 });
 
 GuruLabs.Collections.BaseModelCollection = Backbone.Collection.extend({
@@ -227,7 +233,7 @@ GuruLabs.Collections.BaseModelCollection = Backbone.Collection.extend({
 
 // Application Models and Collections
 
-GuruLabs.Models.ApplicationModel = Backbone.Model.extend({
+GuruLabs.Models.ApplicationModel = GuruLabs.Models.GuruCoreModel.extend({
 	// Client application models without a representation on the server
 
 	save: function(attributes, options) {
