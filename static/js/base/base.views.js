@@ -102,11 +102,23 @@ GuruLabs.Views.BaseModelView = GuruLabs.Views.BaseView.extend({
 	render: function() {
 		// Render view HTML, add to view root element
 		if (_.isFunction(this.template)) {
-			this.$el.html(this.template(this.model.toJSON()));
+			if (!_.isUndefined(this.model))
+				this.$el.html(this.template(this.model.toJSON()));
 		} else {
 			throw new Error('render: A template function has not been provided for this view');
 		}
 		return this;
+	}
+
+});
+
+
+GuruLabs.Views.SimpleView = GuruLabs.Views.BaseModelView.extend({
+	// 	Backbone.js view which can be used to render simple content models.
+
+	initialize: function(options) {
+		options = options || {};
+		this.template = options.template;
 	}
 
 });

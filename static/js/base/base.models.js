@@ -22,6 +22,7 @@ GuruLabs.api = {
 	errors: {
 		json_parse_error : 'error-parse-JSON',
 		auth_error : 'error-authorization',
+		connection_error: 'error-connection',
 	}
 }
 
@@ -224,7 +225,12 @@ GuruLabs.Collections.BaseModelCollection = Backbone.Collection.extend({
 		_.defaults(options, { model : this.model });
 		this.model = options.model;
 		this.modelname = options.modelname; 
+	},
 
+	clear: function() {
+		// Remove all models from the collection after calling retire on all of the models
+		this.invoke('retire');
+		this.reset();
 	},
 
 	url: function() { return this.collectionurl },
