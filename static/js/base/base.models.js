@@ -211,14 +211,20 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 GuruLabs.Collections.BaseModelCollection = Backbone.Collection.extend({
 	// Base collection from which all other Guru Labs collections inherit
 
-	// @property modelname (default=undefined): Name of the collection model,
-	//	when added to a model's related object, the modelname is frequently
-	// 	used as the key. The modelname can be passed as a parameter in the
-	// 	options object
+	//	@option json_output_type (default='id', valid=['id', 'full']):
+	//		Determines how the collections contents will be serialized to JSON
+
+	// 	@property modelname (default=undefined): Name of the collection model,
+	//		when added to a model's related object, the modelname is frequently
+	// 		used as the key. The modelname can be passed as a parameter in the
+	// 		options object
 
 	modelname: undefined,
 	model: GuruLabs.Models.BaseModel,
 	collectionurl: undefined,
+
+	json_output_type: 'id',
+	json_output_serveronly: true,
 
 	initialize: function(initmodels, options) {
 		options = options || {};
@@ -234,6 +240,39 @@ GuruLabs.Collections.BaseModelCollection = Backbone.Collection.extend({
 	},
 
 	url: function() { return this.collectionurl },
+
+	toJSON: function(options) {
+		// Serialize the contents of the collection to JSON
+
+		//	@option output_type (default=collection.json_output_type, valid=['id', 'full']):
+		//		Determines how the contents of the collection will be serialized to JSON.
+		//		When output_type is 'id', only ID strings will be serialized. When output_type
+		//		is full, the full contents of the model will be serialized.
+		//	@option serveronly (default=collection.json_output_serveronly, boolean):
+		//		Determines which models will be included in the serialized output. When set
+		//		to true, only models defined on the server (with a valid ID) will be
+		//		included in the output
+
+		options = options || {};
+		_.defaults(options, {
+			output_type : this.json_output_type,
+			serveronly: this.json_output_serveronly,
+		});
+		// Provide the full JSON output for the collection
+		if (options.output_type == 'full')
+			return Backbone.Collection.prototype.toJSON.apply(this, [options,]);
+		// Only include the IDs of the models in the collection
+		else if (options.output_type == 'id') {
+			return this.chain().filter(function(model){
+				if (!options.serveronly) return true;	// Include all models in output
+				return model.id !== undefined;	// Only include models defined with valid ID
+			}).map(function(model){
+				return model.id;
+			}).value();
+		}
+		else throw new Error('toJSON: Invalid serialization type');
+	}
+
 });
 
 
