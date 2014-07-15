@@ -47,13 +47,13 @@ NOTY_JS = (
     )
 
 # MLightbox Assets - Lightbox
-MLIGHTBOX_CSS = (
-        settings.STATIC_URL + 'js/mlightbox/css/mlightbox.css',
-        settings.STATIC_URL + 'js/mlightbox/css/mlightbox.animate.css',
-    )
-MLIGHTBOX_CSS_ADMIN = (
-        settings.STATIC_URL + 'js/mlightbox/css/admin.lightbox.css',
-    )
+# MLIGHTBOX_CSS = (
+#        settings.STATIC_URL + 'js/mlightbox/css/mlightbox.css',
+#        settings.STATIC_URL + 'js/mlightbox/css/mlightbox.animate.css',
+#    )
+# MLIGHTBOX_CSS_ADMIN = (
+#        settings.STATIC_URL + 'js/mlightbox/css/admin.lightbox.css',
+#    )
 MLIGHTBOX_JS = (
         settings.STATIC_URL + 'js/mlightbox/mlightbox.js',
     )

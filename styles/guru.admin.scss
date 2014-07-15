@@ -7,3 +7,15 @@
 @import "guru/guru.autocomplete";
 @import "guru/guru.spinbox";
 @import "guru/guru.switch";
+
+/* Django Magnific Popup Settings*/
+$mfp-close-top: 15px !default;		// Close button position, top
+$mfp-close-right: 5px !default;		// Close button position, right
+$mfp-close-width: 23px !default;			// Close button width
+$mfp-close-height: 20px !default;			// Close button height
+$mfp-close-textcolor: transparent !important;	// MFP Text Color
+
+@import "magnific/settings";
+@import "magnific/main";
+@import "magnific/mlightbox.animate";
+@import "magnific/mlightbox.admin";
