@@ -12,7 +12,7 @@ from django.utils.decorators import method_decorator
 from .errors import OperationError, AuthError, ConfigurationError, \
 	ConnectionError, ParseError, operation_error
 
-import guru.apisettings
+import guru.apisettings as gapicodes
 
 
 POSITIVE = ('true', 'yes', 'affirmative', 'yup',)
@@ -29,7 +29,7 @@ def create_token(token_length, token_chars=string.ascii_letters+string.digits):
 	return ''.join(random.choice(token_chars) for x in range(token_length))
 
 
-def site_fullurl(resource_url):
+def site_fullurl(resource_url=''):
 	''' Check the resource url to ensure that it is a fully qualified resource url
 		with a connection scheme and domain. If the URL does not contain the needed
 		information, it will be taken from the connection cheme (SITE_CONNECT_SCHEME)
@@ -37,7 +37,10 @@ def site_fullurl(resource_url):
 		the Django sites framework, and the connection port listed in the settings
 		(SITE_CONNECT_PORT).
 
-		@input resource_url: URL of the resource that should be checked
+		When called without a resource URL, it returs the fully qualified domain name
+		of the website.
+
+		@input resource_url (default=''): URL of the resource that should be checked.
 	'''
 
 	# Parse URL to components
@@ -106,15 +109,16 @@ def parse_request(request_content):
 		return json_object
 	except:
 		raise ParseError('Unable to parse JSON request',
-			error_code=guru.apisettings.API_JSON_PARSE_ERROR,
+			error_code=gapicodes.API_JSON_PARSE_ERROR,
 			user_message='Unable to parse request', 
 			details=request_content)
 
 
-def operation_results(response, status, operation=None):
+def operation_results(response, status, operation=None, badrequest=False):
 	'''Return operation status'''
-	if operation: response[guru.apisettings.API_OP] = operation
-	response[guru.apisettings.API_STATUS] = status
+	if operation: response[gapicodes.API_OP] = operation
+	response[gapicodes.API_STATUS] = status
+	if badrequest: return HttpResponseBadRequest(json.dumps(response))
 	return HttpResponse(json.dumps(response))
 
 
