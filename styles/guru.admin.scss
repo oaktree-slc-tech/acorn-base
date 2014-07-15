@@ -1,18 +1,9 @@
 /* Guru Labs Admin Styles - *.gurulabs.com
 	Copyright 2014, Guru Labs LLC. All rights reserved. */
 
-// Colors
-$secondary-color: #e7e7e7;
-
-// Body Font Settings
-$rem-base: 16px !default;
-$base-line-height: 150% !default;
-
-$body-font-weight: normal !default;
-$body-font-family: "Helvetica Neue", "Helvetica", Helvetica, Arial, sans-serif !default;
-$body-bg: #fff !default;
-$body-font-color: #222 !default;
-
+@import "guru/guru.admin.settings";
+@import "guru/guru.admin.base";
 @import "guru/guru.widgets";
 @import "guru/guru.autocomplete";
 @import "guru/guru.spinbox";
+@import "guru/guru.switch";

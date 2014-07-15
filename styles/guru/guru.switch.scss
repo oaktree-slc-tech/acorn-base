@@ -1,5 +1,5 @@
 /* ------------------------------------------
-CSS TOGGLE SWITCHES (Ionuț Colceriu)
+CSS TOGGLE SWITCHES (Ionut Colceriu)
 Licensed under Unlicense 
 https://github.com/ghinda/css-toggle-switch
 ------------------------------------------ */
@@ -16,10 +16,10 @@ https://github.com/ghinda/css-toggle-switch
 /* We can't test for a specific feature,
  * so we only target browsers with support for media queries.
  */
+
 @media only screen {
 
-	/* Checkbox
-	 */
+	/* Checkbox */
 	.guru-toggle {
 		position: relative;
 		padding: 0;
@@ -291,3 +291,5 @@ https://github.com/ghinda/css-toggle-switch
 	.guru-emboss.yellow .slide-button {
 		background-color: #f5e560;
 	}
+
+}

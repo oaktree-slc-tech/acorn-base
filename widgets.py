@@ -63,11 +63,6 @@ AUTOCOMPLETE_BACKBONE_JS = (
         settings.STATIC_URL + 'js/base/autocomplete.search.views.js',  
     )
 
-# Toggle Switch - CSS
-GURUSWITCH_CSS = (
-        settings.STATIC_URL + 'css/guru-switch.css',
-    )
-
 # Toggle Switch - Backbone.js Views
 GURUSWITCH_JS = (
         settings.STATIC_URL + 'js/base/toggleswitch.views.js',
@@ -76,7 +71,6 @@ GURUSWITCH_JS = (
 # Admin Site Base CSS
 ADMIN_BASE_CSS = (
         settings.STATIC_URL + 'css/guru.admin.css', 
-        settings.STATIC_URL + 'css/base/admin.guru.base.css',
     )
 
 
@@ -181,10 +175,10 @@ GURU_OPTION_BASE = '''<input id="switch_%(id)s_choiceid_%(model_value)s" name="%
 class GuruSwitch(forms.RadioSelect):
     '''CSS3 Styled Switch'''
 
-    class Media:
-        css = {
-            'all' : GURUSWITCH_CSS,
-        }
+    # class Media:
+    #    css = {
+    #        'all' : GURUSWITCH_CSS,
+    #    }
 
     def __init__(self, *args, **kwargs):
         '''Initialize Checkbox Widget'''
@@ -226,9 +220,25 @@ class GuruSwitch(forms.RadioSelect):
     def switchClassOptionsString(self, attrs): return class_options_string(attrs)
 
 
+class GuruAdminSwitch(GuruSwitch):
+
+    class Media:
+        css = {
+            'all' : ADMIN_BASE_CSS,
+        }
+
+
 class BackboneGuruSwitch(GuruSwitch):
     ''' Guru Labs styled switch which can be used with Backbone.js models
     '''
 
     class Media:
         js = BASE_JS + GURUSWITCH_JS
+
+
+class BackboneGuruAdminSwitch(GuruAdminSwitch):
+
+    class Media:
+        css = {
+            'all' : ADMIN_BASE_CSS
+        }
