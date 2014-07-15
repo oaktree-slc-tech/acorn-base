@@ -14,7 +14,7 @@ from .helpers import parse_request, operation_results
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
 from .errors import operation_error
 
-import guru.apisettings
+import guru.apisettings as gapicodes
 
 
 # Generic Views
@@ -112,7 +112,7 @@ class GuruApiBaseView(View):
 		if forminstance.is_valid():
 			gobject = forminstance.save()
 			opdetails = getattr(forminstance, 'opdetails', {})
-			return gobject, guru.apisettings.API_SUCCESS, opdetails
+			return gobject, gapicodes.API_SUCCESS, opdetails
 
 		raise OperationError('Unable to validate data', details=dict(forminstance.errors.items()))
 
@@ -147,9 +147,9 @@ class GuruApiCreateView(GuruApiBaseView):
 			# Add update URL
 			updateurl = getattr(gobject, 'url_apiupdate' , None) \
 				or getattr(gobject, 'url_admin_apiupdate', None)
-			if updateurl: response[guru.apisettings.API_UPDATE_URL] = updateurl
+			if updateurl: response[gapicodes.API_UPDATE_URL] = updateurl
 				
-			return operation_results(response, opcode, guru.apisettings.API_OBJECT_CREATE)
+			return operation_results(response, opcode, gapicodes.API_OBJECT_CREATE)
 
 		# Unable to validate data
 		except OperationError as err: response['errors'] = err.details
@@ -199,7 +199,7 @@ class GuruApiRestView(GuruApiBaseView):
 		try:
 			gobject, opcode, opdetails = self.validateData(request, udata, objectid)
 			for opkey in opdetails: response[opkey] = opdetails.get(opkey)
-			return operation_results(response, opcode, guru.apisettings.API_OBJECT_UPDATE)
+			return operation_results(response, opcode, gapicodes.API_OBJECT_UPDATE)
 		
 		# Unable to retrieve object
 		except self.model.DoesNotExist: return page_not_found(request)
@@ -217,5 +217,5 @@ class GuruApiRestView(GuruApiBaseView):
 
 		# Remove object
 		goboject.delete()
-		return operation_results({}, guru.apisettings.API_SUCCESS,
-			guru.apisettings.API_OBJECT_DELETE)
+		return operation_results({}, gapicodes.API_SUCCESS,
+			gapicodes.API_OBJECT_DELETE)
