@@ -223,8 +223,8 @@ GuruLabs.Collections.BaseModelCollection = Backbone.Collection.extend({
 	model: GuruLabs.Models.BaseModel,
 	collectionurl: undefined,
 
-	json_output_type: 'id',
-	json_output_serveronly: true,
+	json_output_type: 'full',
+	json_output_serveronly: false,
 
 	initialize: function(initmodels, options) {
 		options = options || {};

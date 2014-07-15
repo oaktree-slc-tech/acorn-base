@@ -1,0 +1,18 @@
+// RLabs jQuery UI Styles - Autocomplete
+
+/* Autocomplete */
+.ui-autocomplete {
+	position: absolute;
+	top: 0;
+	left: 0;
+	cursor: default;
+	a { 
+		padding: 2.5px 10px 2.5px 10px;
+		color: black;
+		font-size: 16px;
+	}
+	a.ui-state-focus {
+		border: none !important;
+		background-color: $secondary-color;
+	}
+}

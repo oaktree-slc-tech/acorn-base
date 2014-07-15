@@ -1,0 +1,31 @@
+// RLabs jQuery UI Styles - Spinbox
+
+/* Spinbox */
+.ui-spinner {
+	
+	// Core spinner styles
+	position: relative;
+	display: inline-block;
+	overflow: hidden;
+	padding: 0;
+	border-radius: 0;
+	vertical-align: middle;
+	height: 2.3125rem;
+	border: 1px solid #CCC;
+
+	a.ui-spinner-button {
+		font-size: 13px;
+		color: $body-font-color;
+		position: absolute;
+		border: none;
+		right: 4px;
+		height: 18px;
+
+		.ui-state-disabled {
+			color: #939BA1 !important;
+		}
+
+	}
+	a.ui-spinner-down { bottom: -1px; }
+	a.ui-spinner-up { top: 3px; }
+}
