@@ -92,12 +92,117 @@ GuruLabs.create_token = function(length, options) {
 	return token;
 }
 
+GuruLabs.server_response_error_json = function(jsoncallback) {
+	//	Translate a jQuery XMLHttpRequest error callback (with signature [jqxhr, textstatus, errorthrown])
+	//	to a function which provides the server response encoded as JSON data (signature [jsonobject])
+
+	//	@input jsoncallback (function): Callback function which should accept a JSON object as input
+	if (!_.isFunction(jsoncallback)) throw new Error("server_response_error_json: jsoncallback must be a function");
+	return function(jqxhr, textstatus, errorthrown) {
+		jsoncallback(jqxhr.responseJSON || {}, jqxhr, textstatus, errorthrown);
+	}
+}
+
+GuruLabs.postJSON = function(options) {
+	// 	Submit simple JSON data to the server. Wrapper function for jQuery.post.
+	//	@input options (default={}): Option array
+
+	// 	@option url (required): The URL to which the data should be sent
+	//	@option data (required): JSON data to send to the server
+	
+	//	@callback success (response) : Called after data has been submitted to the server
+	//	@callback error(jqxhr, textstatus, errorthrown): Called if there was an 
+	//		error submitting data to the server
+	//	@callback always: Called after all submissions
+	
+	options = options || {};
+	if (!options.url) throw new Error('Unable to send data to server, no URL specified');
+	if (!options.data) throw new Error('Unable to send data to server, no data provided');
+	return $.post(options.url, options.data, function(rdata, textstatus, jqxhr) {
+		if (_.isFunction(options.success)) options.success(rdata, textstatus, jqxhr);
+	}, 'json').fail(function(jqxhr, textstatus, errorthrown){
+		if (_.isFunction(options.error)) options.error(jqxhr, textstatus, errorthrown);
+	}).always(function(){
+		if (_.isFunction(options.always)) options.always();
+	});
+}
+
 
 // Base - Models and Collections
 
 GuruLabs.Models.GuruCoreModel = Backbone.Model.extend({
 	// 	Core model which serve as the foundation for BaseModel and ApplicationModel.
 	//	Child models should inherit from BaseModel or ApplicationModel.
+
+	//	@signal 'dataexchange:success', response: Triggered after a server data exchange
+	//		has successfully completed
+	//	@signal 'dataexchange:error', jqxhr, textstatus, errorthrown: Triggered if there
+	//		was an error during a server data exchange
+	//	@signal 'dataexchange:always': Triggered after all server data exchanges
+
+	dataexchange_signalname: 'dataexchange',
+	dataexchange_signalname_success: 'success',
+	dataexchange_signalname_prep: 'prep',
+	dataexchange_signalname_error: 'error',
+	dataexchange_signalname_always: 'always',
+
+	serverDataExchange: function(roptions) {
+		//	Send a JSON encoded POST request to the server. Useful for exchaning data
+		//	with a server that are associated with a model, but not direct attributes.
+		//	Delegates to GuruLabs.postJSON.
+
+		//	@option url (required): URL to which the data should be sent
+		//	@option data (required): JSON to send to the server
+		//	@option signalname (default='dataexchange'): Name of the signal to be emitted
+		//		by the model during a data exchange. A signal named '{{ signalname }}:{{ signalname_success }} 
+		// 		or '{{ signalname }}:{{ signalname_error }}' wil be emited depending on whether the 
+		//		exchange was successful or experienced an error.
+		
+		//	@option signalname_prep (default='prer'): Name of the status signal to be emitted by the
+		//		model prior to beginning a data exchange. The full signal will have the form
+		//		'{{ signalname }}:{{ signalname_prep }}'
+		//	@option signalname_success (default='success'): Name of the status signal to be emitted
+		//		by the model after a successful data exchange. The full signal will have the form
+		//		'{{ signalname }}:{{ signalname_success }}'
+		//	@option signalname_error (default='error'): Name of the status signal to be emitted 
+		//		by the model if there was a problem during the data exchange. The full signal will
+		//		have the form '{{ signalname }}:{{ signalname_success }}'
+		//	@option signalname_always (default='always'): Name of the status signal to be emitted
+		//		by the model after all data exchanges. The full signal will have the form
+		//		'{{ signalname }}:{{ signalname_always }}'
+
+		//	@callback success (response): Called after data has been submitted to the server
+		//	@callback error (jqxhr, textstatus, errorthrown): Called if there was an error submitting
+		//		data to the server
+		//	@callback always: Called after all submissions
+
+		roptions = roptions || {};
+		var bmodel = this;
+		_.defaults(roptions, {
+			signalname: this.dataexchange_signalname,
+			signalname_prep: this.dataexchange_signalname_prep,
+			signalname_success: this.dataexchange_signalname_success,
+			signalname_error: this.dataexchange_signalname_error,
+			signalname_always: this.dataexchange_signalname_always,
+		});
+		eoptions = _.pick(roptions, 'url', 'data');
+		_.extend(eoptions, {
+			success: function(rdata) {
+				bmodel.trigger(roptions.signalname+':'+roptions.signalname_success, rdata);
+				if (_.isFunction(roptions.success)) roptions.success(rdata);
+			},
+			error: function(jqxhr, textstatus, errorthrown) {
+				bmodel.trigger(roptions.signalname+':'+roptions.signalname_error, jqxhr, textstatus, errorthrown);
+				if (_.isFunction(roptions.error)) roptions.error(jqxhr, textstatus, errorthrown);
+			},
+			always: function() {
+				bmodel.trigger(roptions.signalname+':'+roptions.signalname_always);
+				if (_.isFunction(roptions.always)) roptions.always();
+			}
+		});
+		this.trigger(roptions.signalname+':'+roptions.signalname_prep);
+		GuruLabs.postJSON(eoptions);
+	},
 
 	retire: function() {
 		// 	Triggers a 'destroy' event on the model, which can be used to remove it from
@@ -169,7 +274,7 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 		// @signal: When new items are added to the collection, two events 
 		// 	are triggered: "related:model:add" and 
 		// 	"related:collection:{{ collection-name }}:model:add"
-		// @signal: When items are removed from the collection, two evfents
+		// @signal: When items are removed from the collection, two events
 		//	are triggered (similar to when events are added): "related:model:remove"
 		//	and "related:collection:{{ collection-name }}:model:remove"
 		this.addCollection('related', cname, collection);

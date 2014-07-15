@@ -42,6 +42,33 @@ GuruLabs.forward_view_notifications_to_container = function(view, container) {
 		function(errormessage, options){ container.errorMessage(errormessage, options); });
 }
 
+GuruLabs.getHtmlForm = function(options) {
+	//	Retrieve HTML form from the server and initializes result to a jQuery element.
+	//	Wrapper function for jquery.get.
+	//	@input options (default={}): Option array
+
+	//	@option url (required): The URL from which the data should be retrieved
+
+	//	@callback success (rdata) : Called after data has been retrieved from the server
+	//		rdata is an instantiated jQuery element
+	//	@callbadck error: Called if there was an error retrieving data from the server
+	//	@callback always: Called after all attempts to retrieve data
+
+	options = options || {};
+	_.defaults(options, { type: 'html' }); // Default options
+	if (!options.url) throw new Error('Unable to retrieve form from server, no URL specified');
+	return $.get(options.url, options.type, function(rdata){
+		if (_.isFunction(options.success)) {
+			var $rdata = $(rdata);
+			options.success($rdata);
+		}
+	}).fail(function(jqxhr, textstatus, errorthrown){
+		if (_.isFunction(options.error)) options.error(jqxhr, textstatus, errorthrown);
+	}).always(function(){
+		if (_.isFunction(options.always)) options.always();
+	});
+}
+
 
 // Convenience templates for rendering all or part of an API message as a text string
 GuruLabs.template_apimessage_text_complete = _.template(

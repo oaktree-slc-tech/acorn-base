@@ -8,10 +8,13 @@ GuruLabsAdmin.Views.AdminFormView = GuruLabs.Views.FormView.extend({
 });
 
 GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
-	// Backbone.js view used to control major page events: Save model, save and add another,
-	// save and continue editing, etc. It handles submission of the model to the server,
-	// showing validation errors to the user, and redirection of the browser once an event
-	// has finished processing.
+	// 	Backbone.js view used to control major page events: Save model, save and add another,
+	// 	save and continue editing, etc. It handles submission of the model to the server,
+	// 	showing validation errors to the user, and redirection of the browser once an event
+	// 	has finished processing.
+
+	//	@signal 'model save:prep': Signal triggered on the view's model after the "save"
+	//		button is pressed, but before content is sent to the server for sync.
 	
 	indexurl: undefined,
 	datachange: false,
@@ -74,6 +77,7 @@ GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
 		else {
 			var mchanges = {}
 			if (this.model.changedAttributes()) mchanges = this.model.changedAttributes();
+			this.model.trigger('save:prep');
 			this.model.save(mchanges, {
 				error: function(model, xhr, options) {
 					model.trigger('error:form', xhr.responseJSON);
