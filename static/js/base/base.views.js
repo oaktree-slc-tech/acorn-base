@@ -32,7 +32,7 @@ GuruLabs.forward_view_notifications_to_container = function(view, container) {
 	//	which means that they will be retired after calling stopListening() or close() on the
 	//	view.
 	
-	//	@input view (GuruLabs.Views.BaseView subclass): View for which the notifications should
+	//	@input view (GuruLabs.Views.BaseView subclass): View from which the notifications should
 	//		be forwarded
 	//	@input container (GuruLabs.Views.BaseView subclass): View to which the notifications
 	//		should be forwarded
@@ -40,6 +40,32 @@ GuruLabs.forward_view_notifications_to_container = function(view, container) {
 		function(usermessage, options){ container.userMessage(usermessage, options); });
 	view.listenTo(view, 'notification:error',
 		function(errormessage, options){ container.errorMessage(errormessage, options); });
+}
+
+GuruLabs.css_animation = function(options) {
+	// 	Attach a CSS animation to an element
+	//	@input options (default={}): Options for the animation
+	
+	//	@option el (jQuery element reference, required):
+	//		Element to which the animation should be applied
+	//	@option animation_class (string, required): Animation class string which should
+	//		be added to the element
+	//	@callback after_animation (): Called after the animation has completed
+
+	options = options || {};
+	if (_.isUndefined(options.el)) 
+		throw new Error('css_animation: Unable to apply animation, no element reference provided.');
+	if (!_.isString(options.animation_class))
+		throw new Error('css_animation: Unable to apply animation, no animation string supplied.');
+	// Apply callback to run after the animation completes
+	options.el.one('animationend webkitAnimationEnd mozAnimationEnd MSAnimationEnd oAnimationEnd',
+		function() {
+			// Trigger after_animation callback
+			if (_.isFunction(options.after_animation)) options.after_animation();
+			// Remove class at the end of the animation so it can be reapplied
+			options.el.removeClass(options.animation_class);
+		});
+	options.el.addClass(options.animation_class).show();
 }
 
 GuruLabs.getHtmlForm = function(options) {
