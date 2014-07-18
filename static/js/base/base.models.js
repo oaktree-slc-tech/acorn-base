@@ -20,6 +20,7 @@ GuruLabs.api = {
 	canceled : 'canceled',
 	init : 'initialized',
 	errors: {
+		error_feature_support: 'error-feature-support',
 		json_parse_error : 'error-parse-JSON',
 		auth_error : 'error-authorization',
 		connection_error: 'error-connection',
