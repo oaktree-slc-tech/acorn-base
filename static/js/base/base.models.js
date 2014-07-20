@@ -24,6 +24,7 @@ GuruLabs.api = {
 		json_parse_error : 'error-parse-JSON',
 		auth_error : 'error-authorization',
 		connection_error: 'error-connection',
+		error_init: 'error-initialization',
 	}
 }
 

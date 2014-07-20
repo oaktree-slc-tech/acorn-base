@@ -15,7 +15,7 @@ from .errors import OperationError, AuthError, ConfigurationError, \
 import guru.apisettings as gapicodes
 
 
-POSITIVE = ('true', 'yes', 'affirmative', 'yup',)
+POSITIVE = ('true', 'yes', 'affirmative', 'yup', '1', 'y', 't')
 
 
 def gsetting(name, default=None): return getattr(settings, name, default)
