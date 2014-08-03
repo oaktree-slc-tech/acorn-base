@@ -47,6 +47,12 @@ GuruLabs.str2bool = function(istring) {
 	return _.contains(GuruLabs._positive, istring.toLowerCase());
 }
 
+GuruLabs.bool2str_yes_no = function(bool) {
+	// Convert a boolean to a yes or no string value
+	if (bool) return 'yes'
+	return 'no'
+}
+
 GuruLabs.extend = function(protoProps, staticProps) {
 	// Helper function to correctly set up the prototype chain for subclasses.
 	// Similar to goog.inherits, but uses a hash of the prototype properties and

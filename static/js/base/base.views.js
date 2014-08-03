@@ -95,6 +95,44 @@ GuruLabs.getHtmlForm = function(options) {
 	});
 }
 
+GuruLabs.contentWindow = function(options) {
+	// 	Display content in a new window. Uses window.open.
+
+	//	@option url (string, required): Content URL which should be opened in the new window
+
+	//	@option name (string, default=undefined): Name to apply to the titlebar of the new window.
+	//	@option titlebar (boolean, default=true): Whether or not to display the titlebar.
+	//	@option toolbar (boolean, default=false): Whether or not to display the toolbar.
+	//	@option menubar (boolean, default=false): Whether or not to display the menubar.
+	//	@option status (boolean, default=false): Whether or not to display the status bar
+	//	@option scrollbars (boolean, default=true): Whether or not to display scrollbars.
+	//	@option resizable (boolean, default=true): Whether or not the window is resiable
+
+	//	@option width (int pixels): The width of the window
+	//	@option height (int pixels): Height of the window
+
+	options = options || {};
+	_.defaults(options, {
+		location: true,
+		titlebar: true,
+		toolbar: false,
+		menubar: false,
+		status: false,
+		scrollbars: true,
+		resizable: true,
+	});
+	if (!options.url) 
+		throw new Error('contentWindow: Unable to open a new content window, no URL specified');
+	// Convert options array to spec object
+	var specs = _.chain(_.pick(options, 'width', 'height', 'titlebar', 'toolbar', 'menubar', 
+		'status', 'scrollbars', 'resizable'))
+		.map(function(val, key){	// Map boolean values to string
+			if (_.isBoolean(val)) val = GuruLabs.bool2str_yes_no(val);
+			return [key, val];
+		}).object().value();
+	return window.open(options.url, options.name, GuruLabs.template_keyvalues_string({ object: specs }));
+}
+
 
 // Convenience templates for rendering all or part of an API message as a text string
 GuruLabs.template_apimessage_text_complete = _.template(
@@ -103,6 +141,10 @@ GuruLabs.template_apimessage_text_complete = _.template(
 	+ '<% if (typeof(message) != undefined) { %> <%= message %> <% } %>')
 GuruLabs.template_apimessage_text_header = _.template(
 	'<%= header %><% if (typeof(subheader) != undefined) { %> <%= subheader %> <% } %>')
+
+// Convenience templates for converting a JSON object to a list of key/value pairs
+GuruLabs.template_keyvalues_string = _.template(
+	'<% _.each(object, function(val, key){ %><%= key %>=<%= val %>,<% }) %>');
 
 
 // Base - Views
