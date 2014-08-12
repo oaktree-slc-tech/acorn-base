@@ -267,7 +267,7 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 			bmodel.trigger('related:model:add', rmodel);
 			bmodel.trigger('related:collection:'+cname+':model:add', rmodel);
 			bmodel.trigger('change');
-			bmodel.trigger('change:related:')
+			bmodel.trigger('change:related:'+cname);
 		});
 		this.listenTo(collection, 'remove', function(rmodel) {
 			bmodel.trigger('related:model:remove', rmodel);
