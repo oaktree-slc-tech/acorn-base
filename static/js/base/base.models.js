@@ -193,7 +193,7 @@ GuruLabs.Models.GuruCoreModel = Backbone.Model.extend({
 			signalname_error: this.dataexchange_signalname_error,
 			signalname_always: this.dataexchange_signalname_always,
 		});
-		eoptions = _.pick(roptions, 'url', 'data');
+		var eoptions = _.pick(roptions, 'url', 'data');
 		_.extend(eoptions, {
 			success: function(rdata) {
 				bmodel.trigger(roptions.signalname+':'+roptions.signalname_success, rdata);
@@ -290,7 +290,7 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 
 	toJSON: function(options) {
 		// 	Convert the contents of the model to a JSON structure which can be sent to
-		//	server. For models with related model collections, the array of related models
+		//	the server. For models with related model collections, the array of related models
 		// 	will also be serialized and added to the object (indexed to the collection's
 		//	name in the related array).
 
@@ -321,7 +321,55 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 
 });
 
-GuruLabs.Collections.BaseModelCollection = Backbone.Collection.extend({
+
+// Collections
+
+GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
+	//  Colleciton which serves as the foundation for the BaseModel and ApplicationModel
+	//	collections. Child models should inherit from either BaseModel or Application model.
+
+	json_output_type: 'full',
+	json_all_models: true,
+
+	clear: function() {
+		// Remove all models from the collection after calling retire on all of the models
+		this.invoke('retire');
+		this.reset();
+	},
+
+	toJSON: function(options) {
+		// Serialize the contents of the collection to JSON
+
+		//	@option output_type (default=collection.json_output_type), valid=['id', 'full']
+		//		Determines how the contnets of the colleciton will be serialized to JSON.
+		//		When the output_type is 'id', only ID strings will be serialized. When output_type
+		//		is full, the full contents of the model will be serialized
+		//	@option all_models (default=true): Determines which models will be included in
+		//		the serialized output. When false, only models with a valid ID are include in the
+		//		output. When true, all models are included.
+		options = options || {};
+		_.defaults(options, {
+			output_type: this.json_output_type,
+			all_models: this.json_all_models,
+		});
+		// Provide the full JSON output for the collection
+		if (options.output_type == 'full')
+			return Backbone.Collection.prototype.toJSON.apply(this, [options,]);
+		// Only include the IDs fo the models in the collection
+		else if (options.output_type == 'id') {
+			return this.chain().filter(function(model){
+				if (options.all_models) return true; 	// Include all models in output
+				return model.id !== undefined;	// Only include models defined with a valid ID
+			}).map(function(model){
+				return model.id;
+			}).value();
+		}
+		else throw new Error('toJSON: Invalid serialization type');
+	}
+})
+
+
+GuruLabs.Collections.BaseModelCollection = GuruLabs.Collections.GuruCoreModelCollection.extend({
 	// Base collection from which all other Guru Labs collections inherit
 
 	//	@option json_output_type (default='id', valid=['id', 'full']):
@@ -341,21 +389,21 @@ GuruLabs.Collections.BaseModelCollection = Backbone.Collection.extend({
 
 	initialize: function(initmodels, options) {
 		options = options || {};
-		_.defaults(options, { model : this.model });
+		_.defaults(options, {
+			model : this.model, 
+			json_output_type : this.json_output_type,
+		});
 		this.model = options.model;
-		this.modelname = options.modelname; 
-	},
-
-	clear: function() {
-		// Remove all models from the collection after calling retire on all of the models
-		this.invoke('retire');
-		this.reset();
+		this.modelname = options.modelname;
+		this.json_output_type = options.json_output_type;		// Default toJSON output type
+		this.json_all_models = !this.json_output_serveronly;	// JSON all models preference should follow serveronly
 	},
 
 	url: function() { return this.collectionurl },
 
 	toJSON: function(options) {
-		// Serialize the contents of the collection to JSON
+		// 	Serialize the contents of the collection to JSON. Delegates to 
+		//	GuruLabs.Collections.GuruCoreModelCollection.toJSON with the opposite of serveronly
 
 		//	@option output_type (default=collection.json_output_type, valid=['id', 'full']):
 		//		Determines how the contents of the collection will be serialized to JSON.
@@ -367,23 +415,9 @@ GuruLabs.Collections.BaseModelCollection = Backbone.Collection.extend({
 		//		included in the output
 
 		options = options || {};
-		_.defaults(options, {
-			output_type : this.json_output_type,
-			serveronly: this.json_output_serveronly,
-		});
-		// Provide the full JSON output for the collection
-		if (options.output_type == 'full')
-			return Backbone.Collection.prototype.toJSON.apply(this, [options,]);
-		// Only include the IDs of the models in the collection
-		else if (options.output_type == 'id') {
-			return this.chain().filter(function(model){
-				if (!options.serveronly) return true;	// Include all models in output
-				return model.id !== undefined;	// Only include models defined with valid ID
-			}).map(function(model){
-				return model.id;
-			}).value();
-		}
-		else throw new Error('toJSON: Invalid serialization type');
+		var coreoptions = _.pick(options, 'output_type');
+		coreoptions['all_models'] = !options.serveronly || !this.json_output_serveronly;
+		return GuruLabs.Collections.GuruCoreModelCollection.prototype.toJSON.apply(this, [options,]);
 	}
 
 });
@@ -400,7 +434,7 @@ GuruLabs.Models.ApplicationModel = GuruLabs.Models.GuruCoreModel.extend({
 
 });
 
-GuruLabs.Collections.ApplicationModelCollection = Backbone.Collection.extend({
+GuruLabs.Collections.ApplicationModelCollection = GuruLabs.Collections.GuruCoreModelCollection.extend({
 	// A collection of client models without a represenation on the server
 
 	model: GuruLabs.Models.ApplicationModel,
