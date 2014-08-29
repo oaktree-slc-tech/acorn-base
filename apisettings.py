@@ -14,10 +14,13 @@ API_OPTION = 'value'
 # API - Status Codes
 API_OP = 'operation'
 API_OPS = 'operations'
-API_SUCCESS = 'success'
-API_FAIL = 'fail'
-API_OP_CANCELED = 'canceled'
+
 API_INIT = 'initialized'
+API_FAIL = 'fail'
+API_SUCCESS = 'success'
+API_PENDING = 'pending'
+API_OP_CANCELED = 'canceled'
+API_OP_RETRY = 'retry'
 
 # API - Operation Codes
 API_OBJECT_CREATE = 'object-create'
