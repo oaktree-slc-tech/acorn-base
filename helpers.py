@@ -99,7 +99,6 @@ def datetime2str(dateobject):
 	if isinstance(dateobject, datetime.datetime):
 		datetime_format = gsetting('DATESTRING_FORMAT', None) if gsetting('DATETIME_FORMAT', None) \
 			else gapicodes.DATESTRING_FORMAT
-		logger.debug(datetime_format)
 		return dateobject.strftime(datetime_format)
 	raise TypeError('Unable to convert dateboject to string, wrong type')
 
