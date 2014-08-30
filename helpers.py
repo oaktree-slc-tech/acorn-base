@@ -17,6 +17,15 @@ import guru.apisettings as gapicodes
 logger = logging.getLogger(__name__)
 
 
+def assignkey(dictobject, keyname, keyval):
+	''' Assign a value to a keyname in the specified dictionary object
+		@input dictobject (dictionary like object): Object to which the key/value should be assigned
+		@input keyname (str): Key name to which the value should be assigned
+		@input keyname (object): Value to be assigned to the keyname
+	'''
+	dictobject[keyname] = keyval
+
+
 def each(fn, items):
 	'''	Execute function on each of the items in items
 		@input fn (callable): Function to be executed

@@ -10,7 +10,7 @@ from django.forms.models import model_to_dict
 
 from .auth import secure_signature_cleanup
 
-from .helpers import parse_request, operation_results
+from .helpers import each, assignkey, parse_request, operation_results
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
 from .errors import operation_error
 
@@ -179,7 +179,7 @@ class GuruApiCreateView(GuruApiBaseView):
 			response[self.response_objectid_fieldname] = \
 				getattr(gobject, self.response_objectid_fieldname)
 			# Additional details from operation
-			for opkey in opdetails: response[opkey] = opdetails.get(opkey)
+			each(lambda opkey: assignkey(response, opkey, opdetails.get(opkey)), opdetails)
 			# Add update URL
 			updateurl = getattr(gobject, 'url_apiupdate' , None) \
 				or getattr(gobject, 'url_admin_apiupdate', None)
@@ -234,7 +234,7 @@ class GuruApiRestView(GuruApiBaseView):
 
 		try:
 			gobject, opcode, opdetails = self.validateData(request, udata, objectid)
-			for opkey in opdetails: response[opkey] = opdetails.get(opkey)
+			each(lambda opkey: assignkey(response, opkey, opdetails.get(opkey)), opdetails)
 			return operation_results(response, opcode, gapicodes.API_OBJECT_UPDATE)
 		
 		# Unable to retrieve object
