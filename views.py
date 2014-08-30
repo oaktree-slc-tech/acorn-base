@@ -184,7 +184,7 @@ class GuruApiCreateView(GuruApiBaseView):
 			response[self.response_objectid_fieldname] = \
 				getattr(gobject, self.response_objectid_fieldname)
 			# Additional details from operation
-			response.update(opdetails)
+			if opdetails: response.update(opdetails)
 			# Add update URL
 			updateurl = getattr(gobject, 'url_apiupdate' , None) \
 				or getattr(gobject, 'url_admin_apiupdate', None)
@@ -239,7 +239,7 @@ class GuruApiRestView(GuruApiBaseView):
 
 		try:
 			gobject, opcode, opdetails = self.validateData(request, udata, objectid)
-			response.update(opdetails)
+			if opdetails: response.update(opdetails)
 			return operation_results(response, opcode, gapicodes.API_OBJECT_UPDATE)
 		
 		# Unable to retrieve object
