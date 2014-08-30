@@ -136,6 +136,11 @@ class GuruApiBaseView(View):
 			@input object_data : Request data to be validated
 			@input objectid (default=None) : ID of the object which should be retrieved.
 				If no ID is provided, a new instance of the object will be created
+
+			@returns
+				gobject : Object instance
+				status (str): Status code describing the result of the operation
+
 		'''
 		# Retrieve object from database
 		if objectid: gobject = self.getObject(objectid)
@@ -179,7 +184,7 @@ class GuruApiCreateView(GuruApiBaseView):
 			response[self.response_objectid_fieldname] = \
 				getattr(gobject, self.response_objectid_fieldname)
 			# Additional details from operation
-			each(lambda opkey: assignkey(response, opkey, opdetails.get(opkey)), opdetails)
+			response.update(opdetails)
 			# Add update URL
 			updateurl = getattr(gobject, 'url_apiupdate' , None) \
 				or getattr(gobject, 'url_admin_apiupdate', None)
@@ -234,7 +239,7 @@ class GuruApiRestView(GuruApiBaseView):
 
 		try:
 			gobject, opcode, opdetails = self.validateData(request, udata, objectid)
-			each(lambda opkey: assignkey(response, opkey, opdetails.get(opkey)), opdetails)
+			response.update(opdetails)
 			return operation_results(response, opcode, gapicodes.API_OBJECT_UPDATE)
 		
 		# Unable to retrieve object
