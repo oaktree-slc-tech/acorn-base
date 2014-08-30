@@ -81,7 +81,7 @@ class GuruApiBaseView(View):
 
 		@rest_readonly_fields (tuple, default=empty tuple): A tuple of fields which
 			may not be updated via REST requests (POST or PUT), though may be updated
-			by traditional admin full form requests.
+			by Django admin full form requests.
 	'''
 
 	model = None
