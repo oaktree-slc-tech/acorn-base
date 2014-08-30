@@ -47,6 +47,42 @@ def object_lookup(request, lookupQuery=None, objectData=None, response=None, **k
 # REST Views - Guru API
 
 class GuruApiBaseView(View):
+	'''	Base class used for RLabs API views. The Guru Labs API loosely follows REST
+		where GET requests can be used to retrieve a JSON encoded version of a model,
+		PUT requests can be used to update an existing model instance, POST requests
+		can be used to create new instances, and DELETE requests can be used to remove
+		model instances.
+
+		In general, one view is used for creating an instance, and a second form is used
+		for modifying/updating, retrieving details, and removing it.
+
+		This class provides convenience methods and properties that are common to all 
+		views and make it easier to retrieve model instances and validate form data.
+
+		@property mode: Model class associated with the view
+
+		@model_objectid_fieldname (str, default='pk'): Field name which should be used to
+			when retrieving a model instance. The field name should be able to resolve
+			instances of the model uniquely. Used by getObject.
+		@model_objectid_fieldname (str, default='id'): Field name which should be used
+			when serializing objects to JSON.
+
+		@modelform (ModelForm class): Django ModelForm class which should be used
+			for validating form data, prior to creating or modifying a model instance.
+			Works alongside get_modelform. Used by getObjectForm. If both modelform
+			and get_modelform are present, getObjectForm will make use of modelform
+			preferentially.
+		@get_modelform (function which returns a modelform class, intended to be used
+			with the Django admin system): A function which returns a ModcelForm class.
+			The get_modelform function is intended to be used with the Django admin
+			system. Used by getObjectForm and works alongside the modelform property.
+			If both modelform and get_modelform are present, getObjectForm will make 
+			use of modelform preferentially.
+
+		@rest_readonly_fields (tuple, default=empty tuple): A tuple of fields which
+			may not be updated via REST requests (POST or PUT), though may be updated
+			by traditional admin full form requests.
+	'''
 
 	model = None
 	model_objectid_fieldname = 'pk'
