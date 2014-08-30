@@ -1,5 +1,5 @@
 #! Guru Labs Helper Methods and Decorators
-import os, random, string, datetime, json, calendar, traceback, urlparse
+import os, random, string, datetime, json, calendar, traceback, urlparse, logging
 from functools import wraps
 
 from django.conf import settings
@@ -13,6 +13,8 @@ from .errors import OperationError, AuthError, ConfigurationError, \
 	ConnectionError, ParseError, operation_error
 
 import guru.apisettings as gapicodes
+
+logger = logging.getLogger(__name__)
 
 
 POSITIVE = ('true', 'yes', 'affirmative', 'yup', '1', 'y', 't')
@@ -86,6 +88,20 @@ def str2bool(boolval):
 	'''Convert the string value to an integer'''
 	if boolval.lower() in POSITIVE: return True
 	return False
+
+
+def datetime2str(dateobject):
+	'''	Convert a datetime object to a string, uses the project DATETIME_FORMAT setting
+		by default with a fallback to the ISO datetime string format specified in guru/apisettings
+		if the DATETIME_FORMAT global is not defined in the Django settings module.
+		@input dateboject (datetime.datetime): Datetime object to be converted to string
+	'''
+	if isinstance(dateobject, datetime.datetime):
+		datetime_format = gsetting('DATESTRING_FORMAT', None) if gsetting('DATETIME_FORMAT', None) \
+			else gapicodes.DATESTRING_FORMAT
+		logger.debug(datetime_format)
+		return dateobject.strftime(datetime_format)
+	raise TypeError('Unable to convert dateboject to string, wrong type')
 
 
 def file_identifer(filename, length=10, gprefix='guru'):
