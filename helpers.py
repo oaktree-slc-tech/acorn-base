@@ -17,6 +17,15 @@ import guru.apisettings as gapicodes
 logger = logging.getLogger(__name__)
 
 
+def each(fn, items):
+	'''	Execute function on each of the items in items
+		@input fn (callable): Function to be executed
+		@input items (iterable): 
+	'''
+	if not callable(fn): raise ValueError('Fn must be a callable function')
+	for item in items: fn(item)
+
+
 POSITIVE = ('true', 'yes', 'affirmative', 'yup', '1', 'y', 't')
 
 
