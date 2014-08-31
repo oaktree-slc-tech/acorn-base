@@ -253,10 +253,10 @@ class GuruApiRestView(GuruApiBaseView):
 	def delete(self, request, objectid):
 
 		# Retrieve object
-		try: object = self.getObject(objectid)
+		try: gobject = self.getObject(objectid)
 		except self.model.DoesNotExist: return page_not_found(request)
 
 		# Remove object
-		goboject.delete()
+		gobject.delete()
 		return operation_results({}, gapicodes.API_SUCCESS,
 			gapicodes.API_OBJECT_DELETE)

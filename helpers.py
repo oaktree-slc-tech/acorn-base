@@ -149,7 +149,7 @@ def parse_request(request_content):
 
 def operation_results(response, status=None, operation=None, badrequest=False):
 	'''Return operation status'''
-	if operation: response[gapicodes.API_OP] = operation
+	if operation: response[gapicodes.API_OPRESULT] = operation
 	if status: response[gapicodes.API_STATUS] = status
 	if badrequest: return HttpResponseBadRequest(json.dumps(response))
 	return HttpResponse(json.dumps(response))

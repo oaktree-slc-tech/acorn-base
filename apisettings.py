@@ -13,6 +13,7 @@ API_OPTION = 'value'
 
 # API - Status Codes
 API_OP = 'operation'
+API_OPRESULT = 'operation-result'
 API_OPS = 'operations'
 
 API_INIT = 'initialized'
