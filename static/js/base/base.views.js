@@ -231,7 +231,7 @@ GuruLabs.Views.BaseModelView = GuruLabs.Views.BaseView.extend({
 		// Render view HTML, add to view root element
 		if (_.isFunction(this.template)) {
 			if (!_.isUndefined(this.model))
-				this.$el.html(this.template(this.model.toJSON({ template: true, })));
+				this.$el.html(this.template(this.model.toJSON({ jstypes: true, })));
 		} else {
 			throw new Error('render: A template function has not been provided for this view');
 		}

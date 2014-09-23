@@ -328,12 +328,12 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 		// 	will also be serialized and added to the object (indexed to the collection's
 		//	name in the related array).
 		//	@input options (default={}): Hash of options
-		//	@option template (default=false): Return raw JavaScript objects for use in 
-		//		an Underscore.js microtemplate
+		//	@option jstypes (default=false): Return raw JavaScript objects for use in 
+		//		an Underscore.js microtemplate rather than serialized values.
 		//	@returns JSON object
 
 		options = options || {};
-		_.defaults(options, { template: false, });
+		_.defaults(options, { jstypes: false, });
 		var mjson = Backbone.Model.prototype.toJSON.apply(this, [options,]);
 		_.each(this.related, function(rcollection, rname){ mjson[rname] =  rcollection.toJSON(); });
 		if (this.isNew()) mjson.cid = this.cid;
