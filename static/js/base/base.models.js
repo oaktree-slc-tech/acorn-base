@@ -161,6 +161,14 @@ GuruLabs.postJSON = function(options) {
 	});
 }
 
+GuruLabs.titleCase = function(istr) {
+	// Convert a string to title case: "A tale of two cities" -> "A Tale of Two Cities"
+	//	@input istr (str): String to convert to proper case
+	return istr.replace(/\w\S*/g, function(txt){
+		return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
+	});
+}
+
 
 // Base - Models and Collections
 
@@ -319,8 +327,13 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 		//	the server. For models with related model collections, the array of related models
 		// 	will also be serialized and added to the object (indexed to the collection's
 		//	name in the related array).
+		//	@input options (default={}): Hash of options
+		//	@option template (default=false): Return raw JavaScript objects for use in 
+		//		an Underscore.js microtemplate
+		//	@returns JSON object
 
 		options = options || {};
+		_.defaults(options, { template: false, });
 		var mjson = Backbone.Model.prototype.toJSON.apply(this, [options,]);
 		_.each(this.related, function(rcollection, rname){ mjson[rname] =  rcollection.toJSON(); });
 		if (this.isNew()) mjson.cid = this.cid;

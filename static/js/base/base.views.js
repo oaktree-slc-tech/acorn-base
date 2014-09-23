@@ -134,6 +134,39 @@ GuruLabs.contentWindow = function(options) {
 }
 
 
+// Date/Time helper functions
+GuruLabs._month_names = ["January", "February", "March", "April", "May", "June", "July", "August",
+	"September", "October", "November", "December"]
+GuruLabs._month_names_short = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+GuruLabs.date2str = function(cdate, options) {
+	// Convert a date to a formatted string
+	//	@option short (bool, default=false): Use short month names in output date
+	//	@option us_format (bool, default=true): Return date string in US format (Monthy Day, Year). When false
+	//		uses the European format (Day Month Year)
+	//	@option include_time (bool, default=true): Append the time to the date string
+	//	@returns formatted date strings
+	options = options || {}
+	_.defaults(options, { short: false, us_format: true, include_time: true, });
+	if (!_.isDate(cdate)) throw new Error('date2str: Unable to convert, please provide a Date object');
+	// Retrieve month name
+	var mname;
+	if (options.short) mname = GuruLabs._month_names_short[cdate.getMonth()];
+	else mname = GuruLabs._month_names[cdate.getMonth()];
+	// Format output string
+	var datestring;
+	if (options.us_format) datestring = mname+' '+cdate.getDate()+', '+cdate.getFullYear();
+	else datestring = cdate.getDate()+' '+mname+' '+cdate.getFullYear();
+	// Append time to output
+	if (options.include_time) {
+		datestring = datestring+' '+cdate.getHours()+':'+cdate.getMinutes()+':'+cdate.getSeconds();
+	}
+
+	return datestring;
+}
+
+
+
 // Convenience templates for rendering all or part of an API message as a text string
 GuruLabs.template_apimessage_text_complete = _.template(
 	'<%= header %> '
@@ -198,7 +231,7 @@ GuruLabs.Views.BaseModelView = GuruLabs.Views.BaseView.extend({
 		// Render view HTML, add to view root element
 		if (_.isFunction(this.template)) {
 			if (!_.isUndefined(this.model))
-				this.$el.html(this.template(this.model.toJSON()));
+				this.$el.html(this.template(this.model.toJSON({ template: true, })));
 		} else {
 			throw new Error('render: A template function has not been provided for this view');
 		}
