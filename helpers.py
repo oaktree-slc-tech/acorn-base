@@ -3,6 +3,7 @@ import os, random, string, datetime, json, calendar, traceback, urlparse, loggin
 from functools import wraps
 
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.contrib.sites.models import Site
 
 from django.http import HttpResponse, HttpResponseBadRequest
@@ -175,6 +176,33 @@ def user_displayname(user):
 	'''
 	return user.get_full_name() or user.__unicode__()
 
+
+
+# Helper methods for testing
+
+def create_testuser(username, password=create_token(20), 
+		fname='Guru', lname='Admin', email='admin@gurulabs.com',
+		staff=False, suser=False, dbcommit=True):
+	''' Create a user which appropriate for using in Django automated testing
+
+		@input username : Username for the test user
+		@input password (default=random string) : Password for the test user
+		@input fname (default='Guru') : User first name
+		@input lname (default='Admin') : User last name
+		@input email (default='admin@gurulabs.com'): Email for the test user
+		@input staff (default=False) : Whether the account should be a staff account
+		@input suser (default=False) : Whether the account should be given 
+			admin (superuser) access
+		@input dbcommit (default=True) : Controls whether the user should be
+			saved to the database.
+
+		@returns : user_object, password
+	'''
+	testuser = User.objects.create(username=username, first_name=fname, last_name=lname,
+		is_staff=staff, is_superuser=suser, email=email)
+	testuser.set_password(password)
+	if dbcommit: testuser.save()
+	return testuser, password
 
 
 # Class decorators
