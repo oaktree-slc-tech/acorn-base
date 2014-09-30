@@ -176,6 +176,18 @@ def user_displayname(user):
 	'''
 	return user.get_full_name() or user.__unicode__()
 
+def encode_request_META_keyname(keyname, prefix='HTTP_'):
+	'''	Create a META encoded keyname which might be used to add or remove keys
+		from a Django request META dictionary. THe keys are converted to META keys
+		by converting all characters to uppercase, replacing any hyphens with underscores,
+		and adding a prefix (the default is 'HTTP_') to the name. Example: A header called
+		X-Bender would be mapped to the META key 'HTTP_X_BENDER'.
+
+		@input keyname (str): Keyname which is to be encoded to a META compatible variation
+		@input prefix (str, default='HTTP_): Prefix which should be added to the meta keyname
+		@returns meta_keyname (str)
+	'''
+	return prefix+keyname.upper().replace('-', '_')
 
 
 # Helper methods for testing
