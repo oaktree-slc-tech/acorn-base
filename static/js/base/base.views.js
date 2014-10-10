@@ -42,6 +42,24 @@ GuruLabs.forward_view_notifications_to_container = function(view, container) {
 		function(errormessage, options){ container.errorMessage(errormessage, options); });
 }
 
+GuruLabs.model_toJSON = function(rmodel, rcallback, options) {
+	// 	Create a new function which calls rcallback with rmodel.toJSON() as its first argument.
+	//	Useful for wrapping model 'change' events for views in order to have them re-render
+	//	components of the view when specific attributes of the model change.
+
+	// 	@input rmodel (Backbone.js model): Model for which its toJSON method will be used as input
+	//		to the callback
+	//	@input rcallback (function): Callback function which should accept a JSON object as input
+	//	@input options (JavaScipt object): Hash of method options
+
+	//	@option jstypes (bool, default=false): jstypes option to pass to the model
+
+	options = options || {};
+	_.defaults(options, { jstypes: false, });
+	if (!_.isFunction(rcallback)) throw new Error('model_toJSON: rcallback must be a function')
+	return function() { rcallback(rmodel.toJSON({ jstypes: options.jstypes, })); }
+}
+
 GuruLabs.css_animation = function(options) {
 	// 	Attach a CSS animation to an element
 	//	@input options (default={}): Options for the animation

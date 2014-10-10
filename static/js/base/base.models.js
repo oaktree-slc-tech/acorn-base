@@ -51,7 +51,10 @@ GuruLabs.api = {
 		auth_error : 'error-authorization',
 		connection_error: 'error-connection',
 		error_init: 'error-initialization',
-	}
+	},
+	object_update: 'object-update',
+	object_type: 'object-type',
+	object_data: 'object-data',
 }
 
 

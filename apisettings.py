@@ -28,6 +28,8 @@ API_OP_RETRY = 'retry'
 API_OBJECT_CREATE = 'object-create'
 API_OBJECT_UPDATE = 'object-update'
 API_OBJECT_DELETE = 'object-delete'
+API_OBJECT_DATA = 'object-data'
+API_OBJECT_TYPE = 'object-type'
 
 # API - Error Codes
 API_JSON_PARSE_ERROR = 'error-parse-JSON'
