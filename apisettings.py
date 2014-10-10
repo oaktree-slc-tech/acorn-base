@@ -1,5 +1,6 @@
 # Date Format
 DATESTRING_FORMAT = '%Y-%m-%dT%H:%M:%SZ' 	# UTC ISO Date/Time Format
+TOKEN_LENGTH = 16	# Default token length
 
 # API - General Codes
 API_STATUS = 'status'
