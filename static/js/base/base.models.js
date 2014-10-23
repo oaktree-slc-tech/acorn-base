@@ -71,16 +71,19 @@ GuruLabs.remove_newlines = function(rstring) {
 	return rstring.replace(/(\r\n|\n|\r)/gm,"");
 }
 
+
 GuruLabs.str2bool = function(istring) {
 	// Convert the input string value to a boolean
 	return _.contains(GuruLabs._positive, istring.toLowerCase());
 }
+
 
 GuruLabs.bool2str_yes_no = function(bool) {
 	// Convert a boolean to a yes or no string value
 	if (bool) return 'yes'
 	return 'no'
 }
+
 
 GuruLabs.extend = function(protoProps, staticProps) {
 	// Helper function to correctly set up the prototype chain for subclasses.
@@ -109,6 +112,7 @@ GuruLabs.extend = function(protoProps, staticProps) {
 	return child;
 }
 
+
 GuruLabs.create_token = function(length, options) {
 	// 	Helper function to create a random string of a specified length
 	//	@option charset (default=ASCII letters, upper and lowercase; numbers; digits):
@@ -129,6 +133,7 @@ GuruLabs.create_token = function(length, options) {
 	return token;
 }
 
+
 GuruLabs.server_response_error_json = function(jsoncallback) {
 	//	Translate a jQuery XMLHttpRequest error callback (with signature [jqxhr, textstatus, errorthrown])
 	//	to a function which provides the server response encoded as JSON data (signature [jsonobject])
@@ -139,6 +144,62 @@ GuruLabs.server_response_error_json = function(jsoncallback) {
 		jsoncallback(jqxhr.responseJSON || {}, jqxhr, textstatus, errorthrown);
 	}
 }
+
+
+GuruLabs.model_collection_events = function(model, collection, options) {
+	// 	Trigger model change events on modifications to the collection. By default, it triggers
+	//	four named events for the event type on the model. Each event has a slightly different 
+	//	signature.
+
+	//	1. '{{ prefix }}:model:{{ event }}', cmodel (cmodel is a collection model which has been modified)
+	//	2. '{{ prefix }}:collection:{{ collection_name }}:model:{{ event }}', smodel (cmodel is a collection model
+	//		which has been modified)
+	//	3. 'change'
+	//	4. 'change:{{ prefix }}'
+	//	5. 'change:{{ prefix }}:{{ collection_name }}'
+	
+	//	@input model (Backbone.Model): Model upon which to trigger change events
+	//	@input collection (Backbone.Collection): Collection to which the model
+	//		should listen for changes
+	//	@input options (object): Hash of options for the function
+
+	// 	@option events (array, default=['add', 'remove']): Array of collection event names for which
+	//		the model should listen
+	//	@option model_event_prefix (str, default='related'): Prefix to use in events
+	//	@option collection_name (str, default=None): If defined, an additional event will be registered
+	//		will be registered that triggers with the collection name
+
+	if ((!model) || (!collection)) 
+		throw new Error('model_collection_events: Please provide a valid model and collection');
+
+	// Default options for function
+	options = options || {};
+	_.defaults(options, { events: ['add', 'remove'], model_event_prefix: 'related', });	
+	
+	// Verify that events can iterated over
+	if (!_.isArray(options.events)) throw new Error('model_collection_events: Please provide a valid events array');
+	
+	// Attach collection events to the model
+	_.each(options.events, function(ename){
+		
+		// Register common collection events: '{{ prefix }}:model:{{ event }}'', 'change', 'change:{{ prefix }}'
+		model.listenTo(collection, ename, function(cmodel){
+			model.trigger(options.model_event_prefix+':model:'+ename, cmodel);
+			model.trigger('change');
+			model.trigger('change:'+options.model_event_prefix);
+		});
+		
+		// Register collection name events: 
+		if (options.collection_name) {
+			model.listenTo(collection, ename, function(cmodel){
+				model.trigger(
+					options.model_event_prefix+':collection:'+options.collection_name+':model:'+ename, cmodel);
+				model.trigger('change:'+options.model_event_prefix+':'+options.collection_name);
+			});
+		}
+	});
+}
+
 
 GuruLabs.postJSON = function(options) {
 	// 	Submit simple JSON data to the server. Wrapper function for jQuery.post.
@@ -163,6 +224,7 @@ GuruLabs.postJSON = function(options) {
 		if (_.isFunction(options.always)) options.always();
 	});
 }
+
 
 GuruLabs.titleCase = function(istr) {
 	// Convert a string to title case: "A tale of two cities" -> "A Tale of Two Cities"
@@ -300,17 +362,9 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 		if (!_.isObject(this[group_name])) throw new Error('addCollection(): ' + group_name 
 			+ ' is not a JavaScript object')
 		this[group_name][cname] = collection;
-		this.listenTo(collection, 'add', function(rmodel){
-			bmodel.trigger('related:model:add', rmodel);
-			bmodel.trigger('related:collection:'+cname+':model:add', rmodel);
-			bmodel.trigger('change');
-			bmodel.trigger('change:related:'+cname);
-		});
-		this.listenTo(collection, 'remove', function(rmodel) {
-			bmodel.trigger('related:model:remove', rmodel);
-			bmodel.trigger('related:collection:'+cname+':model:remove', rmodel);
-			bmodel.trigger('change');
-			bmodel.trigger('change:related');
+		GuruLabs.model_collection_events(this, collection, {
+			model_event_prefix: group_name,
+			collection_name: cname,
 		});
 	},
 
