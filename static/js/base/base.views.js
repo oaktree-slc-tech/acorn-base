@@ -68,7 +68,7 @@ GuruLabs.css_animation = function(options) {
 	//		Element to which the animation should be applied
 	//	@option animation_class (string, required): Animation class string which should
 	//		be added to the element
-	//	@callback after_animation (): Called after the animation has completed
+	//	@callback after_animation (function/callback): Called after the animation has completed
 
 	options = options || {};
 	if (_.isUndefined(options.el)) 
