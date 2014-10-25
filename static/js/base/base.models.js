@@ -55,6 +55,8 @@ GuruLabs.api = {
 	object_update: 'object-update',
 	object_type: 'object-type',
 	object_data: 'object-data',
+	accessurl: 'href-access',
+	updateurl: 'href-update',
 }
 
 
@@ -401,7 +403,7 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 		// Process a successful server sync
 		// Retrieves the model ID, update URL, and other important information
 		if (_.has(response, 'id')) model.set('id', response.id);
-		if (_.has(response, 'href-update')) model.updateurl = response['href-update']
+		if (_.has(response, GuruLabs.api.updateurl)) model.updateurl = response[GuruLabs.api.updateurl]
 	},
 
 	url: function() {
