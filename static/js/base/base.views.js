@@ -86,6 +86,20 @@ GuruLabs.css_animation = function(options) {
 	options.el.addClass(options.animation_class).show();
 }
 
+GuruLabs.checkHtmlRenderComponents = function(el, templatefunc) {
+	// 	Check that the provide element and template function are able to properly rendered.
+	//	Element should be a valid jQuery reference with at least one member (el.length > 0)
+	//	Template should be a valid Underscore.js template function
+	//	@input el (jQuery element reference): Element reference to check
+	//	@input templatefunc (_.template function): Template function
+	//	@returns bool (true if all conditions met, false otherwise)
+	if (_.has(el, 'length')) {
+		// if ((el.length > 0) & (_.isFunction(templatefunc)) { return true; }
+		if ((el.length > 0) & (_.isFunction(templatefunc))) return true;
+	}
+	return false;
+}
+
 GuruLabs.getHtmlForm = function(options) {
 	//	Retrieve HTML form from the server and initializes result to a jQuery element.
 	//	Wrapper function for jquery.get.
@@ -247,7 +261,7 @@ GuruLabs.Views.BaseModelView = GuruLabs.Views.BaseView.extend({
 
 	render: function() {
 		// Render view HTML, add to view root element
-		if (_.isFunction(this.template)) {
+		if (GuruLabs.checkHtmlRenderComponents(this.$el, this.template)) {
 			if (!_.isUndefined(this.model))
 				this.$el.html(this.template(this.model.toJSON({ jstypes: true, })));
 		} else {
