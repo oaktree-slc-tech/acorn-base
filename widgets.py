@@ -89,6 +89,12 @@ def append2class(attrs, class_args=[]):
 	attrs['class'] = ' '.join(class_args)
 
 
+
+# Custom Form Widget Classes
+
+
+# Autocomplete Search
+
 AUTOSEARCH_INPUT_BASE = '''<div id="%(autocomplete_id)s" class="%(autocomplete_class)s">\n''' \
 	+ '''<input %(autocomplete_attrs)s type="text" />\n'''\
 	+ '''<ul class="%(autocomplete_results_class)s"></ul>\n''' \
@@ -111,9 +117,9 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 
 	class Media:
 		css = {
-		'all' : ADMIN_BASE_CSS,
+			'all' : ADMIN_BASE_CSS,
 		}
-		js = BASE_JS + AUTOCOMPLETE_BACKBONE_JS
+		js = BASE_JS + BASE_JS_PLUGINS + BASE_BACKBONE_JS + AUTOCOMPLETE_BACKBONE_JS
 
 	def __init__(self, *args, **kwargs):
 		# Filter parent arguments
@@ -159,7 +165,15 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 	def autosearchClassOptionsString(self, attrs): return class_options_string(attrs)
 
 
-# Custom Form Widget Classes
+class AutocompleteSearchAdmin(AutocompleteSearch):
+
+	class Media:
+		js = BASE_JS + BASE_JS_PLUGINS + ADMIN_BASE_FUNCTIONS + BASE_BACKBONE_JS \
+			+ BASE_BACKBONE_JS_ADMIN + AUTOCOMPLETE_BACKBONE_JS
+
+
+# Guru Labs Styled Switch
+
 
 GURU_LENGTH_OPTIONS = { 3 : 'switch-three', 4 : 'switch-four', 5 : 'switch-five' }
 GURU_SWITCH_BASE = '''<div %(switch_class_options)s >
@@ -171,11 +185,6 @@ GURU_OPTION_BASE = '''<input id="switch_%(id)s_choiceid_%(model_value)s" name="%
 
 class GuruSwitch(forms.RadioSelect):
 	'''CSS3 Styled Switch'''
-
-	# class Media:
-	#    css = {
-	#        'all' : GURUSWITCH_CSS,
-	#    }
 
 	def __init__(self, *args, **kwargs):
 		'''Initialize Checkbox Widget'''
@@ -230,7 +239,7 @@ class BackboneGuruSwitch(GuruSwitch):
 	'''
 
 	class Media:
-		js = BASE_JS + GURUSWITCH_JS
+		js = BASE_JS + BASE_JS_PLUGINS +  BASE_BACKBONE_JS + GURUSWITCH_JS
 
 
 class BackboneGuruAdminSwitch(GuruAdminSwitch):
@@ -239,3 +248,14 @@ class BackboneGuruAdminSwitch(GuruAdminSwitch):
 		css = {
 			'all' : ADMIN_BASE_CSS
 		}
+
+
+# Calendar Widget / Date Picker
+
+class GuruCalendarWidget(forms.DateInput):
+
+	class Media:
+		css = {
+			'all' : ADMIN_BASE_CSS,
+		}
+		js = BASE_JS + BASE_JS_PLUGINS + BASE_BACKBONE_JS + CALENDAR_BACKBONE_JS
