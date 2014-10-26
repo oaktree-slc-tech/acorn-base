@@ -1,4 +1,118 @@
+// Backbone.js classes used for managing Guru Labs jQuery UI widgets
+
+
+// Backbone.js classes used for managing Guru Labs toggle switches
+
+// Global Variables and Data Structures - Toggle Switch
+GuruLabs.toggleswitch_selector = '.guru-switch'
+
+// Helper Methods
+GuruLabs.toggleswitch_fieldnames = function(mform, toggleswitch_selector) {
+	// 	Return an array of fieldnames from a form.
+	// 	@input mform (jQuery element reference): The form (or form fieldset) that should
+	//		be searched for form elements. Only children of "mform" will be searched.
+	//	@input toggleswitch_selector (default=GuruLabs.toggleswitch_selector):
+	//		The selector string which should be used to search for toggle switch controls.
+	//		By default, it will use the selector string defined in the global variable
+	//		GuruLabs.toggleswitch_selector (the same value used to initialize the
+	//		GuruLabs.Views.ToggleSwitchManager).
+	var fnames = [];
+	toggleswitch_selector = toggleswitch_selector || GuruLabs.toggleswitch_selector;
+	if (_.isUndefined(mform)) throw new Error('Please provide a reference to a valid '
+		+ 'jQuery form element');
+	mform.find(toggleswitch_selector).each(function() {
+		var mcontrol = $(this);
+		var fname = mcontrol.find('input').first().attr('name');
+		if (!_.isUndefined(fname)) fnames.push(fname);
+	});
+	return fnames;
+}
+
+// Toggle Switch Manager View Classes
+
+GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
+	// ToggleSwitchManager: Used to initialize toggle switches
+
+	toggleswitch_container_selector: GuruLabs.toggleswitch_selector,	// Class name for toggle container
+
+	form_loaddata: true,	// Whether the data should be loaded from the view
+	form_trackchanges: true,	// Whether the view should track switch changes
+
+	toggleswitch_fieldnames: [], // Fieldnames used to instantiate toggleswitch widgets
+
+	initialize: function(options) {
+		options = options || {};
+		var mview = this;
+		
+		// View options
+		_.defaults(options, _.extend({}, 
+			_.pick(this, 'form_loaddata', 'form_trackchanges', 'toggleswitch_fieldnames')));
+		this.form_loaddata = options.form_loaddata;
+		this.form_trackchanges = options.form_trackchanges;
+		this.toggleswitch_fieldnames = options.toggleswitch_fieldnames;
+
+		// Initialize toggle switch views
+		_.each(this.toggleswitch_fieldnames, this.initToggleSwitch.bind(this));
+	},
+
+	initToggleSwitch: function(fieldname) {
+		// Toggle switch container
+		var taskswitch_container = this.$('[name='+fieldname+']')
+			.parents(this.toggleswitch_container_selector);
+		var taskswitch_view = new GuruLabs.Views.ToggleSwitchView({
+			fieldname: fieldname,
+			model: this.model,
+			el: taskswitch_container,
+			form_loaddata: this.form_loaddata,
+			form_trackchanges: this.form_trackchanges,
+		});
+	},
+
+});
+
+
+GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
+	// ToggleSwitchView: Used to track changes in Guru Labs toggle switches
+
+	fieldname: undefined,		// Model field name
+
+	form_loaddata: true,		// Whether data values should be loaded form the form
+	form_trackchanges: true,	// Whether the view should track switch changes
+
+	initialize: function(options) {
+		options = options || {};
+		var mview = this;
+
+		// View options
+		_.defaults(options, _.extend({},
+			_.pick(this, 'form_loaddata', 'form_trackchanges')));
+		this.fieldname = options.fieldname;
+		this.form_loaddata = options.form_loaddata;
+		this.form_trackchanges = options.form_trackchanges;
+
+		if (this.form_loaddata) this.loadFormData();
+	}, 
+
+	loadFormData: function() {
+		if (_.isUndefined(this.fieldname)) throw new Error('Fieldname for the view is not defined');
+		this.model.attributes[this.fieldname] = this.$('input[type=radio]:checked').val();
+		if (this.form_trackchanges) this.trackFormChange();
+	},
+
+	trackFormChange: function(fieldname, fcontrol) {
+		var mview = this;
+		this.$el.on('change', 'input[type=radio]', function(event){
+			var control = $(this);
+			mview.model.set(mview.fieldname, control.val());
+		});
+	},
+
+});
+
+
+
 // Backbone.js classes used for managing jQuery UI autocomplete search fields
+
 GuruLabs.Collections.AutocompleteValueCollection = GuruLabs.Collections.BaseModelCollection.extend({
 	model: GuruLabs.Models.BaseModel,
 	json_output_type: 'id',
@@ -299,5 +413,46 @@ GuruLabs.Views.AutocompleteFileValueView = GuruLabs.Views.BaseModelView.extend({
 		e.preventDefault();
 		if (!_.isUndefined(this.model)) this.model.trigger('destroy', this.model);
 	},
+
+});
+
+
+// Backbone.js classes used for managing jQuery UI calendar widgets
+
+// Global Variables and Data Structures
+GuruLabs.calendar_widget_selector = '.datepicker'
+
+
+// Calendar Widget Manager
+
+GuruLabs.Views.CalendarWidgetManager = GuruLabs.Views.BaseView.extend({
+	// Calendar Widget Manager: Used to initialize Guru Labs calendar widgets
+
+	//	@option init_calendar (bool, default=true): Toggles whether initView should be called
+	//		as part of view first initialization
+
+	calendar_widget_container_selector: GuruLabs.calendar_widget_selector,
+	init_calendar: true,
+
+	initialize: function(options) {
+		options = options || {};
+		_.defaults(options, {
+			calendar_widget_container_selector: this.calendar_widget_container_selector,
+			init_calendar: this.init_calendar,
+		});
+		this.calendar_widget_container_selector = options.calendar_widget_container_selector;
+		this.init_calendar = options.init_calendar;
+
+		// Initialize calendar widgets
+		if (this.init_calendar) this.initView();
+	}, 
+
+	initView: function() {
+		this.$(this.calendar_widget_container_selector).datepicker({
+			onSelect: function(datetext, inst) {
+				console.log('Date changed: ', datetext);
+			}
+		});
+	}
 
 });
