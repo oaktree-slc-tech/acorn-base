@@ -8,13 +8,13 @@ var GuruLabs = GuruLabs || {
 
 // Helper functions
 
-GuruLabs.model_fieldnames = function(imodel) {
+GuruLabs.modelFieldnames = function(imodel) {
 	// Returns an array of field names form the model instance
 	// @input imodel (Backbone.js model subclass): Model from which to retrieve the model fieldnames
 	return _.without(_.keys(imodel.toJSON()), 'id', 'cid');
 }
 
-GuruLabs.form_fieldnames = function(mform) {
+GuruLabs.formFieldnames = function(mform) {
 	// 	Return an array of fieldnames from a form. Looks for inputs, text areas, and button elements
 	// 	@input mform (jQuery element reference): The form (or form fieldset) that should be
 	//		searched for form elements. Only children of "mform" will be searched
@@ -26,7 +26,7 @@ GuruLabs.form_fieldnames = function(mform) {
 	return fnames;
 }
 
-GuruLabs.forward_view_notifications_to_container = function(view, container) {
+GuruLabs.forwardViewNotificationsToContainer = function(view, container) {
 	// 	Forward view notifications from a view to a container view. Useful for dealing with
 	// 	cases where there are nested views. Forwarding is done using anonymous callbacks,
 	//	which means that they will be retired after calling stopListening() or close() on the
@@ -60,7 +60,7 @@ GuruLabs.model_toJSON = function(rmodel, rcallback, options) {
 	return function() { rcallback(rmodel.toJSON({ jstypes: options.jstypes, })); }
 }
 
-GuruLabs.css_animation = function(options) {
+GuruLabs.css3Animation = function(options) {
 	// 	Attach a CSS animation to an element
 	//	@input options (default={}): Options for the animation
 	
@@ -301,7 +301,7 @@ GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 		options = options || {};
 		var mview = this;
 		_.defaults(options, { 
-			form_fieldnames: GuruLabs.model_fieldnames(mview.model),
+			form_fieldnames: GuruLabs.modelFieldnames(mview.model),
 			form_trackchanges: mview.form_trackchanges,
 			form_loaddata: mview.form_loaddata,
 		});

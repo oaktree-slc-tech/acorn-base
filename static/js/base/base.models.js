@@ -67,7 +67,7 @@ GuruLabs.namespace_structure = { Models: {}, Collections: {}, Views: {} }
 
 // Helper functions
 
-GuruLabs.remove_newlines = function(rstring) {
+GuruLabs.removeNewlines = function(rstring) {
 	// Remove new lines from the input string
 	// @input rstring: String from which to remove all newline characters
 	return rstring.replace(/(\r\n|\n|\r)/gm,"");
@@ -115,7 +115,7 @@ GuruLabs.extend = function(protoProps, staticProps) {
 }
 
 
-GuruLabs.create_token = function(length, options) {
+GuruLabs.createToken = function(length, options) {
 	// 	Helper function to create a random string of a specified length
 	//	@option charset (default=ASCII letters, upper and lowercase; numbers; digits):
 	//		Characters which shuld be used to generate the token
@@ -135,20 +135,19 @@ GuruLabs.create_token = function(length, options) {
 	return token;
 }
 
-
-GuruLabs.server_response_error_json = function(jsoncallback) {
+GuruLabs.serverResponseErrorJSON = function(jsoncallback) {
 	//	Translate a jQuery XMLHttpRequest error callback (with signature [jqxhr, textstatus, errorthrown])
 	//	to a function which provides the server response encoded as JSON data (signature [jsonobject])
 
 	//	@input jsoncallback (function): Callback function which should accept a JSON object as input
-	if (!_.isFunction(jsoncallback)) throw new Error("server_response_error_json: jsoncallback must be a function");
+	if (!_.isFunction(jsoncallback)) throw new Error("serverResponseErrorJSON: jsoncallback must be a function");
 	return function(jqxhr, textstatus, errorthrown) {
 		jsoncallback(jqxhr.responseJSON || {}, jqxhr, textstatus, errorthrown);
 	}
 }
 
 
-GuruLabs.model_collection_events = function(model, collection, options) {
+GuruLabs.modelCollectionEvents = function(model, collection, options) {
 	// 	Trigger model change events on modifications to the collection. By default, it triggers
 	//	four named events for the event type on the model. Each event has a slightly different 
 	//	signature.
@@ -172,14 +171,14 @@ GuruLabs.model_collection_events = function(model, collection, options) {
 	//		will be registered that triggers with the collection name
 
 	if ((!model) || (!collection)) 
-		throw new Error('model_collection_events: Please provide a valid model and collection');
+		throw new Error('modelCollectionEvents: Please provide a valid model and collection');
 
 	// Default options for function
 	options = options || {};
 	_.defaults(options, { events: ['add', 'remove'], model_event_prefix: 'related', });	
 	
 	// Verify that events can iterated over
-	if (!_.isArray(options.events)) throw new Error('model_collection_events: Please provide a valid events array');
+	if (!_.isArray(options.events)) throw new Error('modelCollectionEvents: Please provide a valid events array');
 	
 	// Attach collection events to the model
 	_.each(options.events, function(ename){
@@ -364,7 +363,7 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 		if (!_.isObject(this[group_name])) throw new Error('addCollection(): ' + group_name 
 			+ ' is not a JavaScript object')
 		this[group_name][cname] = collection;
-		GuruLabs.model_collection_events(this, collection, {
+		GuruLabs.modelCollectionEvents(this, collection, {
 			model_event_prefix: group_name,
 			collection_name: cname,
 		});
