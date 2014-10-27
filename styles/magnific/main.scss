@@ -300,6 +300,7 @@ button {
     @if $mfp-IE7support {
       filter: unquote("alpha(opacity=#{1*100})");
     }
+    background-color: transparent;
   }
 
   &:active {
