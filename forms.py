@@ -16,10 +16,8 @@ def widget_fieldnames(fields, widgetclass, field_widget_property='widget'):
 
 
 class BackboneModelForm(forms.ModelForm):
-	''' ModelForm subclass that can be used with frontend Backbone.js applications
-
-		@property autocomplete_fieldnames: Space separated list of all autocomplete search fields in the form
-		@property toggleswitch_fieldnames: Space separated list of all Guru Switch fields in the form
+	''' ModelForm subclass that can be used with frontend Backbone.js applications. Includes properties for 
+		specifying field types. These can be used to initialize JavaScript widgets on the client.
 	'''
 
 	@property
