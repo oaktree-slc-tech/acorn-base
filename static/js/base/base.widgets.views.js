@@ -4,7 +4,7 @@
 // Backbone.js classes used for managing Guru Labs toggle switches
 
 // Global Variables and Data Structures - Toggle Switch
-GuruLabs.toggleswitch_selector = '.guru-switch'
+GuruLabs.toggleswitch_selector = '.guru-switch, .switch'
 
 // Helper Methods
 GuruLabs.toggleswitch_fieldnames = function(mform, toggleswitch_selector) {
@@ -42,6 +42,9 @@ GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 	//		to the underlying HTML widget. When true, when the onchange event of child views fires, 
 	//		the model attribute will be updated.
 
+	//	@signal 'toggleswitch:view:init' fieldname (str), toggleswitch view (GuruLabs.Views.ToggleSwitchView):
+	//		Triggered when a toggle switch view is initialized
+
 	init_toggleswitch_fields: true,
 
 	toggleswitch_container_selector: GuruLabs.toggleswitch_selector,	// Class name for toggle container
@@ -78,20 +81,28 @@ GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 		// Toggle switch container
 		var taskswitch_container = this.$('[name='+fieldname+']')
 			.parents(this.toggleswitch_container_selector);
-		var taskswitch_view = new GuruLabs.Views.ToggleSwitchView({
-			fieldname: fieldname,
-			model: this.model,
-			el: taskswitch_container,
-			form_loaddata: this.form_loaddata,
-			form_trackchanges: this.form_trackchanges,
-		});
+		if (taskswitch_container.length > 0) {
+				var taskswitch_view = new GuruLabs.Views.ToggleSwitchView({
+				fieldname: fieldname,
+				model: this.model,
+				el: taskswitch_container,
+				form_loaddata: this.form_loaddata,
+				form_trackchanges: this.form_trackchanges,
+			});
+			this.trigger('toggleswitch:view:init', fieldname, taskswitch_view);
+		}
 	},
 
 });
 
 
 GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
-	// ToggleSwitchView: Used to track changes in Guru Labs toggle switches
+	// 	ToggleSwitchView: Used to track changes in Guru Labs toggle switches. The toggle switch view
+	//	may be used with either a radio toggle switch (Guru Labs style switches) or with a checkbox style
+	//	switch.
+
+	//	@property button_type (str, 'checkbox' or 'radio'): The type of input managed by the view. Set durin
+	//		initView to either 'checkbox' or 'radio'.
 
 	fieldname: undefined,		// Model field name
 
@@ -99,6 +110,8 @@ GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
 	form_trackchanges: true,	// Whether the view should track switch changes
 
 	init_toggleswitch: true,	// Toggles whether the toggle switch should be initialized as part of view init
+
+	button_type: undefined,		// Type of input: checkbox or radio button
 
 	initialize: function(options) {
 		options = options || {};
@@ -116,22 +129,44 @@ GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
 	},
 
 	initView: function() {
+		// 	Initialize the view
+		//	1. Determine the type of switch
+		//	2. Load form data (if form_loadata=true)
+		//	3. Enable track changes (if form_trackchanges=true)
+
+		// Initialize view and determine type of switch
+		if (this.$('input[type=radio]').length > 0) this.button_type = 'radio';
+		else if (this.$('input[type=checkbox]').length > 0) this.button_type = 'checkbox';
+		else throw new Error('initView: Invalid checkbox widget. This view may only be used '
+			+ 'with radio group and checkbox based CSS toggle buttons.');
+
+		// Load form data and endable track changes
 		if (this.form_loaddata) this.loadFormData();
-		if (this.form_trackchanges) this.trackFormChange();
+	},
+
+	events: {
+		'change input[type=radio]' : 'updateModelProperty',
+		'change input[type=checkbox]' : 'updateModelProperty',
 	},
 
 	loadFormData: function() {
 		if (_.isUndefined(this.fieldname)) throw new Error('Fieldname for the view is not defined');
-		this.model.attributes[this.fieldname] = this.$('input[type=radio]:checked').val();
+		if (this.button_type == 'radio') {
+			// Set value for radio box button
+			this.model.attributes[this.fieldname] = this.$('input[type=radio]:checked').val();
+		} else if (this.button_type == 'checkbox') {
+			// Set value for checkbox button
+			this.model.attributes[this.fieldname] = this.$('input[type=checkbox]').is(':checked');
+		}
 	},
 
-	trackFormChange: function(fieldname, fcontrol) {
-		var mview = this;
-		this.$el.on('change', 'input[type=radio]', function(event){
-			var control = $(this);
-			mview.model.set(mview.fieldname, control.val());
-		});
-	},
+	updateModelProperty: function(event) {
+		if (this.form_trackchanges) {
+			var control = $(event.target);
+			if (this.button_type == 'radio') this.model.set(this.fieldname, control.val());
+			else if (this.button_type == 'checkbox') this.model.set(this.fieldname, control.is(':checked'));
+		}
+	}
 
 });
 
@@ -158,6 +193,9 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	//		autocomplete widgets which are to be instantiated
 	// 	@option template_searchitem: Underscore microtemplate to be used for rendering autocomplete
 	//		search results
+
+	//	@signal 'autocomplete:view:init' fieldname (str), autocomlete manager view (GuruLabs.Views.AutocompleteSearchManager):
+	//		Triggered when an autocomplete manager view is initialized
 
 	init_autocomplete_fields: true,
 
@@ -200,25 +238,29 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 		// Reference to autocomplete widget container
 		var autocomplete_container = this.$('[name='+fieldname+']')
 			.parents(this.autocomplete_container_selector);
+		if (autocomplete_container.length > 0) {
 
-		// Initialize related item collection
-		var related_items_collection = new GuruLabs.Collections.AutocompleteValueCollection(
-			[], { modelname: fieldname, });
-		this.model.addRelatedCollection(fieldname, related_items_collection)
-		
-		// Initialize autocomplete search manager
-		if (!_.isUndefined(this.$apiref)) {
-			var related_items_view = new GuruLabs.Views.AutocompleteSearchManager({
-				fieldname: fieldname,
-				collection: related_items_collection,
-				model: this.model,
-				el: autocomplete_container,
-				searchurl: this.$apiref.attr('href-search-'+fieldname),
-				template_searchitem: this.template_searchitem,
-			});
-			// Listen for signals for child views
-			this.listenTo(related_items_view, 'notification:error', this.errorMessage.bind(this));
+			// Initialize related item collection
+			var related_items_collection = new GuruLabs.Collections.AutocompleteValueCollection(
+				[], { modelname: fieldname, });
+			this.model.addRelatedCollection(fieldname, related_items_collection)
+			
+			// Initialize autocomplete search manager
+			if (!_.isUndefined(this.$apiref)) {
+				var related_items_view = new GuruLabs.Views.AutocompleteSearchManager({
+					fieldname: fieldname,
+					collection: related_items_collection,
+					model: this.model,
+					el: autocomplete_container,
+					searchurl: this.$apiref.attr('href-search-'+fieldname),
+					template_searchitem: this.template_searchitem,
+				});
+				// Listen for signals for child views
+				this.listenTo(related_items_view, 'notification:error', this.errorMessage.bind(this));
+				this.trigger('autocomplete:view:init', fieldname, related_items_view);
+			}
 		}
+
 	},
 
 });
@@ -483,7 +525,7 @@ GuruLabs.Views.CalendarWidgetManager = GuruLabs.Views.BaseView.extend({
 	//		Selector string used to locate and initialize jQuery UI widgets
 
 	//	@signal 'calendar:view:init' fieldname (str), calendar view (GuruLabs.Views.CalendarWidgetView):
-	//		Triggered 
+	//		Triggered when a calendar view is initialized
 
 	init_calendar_fields: true,
 
@@ -517,15 +559,18 @@ GuruLabs.Views.CalendarWidgetManager = GuruLabs.Views.BaseView.extend({
 	initCalendarView: function(fieldname) {
 		// Initialize calendar widget view for field
 		var calendarwidget_container = this.$('[name='+fieldname+']');
-		var calendarwidget_view = new GuruLabs.Views.CalendarWidgetView({
-			fieldname: fieldname,
-			model: this.model,
-			el: calendarwidget_container,
-			form_loaddata: this.form_loaddata,
-			form_trackchanges: this.form_trackchanges,
-		});
-		// Trigger init signal for manager view
-		this.trigger('calendar:view:init', fieldname, calendarwidget_view);
+		// Ensure that manager found a valid container
+		if (calendarwidget_container.length > 0) {
+			var calendarwidget_view = new GuruLabs.Views.CalendarWidgetView({
+				fieldname: fieldname,
+				model: this.model,
+				el: calendarwidget_container,
+				form_loaddata: this.form_loaddata,
+				form_trackchanges: this.form_trackchanges,
+			});
+			// Trigger init signal for manager view
+			this.trigger('calendar:view:init', fieldname, calendarwidget_view);
+		}
 	}
 
 });
