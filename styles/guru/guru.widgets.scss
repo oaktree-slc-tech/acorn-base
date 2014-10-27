@@ -88,3 +88,6 @@
 .ui-corner-all, .ui-corner-bottom, .ui-corner-right, .ui-corner-br {
 	border-bottom-right-radius: 4px;
 }
+
+// Ensure initial state hidden for datepicker
+#ui-datepicker-div { display: none }

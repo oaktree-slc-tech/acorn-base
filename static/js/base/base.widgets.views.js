@@ -33,9 +33,20 @@ GuruLabs.toggleswitch_fieldnames = function(mform, toggleswitch_selector) {
 GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 	// ToggleSwitchManager: Used to initialize toggle switches
 
+	//	@option init_toggleswitch_fields (bool, default=true): Controls whether initView should be
+	//		called as part of the view initialization
+	//	@option form_loaddata (bool, default=true): Controls whether data should be added to the model
+	//		from the view as part of initialization. When true, the toggle switch value will be added
+	//		to the model attributes as part of initialization. (Passed to child views.)
+	//	@option form_trackchanges (bool, default=true): Controls whether the view should track changes
+	//		to the underlying HTML widget. When true, when the onchange event of child views fires, 
+	//		the model attribute will be updated.
+
+	init_toggleswitch_fields: true,
+
 	toggleswitch_container_selector: GuruLabs.toggleswitch_selector,	// Class name for toggle container
 
-	form_loaddata: true,	// Whether the data should be loaded from the view
+	form_loaddata: true,	// Whether the data should be loaded from child views
 	form_trackchanges: true,	// Whether the view should track switch changes
 
 	toggleswitch_fieldnames: [], // Fieldnames used to instantiate toggleswitch widgets
@@ -46,12 +57,20 @@ GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 		
 		// View options
 		_.defaults(options, _.extend({}, 
-			_.pick(this, 'form_loaddata', 'form_trackchanges', 'toggleswitch_fieldnames')));
+			_.pick(this, 'init_toggleswitch_fields', 
+				'form_loaddata', 'form_trackchanges', 
+				'toggleswitch_fieldnames')));
+		this.init_toggleswitch_fields = options.init_toggleswitch_fields;
 		this.form_loaddata = options.form_loaddata;
 		this.form_trackchanges = options.form_trackchanges;
 		this.toggleswitch_fieldnames = options.toggleswitch_fieldnames;
 
-		// Initialize toggle switch views
+		// Initialize view and toggleswitch fields
+		if (this.init_toggleswitch_fields) this.initView();
+	},
+
+	initView: function() {
+		// Initialize UI references and toggle switch fields
 		_.each(this.toggleswitch_fieldnames, this.initToggleSwitch.bind(this));
 	},
 
@@ -79,24 +98,31 @@ GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
 	form_loaddata: true,		// Whether data values should be loaded form the form
 	form_trackchanges: true,	// Whether the view should track switch changes
 
+	init_toggleswitch: true,	// Toggles whether the toggle switch should be initialized as part of view init
+
 	initialize: function(options) {
 		options = options || {};
 		var mview = this;
 
 		// View options
 		_.defaults(options, _.extend({},
-			_.pick(this, 'form_loaddata', 'form_trackchanges')));
+			_.pick(this, 'init_toggleswitch' , 'form_loaddata', 'form_trackchanges')));
 		this.fieldname = options.fieldname;
+		this.init_toggleswitch = options.init_toggleswitch;
 		this.form_loaddata = options.form_loaddata;
 		this.form_trackchanges = options.form_trackchanges;
 
+		if (this.init_toggleswitch) this.initView();
+	},
+
+	initView: function() {
 		if (this.form_loaddata) this.loadFormData();
-	}, 
+		if (this.form_trackchanges) this.trackFormChange();
+	},
 
 	loadFormData: function() {
 		if (_.isUndefined(this.fieldname)) throw new Error('Fieldname for the view is not defined');
 		this.model.attributes[this.fieldname] = this.$('input[type=radio]:checked').val();
-		if (this.form_trackchanges) this.trackFormChange();
 	},
 
 	trackFormChange: function(fieldname, fcontrol) {
@@ -112,6 +138,7 @@ GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
 
 
 // Backbone.js classes used for managing jQuery UI autocomplete search fields
+GuruLabs.autocomplete_selector = '.autocomplete-search'
 
 GuruLabs.Collections.AutocompleteValueCollection = GuruLabs.Collections.BaseModelCollection.extend({
 	model: GuruLabs.Models.BaseModel,
@@ -124,14 +151,18 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	// search fields. It can be used to initialize the different search managers/collections
 	// and to connect them to a single model.
 
-	// @option autocomplete_fieldnames: Field names to be used to instantiate autosearch widgets
-	// @option apiref (jQuery Element): API reference element with search links for the
-	//	autocomplete widgets which are to be instantiated
-	// @option template_searchitem: Underscore microtemplate to be used for rendering autocomplete
-	// 	search results
+	//	@option init_autocomplete_fields (bool, default=true): Controls whether initView should be
+	//		called as part of view initialization
+	// 	@option autocomplete_fieldnames: Field names to be used to instantiate autosearch widgets
+	// 	@option apiref (jQuery Element): API reference element with search links for the
+	//		autocomplete widgets which are to be instantiated
+	// 	@option template_searchitem: Underscore microtemplate to be used for rendering autocomplete
+	//		search results
 
-	autocomplete_container_selector: '.autocomplete-search', // Class name for autocomplete widget container
-	autocomplete_control_selector: '.autocomplete-search', // Class name for the autocomplete input widget
+	init_autocomplete_fields: true,
+
+	autocomplete_container_selector: GuruLabs.autocomplete_selector, // Class name for autocomplete widget container
+	autocomplete_control_selector: GuruLabs.autocomplete_selector, // Class name for the autocomplete input widget
 
 	autocomplete_fieldnames: [],	// Fieldnames used to instantiate autosearch widgets
 
@@ -145,15 +176,22 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 
 		// Autocomplete manager options
 		_.defaults(options, _.extend({}, 
-			_.pick(autofieldmanager, 'autocomplete_fieldnames', 'autocomplete_container_selector',
+			_.pick(autofieldmanager, 'init_autocomplete_fields', 
+				'autocomplete_fieldnames', 'autocomplete_container_selector',
 				'autocomplete_control_selector')));
+		this.init_autocomplete_fields = options.init_autocomplete_fields;
 		this.autocomplete_fieldnames = options.autocomplete_fieldnames || []; // Autocomplete fields
 		this.$apiref = options.apiref;
 		this.template_searchitem = options.template_searchitem; // Autocomplete search result item template 
 		this.autocomplete_container_selector = options.autocomplete_container_selector;
 		this.autocomplete_control_selector = options.autocomplete_control_selector;
 
-		// Initialize autocomplete search manager
+		// Initialize view and Autocomplete search fields
+		if (this.init_autocomplete_fields) this.initView();
+	},
+
+	initView: function() {
+		// Initialize UI references and autocomplete fields
 		_.each(this.autocomplete_fieldnames, this.initAutocompleteSearchManager.bind(this));
 	},
 
@@ -178,6 +216,7 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 				searchurl: this.$apiref.attr('href-search-'+fieldname),
 				template_searchitem: this.template_searchitem,
 			});
+			// Listen for signals for child views
 			this.listenTo(related_items_view, 'notification:error', this.errorMessage.bind(this));
 		}
 	},
@@ -196,7 +235,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	searchurl: undefined, // URL where search querries should be sent
 
 	// UI Class Names
-	autocomplete_selector: '.autocomplete-search', // Class name for autocomplete input widget
+	autocomplete_selector: GuruLabs.autocomplete_selector, // Class name for autocomplete input widget
 	autocomplete_results_selector: '.search-results', // Class name for search results list
 	fieldvalue_list_selector: '.field-values', // Class name for the field values list
 	fieldvalue_newitem_selector: '.new-value.empty-form', // Class name 
@@ -428,31 +467,172 @@ GuruLabs.calendar_widget_selector = '.datepicker'
 GuruLabs.Views.CalendarWidgetManager = GuruLabs.Views.BaseView.extend({
 	// Calendar Widget Manager: Used to initialize Guru Labs calendar widgets
 
-	//	@option init_calendar (bool, default=true): Toggles whether initView should be called
-	//		as part of view first initialization
+	//	@option init_calendar_fields (bool, default=true): Toggles whether initView should be called
+	//		as part of view first initialization. When false, initView must be called manually.
+	
+	//	@option form_loaddata (bool, default=true): Controls whether data should be added to the
+	//		model from view as part of initialization. When true, the toggle switch value will be 
+	//		added to the model attributes as part of initialization. (Passed to child views.)
+	//	@option form_trackchanges (bool, default=true): Controls whether the view should track changes
+	//		to the underlying HTML widget. When true, on an onchange event, the appropriate model 
+	//		attribute will be updated.
+	
+	//	@option calendar_fieldnames: Field names to be used to instantiate calendar UI widget
+	
+	//	@option calendar_widget_container_selector (str, default='.datepicker'):
+	//		Selector string used to locate and initialize jQuery UI widgets
+
+	//	@signal 'calendar:view:init' fieldname (str), calendar view (GuruLabs.Views.CalendarWidgetView):
+	//		Triggered 
+
+	init_calendar_fields: true,
 
 	calendar_widget_container_selector: GuruLabs.calendar_widget_selector,
-	init_calendar: true,
+
+	form_loaddata: true,	// Whether data should be loaded from child views
+	form_trackchanges: true, //	Whether the view should track changes to calendar input
+
+	calendar_fieldnames: [],
 
 	initialize: function(options) {
 		options = options || {};
 		_.defaults(options, {
 			calendar_widget_container_selector: this.calendar_widget_container_selector,
-			init_calendar: this.init_calendar,
+			init_calendar_fields: this.init_calendar_fields,
+			calendar_fieldnames: this.calendar_fieldnames,
 		});
 		this.calendar_widget_container_selector = options.calendar_widget_container_selector;
-		this.init_calendar = options.init_calendar;
+		this.init_calendar_fields = options.init_calendar_fields;
+		this.calendar_fieldnames = options.calendar_fieldnames;
 
 		// Initialize calendar widgets
-		if (this.init_calendar) this.initView();
+		if (this.init_calendar_fields) this.initView();
 	}, 
 
 	initView: function() {
-		this.$(this.calendar_widget_container_selector).datepicker({
-			onSelect: function(datetext, inst) {
-				console.log('Date changed: ', datetext);
-			}
+		// Initialize UI references and Calendar fields
+		_.each(this.calendar_fieldnames, this.initCalendarView.bind(this));
+	}, 
+
+	initCalendarView: function(fieldname) {
+		// Initialize calendar widget view for field
+		var calendarwidget_container = this.$('[name='+fieldname+']');
+		var calendarwidget_view = new GuruLabs.Views.CalendarWidgetView({
+			fieldname: fieldname,
+			model: this.model,
+			el: calendarwidget_container,
+			form_loaddata: this.form_loaddata,
+			form_trackchanges: this.form_trackchanges,
 		});
+		// Trigger init signal for manager view
+		this.trigger('calendar:view:init', fieldname, calendarwidget_view);
 	}
 
 });
+
+
+GuruLabs.Views.CalendarWidgetView = GuruLabs.Views.BaseView.extend({
+	//	Calendar Widget: Initializes a jQuery UI datepicker and translates updates for
+	//	a Backbone.js model.
+
+	//	@option init_calendar (bool, default=true): Toggles whether initView should be called
+	//		as part of the view's first initialization. When false, initView must be called manually.
+
+	//	@option form_loaddata (bool, default=true): Controls whether data should be added to the model
+	//		as part of initializing the view.
+	//	@option form_trackchanges (bool, default=true): Controls whether the view should track changes
+	//		to the underlying HTMl widget. When true, on an onchange event, the appropriate model
+	//		attribute will be updated
+
+	//	@option show_animation (str, default='slideDown'): Animation which should be shown when
+	//		opening and closing the jQuery UI datepicker dialog
+	//	@option show_months (int, default=1): Number of months to be shown in the date picker
+	//	@option date_format (str, default='M d, yy' -> "Oct 15, 2014"): The date string format that should be
+	//		used in the text input component of the date picker and passed to view callbacks
+	//	@option first_day (int, default=1, options=[0, 1]): The first day of the week. Valid options include
+	//		0 (Sunday), or 1 (Monday).
+
+	//	@signal 'calendar:select' cdate (Date), datetext (str):
+	//		Signal fired when a date/time is selected for the widget managed by the view.
+	//		The first argument of callback methods is the selected value (converted to Date/Time),
+	//		while the second is the selected value string.
+	//	@signal 'calendar:hide'	 cdate (Date), datetext (str):
+	//		Signal fired when the calendar selection widget is hidden. The first argument of the
+	//		callback method is the selected value (converted to Date/Time),
+	//		while the second is the selected value string.
+
+	fieldname: undefined,		// Model field name
+	form_loaddata: true, 		// Whether the data values should be loaded form the form
+	form_trackchanges: true,	// Whether the view should track changes to the date picker
+
+	init_calendar: true,
+
+	show_animation: 'slideDown',		// Animation to show when opening/closing the date picker
+	show_months: 1,			// Number of months to show in the date picker
+	date_format: 'M d, yy',		// Date string format
+	first_day: 1,			// First day of the week
+
+	initialize: function(options) {
+		options = options || {};
+		var cview = this;
+
+		// View options
+		_.defaults(options, _.extend({},
+			_.pick(this, 'form_loaddata', 'form_trackchanges', 'init_calendar', 
+				'show_animation', 'show_months', 'date_format', 'first_day')));
+		this.fieldname = options.fieldname;
+		this.form_loaddata = options.form_loaddata;
+		this.form_trackchanges = options.form_trackchanges;
+		this.init_calendar = options.init_calendar;
+		this.show_animation = options.show_animation;
+		this.show_months = options.show_months;
+		this.date_format = options.date_format;
+		this.first_day = options.first_day;
+
+		// View events
+		this.listenTo(this, 'calendar:select', this.updateModelProperty.bind(this));
+
+		if (this.init_calendar) this.initView();
+	},
+
+	initView: function() {
+		// Initialize jQuery UI datepicker and view UI references
+		var cview = this;
+		this.$el.datepicker({
+			showAnim: this.show_animation,
+			numberOfMonths: this.show_months,
+			dateFormat: this.date_format,
+			firstDay: this.first_day,
+			onSelect: function(datestr, calendarwidget) {
+				cview.trigger('calendar:select', cview.$el.datepicker('getDate'), datestr);
+			},
+			onClose: function(datestr, calendarwidget) {
+				cview.trigger('calendar:hide', cview.$el.datepicker('getDate'), datestr);
+			}
+		});
+		// Ensure datepicker starts closed
+		this.$el.datepicker('hide');
+	},
+
+	loadFormData: function() {
+		//	Add the form data to the model associated with the view. Overwrites any existing value
+		//	currently saved in the model.
+		if (_.isUndefined(this.fieldname)) throw new Error('Fieldname for the view is not defined');
+		this.model.attributes[this.fieldname] = this.$el.datepicker('getDate');
+	},
+
+	updateModelProperty: function(cdate) {
+		// If track changes is enabled, update the model date
+		if (this.form_trackchanges) this.model.set(this.fieldname, cdate);
+	},
+
+	setCalendarMaxDate: function(cdate) {
+		// Set the maximum available date on the jQuery UI calendar
+		this.$el.datepicker('option', 'maxDate', cdate);
+	},
+
+	setCalendarMinDate: function(cdate) {
+		// Set the minimum available date on the jQuery UI calendar
+		this.$el.datepicker('option', 'minDate', cdate);
+	}
+}); 
