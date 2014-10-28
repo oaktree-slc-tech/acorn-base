@@ -77,7 +77,7 @@ GuruLabs.hasObjectPath = function(gobject, gobject_path) {
 	//	@returns bool: true if the path exists, false otherwise
 	var patharray, pobj, patharray;
 	if (_.isString(gobject_path)) patharray = gobject_path.split('.');
-	else if (_isArray(gobject_path)) patharray = gobject_path;
+	else if (_.isArray(gobject_path)) patharray = gobject_path;
 	else {
 		throw new Error('hasObjectPath: gobject_path must be a string in dot notation or array');
 	}
