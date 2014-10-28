@@ -67,6 +67,39 @@ GuruLabs.namespace_structure = { Models: {}, Collections: {}, Views: {} }
 
 // Helper functions
 
+
+GuruLabs.hasObjectPath = function(gobject, gobject_path) {
+	// 	Check if the provided object has a property corresponding to the specified object path.
+	//	The object path should be provided in dot notation (e.g., 'prop1.prop2.prop3')
+	//	@input gobject (object): Object to check for the provided object path
+	//	@input gobject_path (str in dot notation, e.g., 'prop1.prop2.prop3' or array, e.g. ['prop1', 'prop2', 'prop3']):
+	//		Property path for which the object should be tested
+	//	@returns bool: true if the path exists, false otherwise
+	var patharray, pobj, patharray;
+	if (_.isString(gobject_path)) patharray = gobject_path.split('.');
+	else if (_isArray(gobject_path)) patharray = gobject_path;
+	else {
+		throw new Error('hasObjectPath: gobject_path must be a string in dot notation or array');
+	}
+	pobj = gobject;
+	for (var i=0; i < patharray.length; i++) {
+		if ((_.isObject(pobj)) && (_.has(pobj, patharray[i]))) {
+			pobj = pobj[patharray[i]];
+		} else {
+			return false
+		};
+	}
+	return true;
+}
+
+GuruLabs.getObjectPath = function(gobject, gobject_path) {
+	// Return the object property specified by the given object path
+	//	@input gobject (object): object for which the path should be retrieved
+	//	@input gobject_path (str in dot notation): Property to retrieve
+	return _.chain(gobject_path.split('.')).reduce(function(obj, key){ return obj[key]; }, gobject).value();
+}
+
+
 GuruLabs.removeNewlines = function(rstring) {
 	// Remove new lines from the input string
 	// @input rstring: String from which to remove all newline characters
