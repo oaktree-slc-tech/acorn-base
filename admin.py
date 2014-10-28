@@ -59,7 +59,7 @@ def update_data(data, robject, object_message=None, response={}, **kwargs):
 # Custom Model Admins - SearchModelAdmin, RestModelAdmin
 
 class GuruModelAdmin(admin.ModelAdmin):
-	'''ModelAdmin base blass for Guru Labs admin structures. The GuruModelAdmin
+	'''ModelAdmin base class for Guru Labs admin structures. The GuruModelAdmin
 		provides convenience properties and methods which make it easier to create
 		complex admin applications.
 
