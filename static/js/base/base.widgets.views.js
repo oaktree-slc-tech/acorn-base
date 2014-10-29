@@ -197,11 +197,21 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	//		autocomplete widgets which are to be instantiated
 	// 	@option template_searchitem: (_.template function, required): Template used for rendering autocomplete
 	//		search results
+	//	@option template_fieldvalue_item (_.template function, optional): Template used for rendering autocomplete
+	//		field values
+
+	//	@option form_loaddata (bool, default=true): Controls whether data should be added to the model from the 
+	//		view as part of initialization. (Passed to child views.)
+
+	// @option fieldvalue_searchresult_allfields (bool, default=false): Toggles whether all search result fields should
+	//		be used for initializing field value models. (Passed to child models.)
 
 	//	@signal 'autocomplete:view:init' fieldname (str), autocomlete manager view (GuruLabs.Views.AutocompleteSearchManager):
 	//		Triggered when an autocomplete manager view is initialized
 
 	init_autocomplete_fields: true,
+
+	form_loaddata: false,
 
 	autocomplete_container_selector: GuruLabs.autocomplete_selector, // Class name for autocomplete widget container
 	autocomplete_control_selector: GuruLabs.autocomplete_selector, // Class name for the autocomplete input widget
@@ -209,6 +219,9 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	autocomplete_fieldnames: [],	// Fieldnames used to instantiate autosearch widgets
 
 	template_searchitem: undefined,
+	template_fiedvalue_item: undefined,
+
+	fieldvalue_searchresult_allfields: false,	
 	
 	$apiref: undefined,
 
@@ -218,15 +231,18 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 
 		// Autocomplete manager options
 		_.defaults(options, _.extend({}, 
-			_.pick(autofieldmanager, 'init_autocomplete_fields', 
+			_.pick(autofieldmanager, 'init_autocomplete_fields', 'form_loaddata',
 				'autocomplete_fieldnames', 'autocomplete_container_selector',
-				'autocomplete_control_selector')));
+				'autocomplete_control_selector', 'fieldvalue_searchresult_allfields')));
 		this.init_autocomplete_fields = options.init_autocomplete_fields;
+		this.form_loaddata = options.form_loaddata;
 		this.autocomplete_fieldnames = options.autocomplete_fieldnames || []; // Autocomplete fields
 		this.$apiref = options.apiref;
 		this.template_searchitem = options.template_searchitem; // Autocomplete search result item template 
+		this.template_fieldvalue_item = options.template_fieldvalue_item; // Autocomplete field value item template
 		this.autocomplete_container_selector = options.autocomplete_container_selector;
 		this.autocomplete_control_selector = options.autocomplete_control_selector;
+		this.fieldvalue_searchresult_allfields = options.fieldvalue_searchresult_allfields;
 
 		// Verify that all view components are available
 		if (!_.isFunction(this.template_searchitem)) {
@@ -262,7 +278,11 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 					model: this.model,
 					el: autocomplete_container,
 					searchurl: this.$apiref.attr('href-search-'+fieldname),
+					form_loaddata: this.form_loaddata,
+					render_fieldvalue_items_template: _.isFunction(this.template_fieldvalue_item),
 					template_searchitem: this.template_searchitem,
+					template_fieldvalue_item: this.template_fieldvalue_item,
+					fieldvalue_searchresult_allfields: this.fieldvalue_searchresult_allfields,
 				});
 				// Listen for signals for child views
 				this.listenTo(related_items_view, 'notification:error', this.errorMessage.bind(this));
@@ -279,18 +299,44 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	// Autocomplete search manager: Used to remotely query remote values and add
 	// the results to a model related items collection
 
+	//	@option collection (GuruLabs.Collections.BaseModelCollection, required):
+	//		Collection to which field value models should be added.
+
 	//	@option init_autocomplete (bool, default=true): Toggles whether initView should be called
 	//		as part of the view's first initialization. When false, initView must be called manually.
+
+	//	@option form_loaddata (bool, default=false): Controls whether data should be added to the model
+	//		from view as part of the initialization. When true, the autocopmlete search field value
+	//		will be added to the collection as a new model. (Passed to child views.)
+
+	//	@option render_fieldvalue_items_template (bool, deafult=false): Toggles whether the autocomplete search
+	//		manager should render field value results using a microtemplate function or a blank element.
+	//		When true, a microtemplate function will be used (should be passed as template_fieldvalue_item
+	//		during view initialization). When false, the view will search for an empty new item to clone and use.
+
+	// @option fieldvalue_searchresult_allfields (bool, default=false): Toggles whether all search result fields should
+	//		be used for initializing field value models
+
+	//	@option template_searchitem (_.template function, required): Template used for rendering autocomplete
+	//		search results
+	//	@option template_fieldvalue_item (_.template function, optional): Template used for rendering autocomplete
+	//		field values. Only used when 
 
 	//	@signal 'autocomplete:search:result:select', result: Triggered when an autocomplete search result
 	//		is selected from the list. First argument is the jQuery UI result object.
 
 	fieldname: undefined,	// Model field name
 
-	init_autocomplete: true,
+	init_autocomplete: true,	
+	render_fieldvalue_items_template: false, 	// Toggles whether blank element or microtemplate should be used for field values
+
+	fieldvalue_searchresult_allfields: false,	// Toggles whether all search result fields should be used for field value models
+
+	form_loaddata: false,
 
 	collection: undefined, // Related item collection where matching items should be added
 	template_searchitem: undefined, // Template used to render search result items
+	template_fieldvalue_item: undefined, // Template used to render field value items
 	searchurl: undefined, // URL where search querries should be sent
 
 	// UI Class Names
@@ -315,8 +361,11 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	initialize: function(options) {
 		options = options || {};
 		_.defaults(options, _.extend({},
-			_.pick(this, 'fieldname', 'init_autocomplete', 'autocomplete_selector', 'autocomplete_results_selector',
-				'fieldvalue_list_selector', 'fieldvalue_selector', 'fieldvalue_newitem_selector')));
+			_.pick(this, 'fieldname', 'init_autocomplete', 'form_loaddata',
+				'render_fieldvalue_items_template',
+				'autocomplete_selector', 'autocomplete_results_selector',
+				'fieldvalue_list_selector', 'fieldvalue_selector', 'fieldvalue_newitem_selector',
+				'fieldvalue_searchresult_allfields')));
 
 		// Search manager reference
 		var searchmanager = this;
@@ -324,22 +373,38 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		// Search manager options
 		this.collection = options.collection;
 		this.template_searchitem = options.template_searchitem;
+		this.template_fieldvalue_item = options.template_fieldvalue_item;
 		this.searchurl = options.searchurl;
 		this.errortemplate_alreadyselected = options.errortemplate_alreadyselected;
 		this.fieldname = options.fieldname;
 		this.init_autocomplete = options.init_autocomplete;
+		this.form_loaddata = options.form_loaddata;
 		this.autocomplete_selector = options.autocomplete_selector;
 		this.autocomplete_results_selector = options.autocomplete_results_selector;
 		this.fieldvalue_list_selector = options.fieldvalue_list_selector;
 		this.fieldvalue_selector = options.fieldvalue_selector;
 		this.fieldvalue_newitem_selector = options.fieldvalue_newitem_selector;
+		this.render_fieldvalue_items_template = options.render_fieldvalue_items_template;
+		this.fieldvalue_searchresult_allfields = options.fieldvalue_searchresult_allfields;
 
 		// Compile default error templates
 		if (!_.isFunction(this.errortemplate_alreadyselected))
 			this.errortemplate_alreadyselected = _.template(this.errormessage_alreadyselected);
 
+		// Verify view components - required templates and rendering options
+		if (_.isUndefined(this.collection))
+			throw new Error('AutocompleteSearchManager: view collection not defined');
+		if (!_.isFunction(this.template_searchitem)) 
+			throw new Error('AutocompleteSearchManager: template_searchitem is not a valid template function');
+		if (this.render_fieldvalue_items_template) {
+			if (!_.isFunction(this.template_fieldvalue_item))
+				throw new Error('AutocompleteSearchManager: render_fieldvalue_items_template enabled, but '
+					+ 'tempalte_fieldvalue_item is not a valid template function');
+		}
+
 		// View signals
 		this.listenTo(this, 'autocomplete:search:result:select', this.searchResultSelect.bind(this));
+		this.listenTo(this.collection, 'add', this.initFieldValueView.bind(this));
 
 		if (this.init_autocomplete) this.initView();
 
@@ -361,98 +426,140 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 			 	minLength: 2,
 				maxLength: 5,
 				source: function(term, response) {
-					$.post(searchmanager.searchurl, JSON.stringify(term), function(data){
-						response(data.results);
-					}, 'json');
+					GuruLabs.postJSON({
+						url: searchmanager.searchurl,
+						data: JSON.stringify(term),
+						success: function(data) { response(data.results); }
+					});
 				},
 				select: function(event, ui) {
 					if (!_.isUndefined(searchmanager.collection)) {
 						// Check to see if model exists in collection
 						searchmanager.trigger('autocomplete:search:result:select', ui.item);
-						if (_.isUndefined(searchmanager.collection.get(ui.item.id))) {
-							// Create fieldvalue model
-							fieldvalue_model = searchmanager.createFieldValueModel(ui.item);
-							// Create a view for the fieldvalue
-							var fieldvalue_el;
-							if (!_.isUndefined(searchmanager.$fieldvalue_newitem)) {
-								fieldvalue_el = searchmanager.$fieldvalue_newitem.clone();
-							}
-							fieldvalue_view = searchmanager.createFieldValueView(
-								fieldvalue_el, fieldvalue_model);
-							// Add fieldvalue model to the view collection
-							searchmanager.addToCollection(fieldvalue_model);
-						}
-						// Model exists, notify the user
-						else {
-							searchmanager.errorMessage(
-								searchmanager.errortemplate_alreadyselected(ui.item));
-						}
 					}
 					// Clear the autocomplete control value
 					searchmanager.$autocomplete_control.val(''); return false;
 				},
 				appendTo: searchmanager.$search_resultslist,
 			}).data("ui-autocomplete")._renderItem = function( ul, item) {
-				return $(searchmanager.renderSearchResponse(item)).prependTo(ul);
+				return $(searchmanager.template_searchitem(item)).prependTo(ul);
 			};
 		}
 
-		// Add existing fieldvalues to the collection
-		this.$(this.fieldvalue_selector).each(function() {
+		// Verify that the view initialized correctly (element init of field value views)
+		if (!this.render_fieldvalue_items_template) {
+			if (this.$fieldvalue_newitem.length == 0)
+				throw new Error('AutocompleteSearchManager: Element rendering of field value '
+					+ 'views enabled, but unable to locate the field value new item element.');
+		}
+
+		// Verify that view components exist
+		if (this.$fieldvalue_list.length == 0)
+			throw new Error('AutocompleteSearchManager: field value list is not defined');
+
+		if (this.form_loaddata) this.loadFormData();
+
+	},
+
+	loadFormData: function() {
+		// Load field data from the view HTML (add existing fieldvalues to collection)
+		var searchmanager = this;
+		this.$(this.fieldvalue_selector).each(function(){
 			var control = $(this);
-			// Initialize view
-			var fieldvalue_view = new GuruLabs.Views.AutocompleteFileValueView({
-				el: control,
-			});
-			// Add to collection
-			searchmanager.addToCollection(fieldvalue_view.model);
+			// Create field value model and view
+			var fieldresult_model = searchmanager.initFieldValueModel({});
+			var fieldresult_view = searchmanager.initFieldValueView(fieldresult_model, 
+				{ form_loaddata: true, render_append_fieldvalue_list: false, el: control });
+			// Initialize field value view
+			fieldresult_view.initView();
+			searchmanager.collection.add(fieldresult_model, {silent: true});
 		});
 	},
 
-	renderSearchResponse: function(item) {
-		if (_.isFunction(this.template_searchitem)) return this.template_searchitem(item);
-	},
-
-	createFieldValueModel: function(searchitem) {
-		// Create a field value item from a search result item
-		return new this.fieldvalue_model({
-			id: searchitem.id,
-			value: searchitem.value,
-			description: searchitem.description,
-		});
-	},
-
-	createFieldValueView: function(fieldvalue_control, fmodel) {
-		// Create a fieldvalue view from a fieldvalue item and (optional) jQuery element ref
-		var fieldvalue_view = new GuruLabs.Views.AutocompleteFileValueView({
-			model: fmodel, 
-			el: fieldvalue_control,
-		});
-		if (!_.isUndefined(this.$fieldvalue_list)) {
-			fieldvalue_view.render().$el.prependTo(this.$fieldvalue_list);
-		}
-		return fieldvalue_view;
-	},
-
-	addToCollection: function(fmodel) {
-		// Add a fieldvalue model to the view collection
-		if (!_.isUndefined(this.collection)) {
-			if (!_.isUndefined(fmodel)) this.collection.add(fmodel);
-		}
+	initFieldValueModel: function(searchresult, options) {
+		// 	Create a field value item from a search result item. By default, creates an item
+		//	which only includes the 'id', 'value', and 'description' fields from the search result
+		//	@option all_fields (bool, default=false): Toggles whether the field model should be 
+		//		initialized with only the id, value, and description fields of the result or 
+		//		all fields.
+		options = options || {};
+		_.defaults(options, {all_fields: this.fieldvalue_searchresult_allfields });
+		// Search result core data
+		var searchresult_data;
+		if (!options.all_fields) {
+			searchresult_data = {
+				id: searchresult.id,
+				value: searchresult.value,
+				description: searchresult.description,
+			}
+		} else { searchresult_data = searchresult; }
+		return new this.fieldvalue_model(searchresult_data);
 	},
 
 	searchResultSelect: function(searchresult) {
-		console.log('Search result selected: ', searchresult)
+		// 	Search results selected, check to see if value currently in collection, initialize new model
+		//	if the result is not yet in the model
+		if (_.isUndefined(this.collection.get(searchresult.id))) {
+			// Create field value model
+			var fieldvalue_model = this.initFieldValueModel(searchresult);
+			this.collection.add(fieldvalue_model);
+		}
 	},
+
+	initFieldValueView: function(fmodel, options) {
+		// Initialize a field value view from a field value model
+		//	@options form_loaddata (bool, default=false): Load field value data from field value view HTML
+
+		options = options || {};
+		_.defaults(options, { form_loaddata: false, render_append_fieldvalue_list: true });
+		var viewoptions;
+		if (this.render_fieldvalue_items_template) {
+			// Render child views via template
+			viewoptions = {
+				model: fmodel,
+				template: this.template_fieldvalue_item,
+				render_template: this.render_fieldvalue_items_template,
+				form_loaddata: options.form_loaddata,
+				el: options.el,
+			}
+		} else {
+			// Render child views via cloned element
+			viewoptions = {
+				model: fmodel,
+				el: options.el || this.$fieldvalue_newitem.clone(),
+				form_loaddata: options.form_loaddata,
+			}
+		}
+		// Initialize field value view
+		var fieldvalue_view = new GuruLabs.Views.AutocompleteFieldValueView(viewoptions);
+		// Render and add to field value list
+		if (options.render_append_fieldvalue_list)
+			fieldvalue_view.render().$el.prependTo(this.$fieldvalue_list);
+		return fieldvalue_view;
+	}
 
 });
 
 
-GuruLabs.Views.AutocompleteFileValueView = GuruLabs.Views.BaseModelView.extend({
+GuruLabs.Views.AutocompleteFieldValueView = GuruLabs.Views.BaseModelView.extend({
 	// Autocomplete fieldvalue view : Used to manage (add/remove) field values to a fieldvalue list
 
-	template_fieldvalue: undefined,
-	remove_fieldvalue_selector: '.field_remove',
+	//	@option form_loaddata (bool, default=false): Controls whether data should be added to the model
+	//		from view as part of the initialization. When true, the autocomplete field values will
+	//		be obtained from the view HTML.
+	//	@option render_template (bool, default=false): Toggles whether the autocomplete search
+	//		manager should render field value results using a microtemplate function.
+	//		When true, a microtemplate will be used (which should be passed as template during view
+	//		initialization) to construct the view HTML.
+
+	template: undefined,
+	remove_fieldvalue_selector: '.field-remove',
+
+	form_loaddata: false,
+	render_template: false,
+
+	empty_form_class: 'new-value empty-form',
+
 	fieldvalue_selectors: {
 		'value' : '.label',
 		'description' : '.description',
@@ -460,27 +567,38 @@ GuruLabs.Views.AutocompleteFileValueView = GuruLabs.Views.BaseModelView.extend({
 
 	initialize: function(options) {
 		options = options || {};
-		_.defaults(options, _.extend({}, _.pick(this, 'remove_fieldvalue_selector')));
+		
+		// View options
+		_.defaults(options, _.extend({}, 
+			_.pick(this, 'remove_fieldvalue_selector', 'form_loaddata', 'render_template')));
+		this.template = options.template;
+		this.remove_fieldvalue_selector = options.remove_fieldvalue_selector;
+		this.form_loaddata = options.form_loaddata;
+		this.render_template = options.render_template;
+		// Initialize base view
+		GuruLabs.Views.BaseModelView.prototype.initialize.apply(this, [options,]);
+
 		// Modify events hash based on options
-		this.events['click '+this.remove_fieldvalue_selector] = 'removeFieldValue';
+		this.events['click '+this.remove_fieldvalue_selector] = 'closeFieldValueView';
 		// Initialize fieldvalue model if none provided
 		if (_.isUndefined(this.model)) this.initFieldValueModel();
 		// Initialize events
-		if (!_.isUndefined(this.model)) {
-			this.listenTo(this.model, 'destroy', this.removeView.bind(this));
-		}
+		this.listenTo(this.model, 'destroy', this.removeView.bind(this));
 	},
 
 	events: {},
 
-	render: function() {
+	render: function(options) {
 
 		var fieldvalue_view = this;
-		// Render view from an existing element
-		if (this.$el.length > 0) {
-
-			// Update field values
-			this.updateFieldId();
+		
+		if (this.render_template) {
+			// Render view from template
+			GuruLabs.Views.BaseModelView.prototype.render.apply(this);
+		} else {
+			
+			// Render/update field data for existing element
+			this.updateFieldValueId();
 			_.each(_.omit(this.model.toJSON(), 'id'), function(keyvalue, keyname){
 				// Ensure that the selectors hash has the key name
 				if (_.has(fieldvalue_view.fieldvalue_selectors, keyname)) {
@@ -489,46 +607,44 @@ GuruLabs.Views.AutocompleteFileValueView = GuruLabs.Views.BaseModelView.extend({
 						fieldvalue_view.fieldvalue_selectors[keyname]);
 				}
 			});
-
 			// Remove new fieldvalue classes
-			this.$el.removeClass('new-value empty-form');
+			this.$el.removeClass(this.empty_form_class);
 		}
-		// Render view from template
-		else if (!_.isUndefined(this.template_fieldvalue))
-			this.$el.html(this.template_fieldvalue(this.model.toJSON()));
+		
+		// Initialize view UI
+		this.initView();
 
-		// Initialize events
+		return this;
+	},
+
+	initView: function() {
+		// Initialize form UI references, apply events hash, load form data
 		this.delegateEvents(this.events);
-
-		return this
+		// Load form data
+		if (this.form_loaddata) this.loadFormData();
 	},
 
-	initFieldValueModel: function() {
+	loadFormData: function() {
+		// Load field value data to associated model
 		var fieldvalue_view = this;
-		if (!_.isUndefined(this.$el)) {
-			if (fieldvalue_view.getFieldId() !== 'new') {
-				// Create fieldvalue model
-				fieldvalue_view.model = new GuruLabs.Models.BaseModel({
-					id: fieldvalue_view.getFieldId(),
-				});
-				// Add fieldvalue data
-				_.each(fieldvalue_view.fieldvalue_selectors, function(selector, keyname){
-					fieldvalue_view.getFieldValue(keyname, selector);
-				});
-			}
-		}
+		// Load filed value model id
+		this.model.set('id', this.getFieldValueId());
+		// Load field vaue associated data
+		_.each(fieldvalue_view.fieldvalue_selectors, function(selector, keyname){
+			fieldvalue_view.getFieldValue(keyname, selector);
+		});
 	},
 
-	getFieldId: function() { return this.$el.attr('value'); },
-	updateFieldId: function() { this.$el.attr('value', this.model.get('id')); },
+	getFieldValueId: function() { return this.$el.attr('value'); },
+	updateViewFieldValueId: function() { this.$el.attr('value', this.model.get('id')); },
 	getFieldValue: function(keyname, selector) {
 		this.model.set(keyname, this.$(selector).text());
 	},
 	updateFieldData: function(fieldvalue, selector) { this.$(selector).text(fieldvalue); },
 
-	removeFieldValue: function(e) {
+	closeFieldValueView: function(e) {
 		e.preventDefault();
-		if (!_.isUndefined(this.model)) this.model.trigger('destroy', this.model);
+		if (!_.isUndefined(this.model)) this.model.retire();
 	},
 
 });
@@ -693,6 +809,8 @@ GuruLabs.Views.CalendarWidgetView = GuruLabs.Views.BaseView.extend({
 		});
 		// Ensure datepicker starts closed
 		this.$el.datepicker('hide');
+		// Load data from form
+		if (this.form_loaddata) this.loadFormData();
 	},
 
 	loadFormData: function() {

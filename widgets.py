@@ -111,7 +111,7 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 	item_classtag = 'field-value'
 	searchresults_tag = 'search-results'
 	fieldvalues_tag = 'field-values'
-	removevalue_tag = 'field_remove'
+	removevalue_tag = 'field-remove'
 
 	placeholder_text_default = 'Enter search text'
 

@@ -229,17 +229,21 @@ class classproperty(object):
 
 # Autocomplete Search Helper Functions
 
-def autocomplete_search_result(result_value, result_label=None, results=None):
+def autocomplete_search_result(result_value, result_label=None, result_description=None, results=None):
 	''' Create a results dictionary structure that can be used with Guru frontend autocomplete
 		search results views
 		@input result_value: Value to be used for the result value
 		@input result_label (default=None): Data to be used for the result label
+		@input result_description (default=result_label): Data to be used for the result description
 		@input results (default={}): Results dictionary to be 
 	'''
 	if not results: results = {}
+	if not result_description: result_description = result_label
 	# Add value and label to results
 	results.update(dict((keyname, keyval)
-		for keyname, keyval in (('value', result_value), ('label', result_label))
+		for keyname, keyval in ((gapicodes.API_AUTOCOMPLETE_RESULT_VALUE, result_value), 
+			(gapicodes.API_AUTOCOMPLETE_RESULT_LABEL, result_label), 
+			(gapicodes.API_AUTOCOMPLETE_RESULT_DESCRIPTION, result_description))
 		if keyval))
 	return results
 
