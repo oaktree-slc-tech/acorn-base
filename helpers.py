@@ -225,3 +225,20 @@ class classproperty(object):
 	'''
 	def __init__(self, getter): self.getter = getter
 	def __get__(self, instance, owner): return self.getter(owner)
+
+
+# Autocomplete Search Helper Functions
+
+def autocomplete_search_result(result_value, result_label=None, results=None):
+	''' Create a results dictionary structure that can be used with Guru frontend autocomplete
+		search results views
+		@input result_value: Value to be used for the result value
+		@input result_label (default=None): Data to be used for the result label
+		@input results (default={}): Results dictionary to be 
+	'''
+	if not results: results = {}
+	# Add value and label to results
+	results.update(dict((keyname, keyval)
+		for keyname, keyval in (('value', result_value), ('label', result_label))
+		if keyval))
+	return results
