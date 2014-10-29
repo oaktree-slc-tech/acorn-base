@@ -7,7 +7,7 @@
 GuruLabs.toggleswitch_selector = '.guru-switch, .switch'
 
 // Helper Methods
-GuruLabs.toggleswitch_fieldnames = function(mform, toggleswitch_selector) {
+GuruLabs.toggleswitchFieldnames = function(mform, toggleswitch_selector) {
 	// 	Return an array of fieldnames from a form.
 	// 	@input mform (jQuery element reference): The form (or form fieldset) that should
 	//		be searched for form elements. Only children of "mform" will be searched.
@@ -101,6 +101,9 @@ GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
 	//	may be used with either a radio toggle switch (Guru Labs style switches) or with a checkbox style
 	//	switch.
 
+	//	@property init_toggleswitch (bool, default=true): Toggles whether initView should be called as part
+	//		of the view's first initialization. When false, initView must be called manually.
+
 	//	@property button_type (str, 'checkbox' or 'radio'): The type of input managed by the view. Set durin
 	//		initView to either 'checkbox' or 'radio'.
 
@@ -181,6 +184,7 @@ GuruLabs.Collections.AutocompleteValueCollection = GuruLabs.Collections.BaseMode
 	json_output_serveronly: true,
 });
 
+
 GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	// The autocomplete field manager is used on pages where there are many autocomplete
 	// search fields. It can be used to initialize the different search managers/collections
@@ -191,7 +195,7 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	// 	@option autocomplete_fieldnames: Field names to be used to instantiate autosearch widgets
 	// 	@option apiref (jQuery Element): API reference element with search links for the
 	//		autocomplete widgets which are to be instantiated
-	// 	@option template_searchitem: Underscore microtemplate to be used for rendering autocomplete
+	// 	@option template_searchitem: (_.template function, required): Template used for rendering autocomplete
 	//		search results
 
 	//	@signal 'autocomplete:view:init' fieldname (str), autocomlete manager view (GuruLabs.Views.AutocompleteSearchManager):
@@ -223,6 +227,11 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 		this.template_searchitem = options.template_searchitem; // Autocomplete search result item template 
 		this.autocomplete_container_selector = options.autocomplete_container_selector;
 		this.autocomplete_control_selector = options.autocomplete_control_selector;
+
+		// Verify that all view components are available
+		if (!_.isFunction(this.template_searchitem)) {
+			throw new Error('AutocompleteFieldManager: Search item result template not provided to view.');
+		}
 
 		// Initialize view and Autocomplete search fields
 		if (this.init_autocomplete_fields) this.initView();
@@ -270,7 +279,15 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	// Autocomplete search manager: Used to remotely query remote values and add
 	// the results to a model related items collection
 
+	//	@option init_autocomplete (bool, default=true): Toggles whether initView should be called
+	//		as part of the view's first initialization. When false, initView must be called manually.
+
+	//	@signal 'autocomplete:search:result:select', result: Triggered when an autocomplete search result
+	//		is selected from the list. First argument is the jQuery UI result object.
+
 	fieldname: undefined,	// Model field name
+
+	init_autocomplete: true,
 
 	collection: undefined, // Related item collection where matching items should be added
 	template_searchitem: undefined, // Template used to render search result items
@@ -280,6 +297,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	autocomplete_selector: GuruLabs.autocomplete_selector, // Class name for autocomplete input widget
 	autocomplete_results_selector: '.search-results', // Class name for search results list
 	fieldvalue_list_selector: '.field-values', // Class name for the field values list
+	fieldvalue_selector: '.field-value',	// Class name for individual field values
 	fieldvalue_newitem_selector: '.new-value.empty-form', // Class name 
 
 	// UI References
@@ -297,8 +315,8 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	initialize: function(options) {
 		options = options || {};
 		_.defaults(options, _.extend({},
-			_.pick(this, 'fieldname', 'autocomplete_selector', 'autocomplete_results_selector',
-				'fieldvalue_list_selector', 'fieldvalue_newitem_selector')));
+			_.pick(this, 'fieldname', 'init_autocomplete', 'autocomplete_selector', 'autocomplete_results_selector',
+				'fieldvalue_list_selector', 'fieldvalue_selector', 'fieldvalue_newitem_selector')));
 
 		// Search manager reference
 		var searchmanager = this;
@@ -309,14 +327,27 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		this.searchurl = options.searchurl;
 		this.errortemplate_alreadyselected = options.errortemplate_alreadyselected;
 		this.fieldname = options.fieldname;
+		this.init_autocomplete = options.init_autocomplete;
 		this.autocomplete_selector = options.autocomplete_selector;
 		this.autocomplete_results_selector = options.autocomplete_results_selector;
 		this.fieldvalue_list_selector = options.fieldvalue_list_selector;
+		this.fieldvalue_selector = options.fieldvalue_selector;
 		this.fieldvalue_newitem_selector = options.fieldvalue_newitem_selector;
 
 		// Compile default error templates
 		if (!_.isFunction(this.errortemplate_alreadyselected))
 			this.errortemplate_alreadyselected = _.template(this.errormessage_alreadyselected);
+
+		// View signals
+		this.listenTo(this, 'autocomplete:search:result:select', this.searchResultSelect.bind(this));
+
+		if (this.init_autocomplete) this.initView();
+
+	},
+
+	initView: function() {
+		// Initialize view, create autocomplete search widget
+		var searchmanager = this;
 
 		// UI References
 		this.$autocomplete_control = this.$(this.autocomplete_selector);
@@ -337,6 +368,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 				select: function(event, ui) {
 					if (!_.isUndefined(searchmanager.collection)) {
 						// Check to see if model exists in collection
+						searchmanager.trigger('autocomplete:search:result:select', ui.item);
 						if (_.isUndefined(searchmanager.collection.get(ui.item.id))) {
 							// Create fieldvalue model
 							fieldvalue_model = searchmanager.createFieldValueModel(ui.item);
@@ -366,7 +398,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		}
 
 		// Add existing fieldvalues to the collection
-		this.$('.field-value').each(function() {
+		this.$(this.fieldvalue_selector).each(function() {
 			var control = $(this);
 			// Initialize view
 			var fieldvalue_view = new GuruLabs.Views.AutocompleteFileValueView({
@@ -407,6 +439,10 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		if (!_.isUndefined(this.collection)) {
 			if (!_.isUndefined(fmodel)) this.collection.add(fmodel);
 		}
+	},
+
+	searchResultSelect: function(searchresult) {
+		console.log('Search result selected: ', searchresult)
 	},
 
 });

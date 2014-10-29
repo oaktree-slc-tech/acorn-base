@@ -242,3 +242,15 @@ def autocomplete_search_result(result_value, result_label=None, results=None):
 		for keyname, keyval in (('value', result_value), ('label', result_label))
 		if keyval))
 	return results
+
+
+def autocomplete_search_result_set(results, response=None):
+	'''	Format an RLabs result set for use with Guru frontend autocomplete search results views
+		@input results (JSON data): Data which can be encoded as JSON data
+		@input response (dictionary, default=None): A dictionary to which the autocomplete results
+			attributes will be added
+		@returns response with additional attributes
+	'''
+	if not response: response = {}
+	response[gapicodes.API_AUTOCOMPLETE_RESULTS] = results
+	return response

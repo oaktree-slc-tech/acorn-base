@@ -160,7 +160,7 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 			'autocomplete_results_class' : self.searchresults_tag,
 			'autocomplete_fieldvalues_class' : self.fieldvalues_tag,
 		}
-		return foutput
+		return mark_safe(foutput)
 
 	def autosearchClassOptionsString(self, attrs): return class_options_string(attrs)
 

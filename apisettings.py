@@ -37,3 +37,7 @@ API_AUTH_ERROR = 'error-authorization'
 
 # API - Update URL Codes
 API_UPDATE_URL = 'href-update'
+
+
+# API - Autocomplete Codes
+API_AUTOCOMPLETE_RESULTS = 'results'

@@ -21,13 +21,19 @@ class BackboneModelForm(forms.ModelForm):
 	'''
 
 	@property
-	def autocomplete_fieldnames(self):
-		''' Space separated list of all autocomplete search fields in the form
+	def autocomplete_admin_fieldnames(self):
+		'''	Space separated list of all autocomplete search fields in an admin form
 		'''
 		autocomplete_fieldnames = [ fieldname for fieldname in self.fields.keys()
 			if isinstance(getattr( getattr(self.fields.get(fieldname), 'widget', None),
 				'widget', None), AutocompleteSearch) ]
 		return ' '.join(autocomplete_fieldnames)
+
+	@property
+	def autocomplete_fieldnames(self):
+		''' Space separated list of all autocomplete search fields in the form
+		'''
+		return widget_fieldnames(self.fields, AutocompleteSearch) or self.autocomplete_admin_fieldnames
 
 	@property
 	def toggleswitch_fieldnames(self):
