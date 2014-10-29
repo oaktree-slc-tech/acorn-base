@@ -100,9 +100,9 @@ AUTOSEARCH_INPUT_BASE = '''<div id="%(autocomplete_id)s" class="%(autocomplete_c
 	+ '''<ul class="%(autocomplete_results_class)s"></ul>\n''' \
 	+ '''<ul class="%(autocomplete_fieldvalues_class)s">\n%(autocomplete_fieldvalues)s</ul>\n'''\
 	+ '''</div>'''
-AUTOCOMPLETE_OPTION_BASE = '''<li value=%s class=%s>\n''' \
-	+ '''<div class="label">%s</div>\n''' \
-	+ '''<a class="%s" href="#"></a></li>\n'''
+AUTOCOMPLETE_FIELDVALUE_BASE = '''<li value=%(autocomplete_option_value)s class=%(autocomplete_option_class)s>\n''' \
+	+ '''<div class="label">%(autocomplete_option_label)s</div>\n''' \
+	+ '''<a class="%(autocomplete_option_remove_class)s" href="#"></a></li>\n'''
 
 
 class AutocompleteSearch(forms.CheckboxSelectMultiple):
@@ -115,6 +115,11 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 
 	placeholder_text_default = 'Enter search text'
 
+	autocomplete_search_template = AUTOSEARCH_INPUT_BASE
+	autocomplete_fieldvalue_template = AUTOCOMPLETE_FIELDVALUE_BASE
+
+	include_empty_option = True
+
 	class Media:
 		css = {
 			'all' : ADMIN_BASE_CSS,
@@ -122,13 +127,59 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 		js = BASE_JS + BASE_JS_PLUGINS + BASE_BACKBONE_JS + AUTOCOMPLETE_BACKBONE_JS
 
 	def __init__(self, *args, **kwargs):
+		
 		# Filter parent arguments
 		parent_argdefaults = {'choices' : []}
 		parent_args = dict([ (keyname, kwargs.get(keyname, parent_argdefaults.get(keyname))) 
 			for keyname in parent_argdefaults.keys() ])
+		
 		# Initailize parent
 		super(AutocompleteSearch, self).__init__(*args, **parent_args)
 		self.attrs.update(kwargs.get('attrs', {}))
+
+		# AutocompleteSearch options
+		for optionname in ('classtag', 'item_classtag', 'searchresults_tag', 'fieldvalues_tag', 'removevalue_tag',
+			'autocomplete_search_template', 'autocomplete_fieldvalue_template', 'include_empty_option'):
+			if kwargs.get(optionname):
+				setattr(self, optionname, kwargs.get(optionname))
+
+	def autocomplete_fieldvalue_context(self, fieldvalue, fieldlabel='', item_classtag=None, removevalue_tag=None):
+		''' Generate a dictionary to be merged with the object autocomplete_fieldvalue_template. Provides a starting
+			point for injecting additional data into the HTML rendered by the widget.
+			@input fieldvalue: Value for which the fieldvalue template is being rendered
+			@input fieldlabel (str): Label for field value
+			@input item_classtag (str): 
+		'''
+		if not item_classtag:
+			item_classtag = self.item_classtag
+		if not removevalue_tag:
+			removevalue_tag = self.removevalue_tag
+		return {
+			'autocomplete_option_value' : fieldvalue,
+			'autocomplete_option_class' : item_classtag,
+			'autocomplete_option_label' : fieldlabel,
+			'autocomplete_option_remove_class' : removevalue_tag,
+		}
+
+
+	def autocomplete_search_context(self, fieldname, attrs, fieldvalues='', autocomplete_id=None):
+		'''	Generate a dictionary which is merged with the object autocomplete_search_template. Provides a starting
+			point for injecting additional data into the HTML rendered by the widget.
+			@input fieldname (str): Name of the field for which the HTML is being rendered
+			@input attrs (dictionary): Dictionary of HTML attributes
+			@input fieldvalues (str, default=''): HTML string rendered for the autocomplete search field values
+			@input autocomplete_id (str, default='gurusearch_fieldname'): Field ID to be added 
+		'''
+		if not autocomplete_id:
+			autocomplete_id = 'gurusearch_%s' % fieldname
+		return {
+			'autocomplete_class' : self.classtag,
+			'autocomplete_attrs' : self.autosearchClassOptionsString(attrs),
+			'autocomplete_id' : autocomplete_id,
+			'autocomplete_fieldvalues' : fieldvalues,
+			'autocomplete_results_class' : self.searchresults_tag,
+			'autocomplete_fieldvalues_class' : self.fieldvalues_tag,
+		}
 
 	def render(self, *args, **kwargs):
 		
@@ -146,21 +197,14 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 		foptions = dict([choice for choice in self.choices])
 		for fvalue in fvalues:
 			if fvalue in foptions.keys():
-				fselections.append(AUTOCOMPLETE_OPTION_BASE \
-					% (fvalue, self.item_classtag, foptions[fvalue], self.removevalue_tag))
-		fselections.append(AUTOCOMPLETE_OPTION_BASE \
-			% ('"new"', '"%s"' % ' '.join((self.item_classtag, 'new-value', 'empty-form')), 
-				'', self.removevalue_tag))
+				fselections.append(self.autocomplete_fieldvalue_template \
+					% self.autocomplete_fieldvalue_context(fvalue, foptions[fvalue]))
+		# Render a blank placeholder to be used by the frontend client
+		if self.include_empty_option:
+			fselections.append(self.autocomplete_fieldvalue_template \
+				% self.autocomplete_fieldvalue_context('"new"', item_classtag='"%s"' %' '.join((self.item_classtag, 'new-value', 'empty-form'))))
 
-		foutput = AUTOSEARCH_INPUT_BASE % {
-			'autocomplete_class' : self.classtag,
-			'autocomplete_attrs' : self.autosearchClassOptionsString(attrs),
-			'autocomplete_id' : 'gurusearch_%s' % fname,
-			'autocomplete_fieldvalues' : '\n'.join(fselections),
-			'autocomplete_results_class' : self.searchresults_tag,
-			'autocomplete_fieldvalues_class' : self.fieldvalues_tag,
-		}
-		return mark_safe(foutput)
+		return mark_safe(self.autocomplete_search_template % self.autocomplete_search_context(fname, attrs, '\n'.join(fselections)))
 
 	def autosearchClassOptionsString(self, attrs): return class_options_string(attrs)
 
