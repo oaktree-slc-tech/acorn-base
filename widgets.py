@@ -148,7 +148,9 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 			point for injecting additional data into the HTML rendered by the widget.
 			@input fieldvalue: Value for which the fieldvalue template is being rendered
 			@input fieldlabel (str): Label for field value
-			@input item_classtag (str): 
+			@input item_classtag (str): Class string which should apply to the field value as a whole
+			@input removevalue_tag (str): Class string which applies to the "remove value" link
+			@returns dictionary which can be merged with a fieldvalue template
 		'''
 		if not item_classtag:
 			item_classtag = self.item_classtag
@@ -156,7 +158,7 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 			removevalue_tag = self.removevalue_tag
 		return {
 			'autocomplete_option_value' : fieldvalue,
-			'autocomplete_option_class' : item_classtag,
+			'autocomplete_option_class' : '"%s"' % item_classtag,
 			'autocomplete_option_label' : fieldlabel,
 			'autocomplete_option_remove_class' : removevalue_tag,
 		}
@@ -181,6 +183,15 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 			'autocomplete_fieldvalues_class' : self.fieldvalues_tag,
 		}
 
+	def autocomplete_search_fieldoptions(self, field_values=[]):
+		'''	Returns a dictionary of field option labels indexed to their value
+			@input field_values (iterable): Iterable of field values which can be used to 
+				limit the number of model instances retrieved from the choices queryset
+		'''
+		if field_values: option_choices = self.choices.queryset.filter(pk__in=field_values)
+		else: option_choices = self.choices.queryset
+		return dict((optionmodel.pk, str(optionmodel)) for optionmodel in option_choices)
+
 	def render(self, *args, **kwargs):
 		
 		# Autocomplete attributes
@@ -194,7 +205,7 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 
 		# Currently selected options
 		fselections = []
-		foptions = dict([choice for choice in self.choices])
+		foptions = self.autocomplete_search_fieldoptions(fvalues)
 		for fvalue in fvalues:
 			if fvalue in foptions.keys():
 				fselections.append(self.autocomplete_fieldvalue_template \
