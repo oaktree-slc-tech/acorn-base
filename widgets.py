@@ -213,7 +213,7 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 		# Render a blank placeholder to be used by the frontend client
 		if self.include_empty_option:
 			fselections.append(self.autocomplete_fieldvalue_template \
-				% self.autocomplete_fieldvalue_context('"new"', item_classtag='"%s"' %' '.join((self.item_classtag, 'new-value', 'empty-form'))))
+				% self.autocomplete_fieldvalue_context('"new"', item_classtag=' '.join((self.item_classtag, 'new-value', 'empty-form'))))
 
 		return mark_safe(self.autocomplete_search_template % self.autocomplete_search_context(fname, attrs, '\n'.join(fselections)))
 

@@ -466,13 +466,15 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		var searchmanager = this;
 		this.$(this.fieldvalue_selector).each(function(){
 			var control = $(this);
-			// Create field value model and view
-			var fieldresult_model = searchmanager.initFieldValueModel({});
-			var fieldresult_view = searchmanager.initFieldValueView(fieldresult_model, 
-				{ form_loaddata: true, render_append_fieldvalue_list: false, el: control });
-			// Initialize field value view
-			fieldresult_view.initView();
-			searchmanager.collection.add(fieldresult_model, {silent: true});
+			if (control.attr('value') != 'new') {
+				// Create field value model and view
+				var fieldresult_model = searchmanager.initFieldValueModel({});
+				var fieldresult_view = searchmanager.initFieldValueView(fieldresult_model, 
+					{ form_loaddata: true, render_append_fieldvalue_list: false, el: control });
+				// Initialize field value view
+				fieldresult_view.initView();
+				searchmanager.collection.add(fieldresult_model, {silent: true});
+			}
 		});
 	},
 
@@ -598,7 +600,7 @@ GuruLabs.Views.AutocompleteFieldValueView = GuruLabs.Views.BaseModelView.extend(
 		} else {
 			
 			// Render/update field data for existing element
-			this.updateFieldValueId();
+			this.updateViewFieldValueId();
 			_.each(_.omit(this.model.toJSON(), 'id'), function(keyvalue, keyname){
 				// Ensure that the selectors hash has the key name
 				if (_.has(fieldvalue_view.fieldvalue_selectors, keyname)) {
