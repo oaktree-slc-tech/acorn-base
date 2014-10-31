@@ -1,7 +1,8 @@
 # Base classes and helper methods for Guru Labs websites
 from django.db import models
 
-from .helpers import classproperty
+from .helpers import classproperty, create_token
+from . import apisettings as gapicodes
 
 
 class GuruModel(models.Model):
@@ -30,3 +31,20 @@ class GuruModel(models.Model):
 	def rel_fieldnames(cls):
 		for field in cls._meta.fields:
 			if field.rel: yield field.name
+
+
+class GuruTokenModel(GuruModel):
+	'''	Base class for Guru Labs Djagno models which use a token as their primary key
+	'''
+
+	token = models.CharField(max_length=gapicodes.TOKEN_LENGTH, primary_key=True, default=create_token)
+
+	class Meta:
+		abstract = True
+		verbose_name = 'Guru Labs Token Model Base Class'
+
+	def createToken(self):
+		'''	Create a token to uniquely identify the model
+		'''
+		self.token = create_token()
+		return self.token
