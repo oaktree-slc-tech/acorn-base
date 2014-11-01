@@ -104,7 +104,7 @@ def convert2int(value):
 
 
 def str2bool(boolval):
-	'''Convert the string value to an integer'''
+	'''Convert the string value to an boolean'''
 	if boolval.lower() in POSITIVE: return True
 	return False
 
