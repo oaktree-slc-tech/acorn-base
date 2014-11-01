@@ -33,7 +33,7 @@ GuruLabs.Base64 = {
 }
 
 // Guru Labs API Codes
-GuruLabs.api = {
+GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	op : 'operation',	
 	ops : 'operations',
 	status : 'status',
@@ -57,7 +57,7 @@ GuruLabs.api = {
 	object_data: 'object-data',
 	accessurl: 'href-access',
 	updateurl: 'href-update',
-}
+})
 
 
 // Helper data structures

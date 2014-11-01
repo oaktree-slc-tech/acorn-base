@@ -39,6 +39,10 @@ API_AUTH_ERROR = 'error-authorization'
 API_UPDATE_URL = 'href-update'
 
 
+# API - Form Codes/Attributes
+API_FORM_FIELD_MODEL_FIELDNAME = 'model-fieldname'
+
+
 # API - Autocomplete Codes
 API_AUTOCOMPLETE_RESULTS = 'results'
 API_AUTOCOMPLETE_RESULT_VALUE = 'value'

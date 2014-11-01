@@ -1,17 +1,20 @@
 from django import forms
-from django.conf import settings
+from django.forms.models import BaseInlineFormSet
+
+from . import apisettings as gapicodes
 
 from .widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
 	AutocompleteSearch, AutocompleteSearchAdmin, GuruCalendarWidget
 
-def widget_fieldnames(fields, widgetclass, field_widget_property='widget'):
+def widget_fieldnames(fields, widgetclass, field_widget_property='widget', prefix='', template='%(prefix)s-%(fieldname)s'):
 	''' Retrieve a space separated list of all fieldnames associated with a specific widget class
 		@input fields (dictionary): Dictionary of form fields to be searched for instances of the widget class
 		@input widgetclass (Widget Class): Widget class to search for
 		@returns space separated list of the field names for the specified widget class
 	'''
-	widget_fieldnames = [ fieldname for fieldname in fields.keys()
-		if isinstance(getattr(fields.get(fieldname), field_widget_property, None), widgetclass) ]
+	widget_fieldnames = [ (template % ({ 'prefix' : prefix, 'fieldname' : fieldname}) if prefix else fieldname)
+		for fieldname in fields.keys()
+			if isinstance(getattr(fields.get(fieldname), field_widget_property, None), widgetclass) ]
 	return ' '.join(widget_fieldnames)
 
 
@@ -19,6 +22,19 @@ class BackboneModelForm(forms.ModelForm):
 	''' ModelForm subclass that can be used with frontend Backbone.js applications. Includes properties for 
 		specifying field types. These can be used to initialize JavaScript widgets on the client.
 	'''
+
+	def __init__(self, *args, **kwargs):
+		''' Initialize Backbone.js model form, modifies field attributes to better work with Backbone.js applications
+			
+			* 	A model-fieldname attribute in cases where the form includes a prefix. By default, Backbone.js applications
+				use the "name" attribute to retrieve an initialize JavaScript views. model-fieldname helps to maintain the
+				client side model attributes without distortion in cases where a form prefix is being used.
+		'''
+		super(BackboneModelForm, self).__init__(*args, **kwargs)
+		if self.prefix:
+			for field_name, field in self.fields.items():
+				if hasattr(field, 'widget'):
+					field.widget.attrs.update({ gapicodes.API_FORM_FIELD_MODEL_FIELDNAME : field_name })					
 
 	@property
 	def autocomplete_admin_fieldnames(self):
@@ -33,16 +49,29 @@ class BackboneModelForm(forms.ModelForm):
 	def autocomplete_fieldnames(self):
 		''' Space separated list of all autocomplete search fields in the form
 		'''
-		return widget_fieldnames(self.fields, AutocompleteSearch) or self.autocomplete_admin_fieldnames
+		return widget_fieldnames(self.fields, AutocompleteSearch, prefix=(self.prefix if self.prefix else '')) \
+			or self.autocomplete_admin_fieldnames
 
 	@property
 	def toggleswitch_fieldnames(self):
 		''' Space separated list of all Guru Switch fields in the form
 		'''
-		return widget_fieldnames(self.fields, (GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch))
+		return widget_fieldnames(self.fields, (GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch),
+			prefix=(self.prefix if self.prefix else ''))
 
 	@property
 	def calendar_fieldnames(self):
 		'''	Space separated list of all calendar widget fieldnames associated with the form
 		'''
-		return widget_fieldnames(self.fields, GuruCalendarWidget)
+		return widget_fieldnames(self.fields, GuruCalendarWidget, prefix=(self.prefix if self.prefix else ''))
+
+
+class BackboneModelInlineFormset(BaseInlineFormSet):
+	'''	BaseInlineFormset subclass that can be used with frontend Backbone.js applications.
+		Provides validation methods which can be used with JSON data.
+	'''
+
+	def _construct_form(self, i, **kwargs):
+		'''	Remove the prefix added by the BaseInlineFormSet
+		'''
+		return super(BackboneModelInlineFormset, self)._construct_form(i, **kwargs)
