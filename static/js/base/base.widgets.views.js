@@ -259,6 +259,7 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	},
 
 	initAutocompleteSearchManager: function(fieldname) {
+		// Initialize the autocomplete search manager
 
 		// Reference to autocomplete widget container
 		var autocomplete_container = this.$('[name='+fieldname+']')
@@ -391,7 +392,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		if (!_.isFunction(this.errortemplate_alreadyselected))
 			this.errortemplate_alreadyselected = _.template(this.errormessage_alreadyselected);
 
-		// Verify view components - required templates and rendering options
+		// Verify view components - collection, required templates, rendering options
 		if (_.isUndefined(this.collection))
 			throw new Error('AutocompleteSearchManager: view collection not defined');
 		if (!_.isFunction(this.template_searchitem)) 
@@ -511,6 +512,8 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	initFieldValueView: function(fmodel, options) {
 		// Initialize a field value view from a field value model
 		//	@options form_loaddata (bool, default=false): Load field value data from field value view HTML
+		//	@option render_append_fieldvalue_list (bool, default=true): When true, the method will 
+		//		render field value model HTML and append the result to the field value list.
 
 		options = options || {};
 		_.defaults(options, { form_loaddata: false, render_append_fieldvalue_list: true });

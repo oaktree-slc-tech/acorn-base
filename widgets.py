@@ -9,17 +9,17 @@ from django.utils.safestring import mark_safe
 
 # Site Core JS - JavaScript assets used on all Guru Labs sites
 BASE_JS = (
-		settings.STATIC_URL + 'js/jquery/jquery-min.js',
-		settings.STATIC_URL + 'js/jquery/underscore-min.js',
-		settings.STATIC_URL + 'js/jquery/backbone-min.js',
-		settings.STATIC_URL + 'js/jquery/jquery-ui.min.js',
+		settings.STATIC_URL + 'js/base/jquery-min.js',
+		settings.STATIC_URL + 'js/base/underscore-min.js',
+		settings.STATIC_URL + 'js/base/backbone-min.js',
+		settings.STATIC_URL + 'js/base/jquery-ui.min.js',
 	)
 
 # JavaScript Plugins used on all Guru Labs sites
 BASE_JS_PLUGINS = (
-		settings.STATIC_URL + 'js/jquery/jquery.browser.js',
-		settings.STATIC_URL + 'js/jquery/jquery.cookie.js',
-		settings.STATIC_URL + 'js/jquery/guru.ajax-init.js',
+		settings.STATIC_URL + 'js/base/jquery.browser.js',
+		settings.STATIC_URL + 'js/base/jquery.cookie.js',
+		settings.STATIC_URL + 'js/base/guru.ajax-init.js',
 	)
 
 # Base Backbone.js Models

@@ -421,12 +421,15 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 		//	@input options (default={}): Hash of options
 		//	@option jstypes (default=false): Return raw JavaScript objects for use in 
 		//		an Underscore.js microtemplate rather than serialized values.
+		//	@option related (default=true): Include related models as part of the toJSON output
 		//	@returns JSON object
 
 		options = options || {};
-		_.defaults(options, { jstypes: false, });
+		_.defaults(options, { jstypes: false, related: true });
 		var mjson = Backbone.Model.prototype.toJSON.apply(this, [options,]);
-		_.each(this.related, function(rcollection, rname){ mjson[rname] =  rcollection.toJSON(); });
+		if (options.related) {
+			_.each(this.related, function(rcollection, rname){ mjson[rname] =  rcollection.toJSON(); });
+		}
 		if (this.isNew()) mjson.cid = this.cid;
 		return mjson;
 	},
