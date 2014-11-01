@@ -109,6 +109,7 @@ GuruLabs.removeNewlines = function(rstring) {
 
 GuruLabs.str2bool = function(istring) {
 	// Convert the input string value to a boolean
+	if (_.isBoolean(istring)) return istring;
 	return _.contains(GuruLabs._positive, istring.toLowerCase());
 }
 
@@ -116,7 +117,7 @@ GuruLabs.str2bool = function(istring) {
 GuruLabs.bool2str_yes_no = function(bool) {
 	// Convert a boolean to a yes or no string value
 	if (bool) return 'yes'
-	return 'no'
+	return 'no';
 }
 
 

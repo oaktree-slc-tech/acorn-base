@@ -49,6 +49,10 @@ GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 	//		to the underlying HTML widget. When true, when the onchange event of child views fires, 
 	//		the model attribute will be updated.
 
+	//	@option toggleswitch_boolean_value (bool, default=false): When true, the toggle switch view
+	//		will convert the switch value to a boolean (true/false). When false, the switch value will be
+	//		be used directly. (Passed to child views.)
+
 	//	@signal 'toggleswitch:view:init' fieldname (str), toggleswitch view (GuruLabs.Views.ToggleSwitchView):
 	//		Triggered when a toggle switch view is initialized
 
@@ -58,6 +62,7 @@ GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 
 	form_loaddata: true,	// Whether the data should be loaded from child views
 	form_trackchanges: true,	// Whether the view should track switch changes
+	toggleswitch_boolean_value: false,
 
 	toggleswitch_fieldnames: [], // Fieldnames used to instantiate toggleswitch widgets
 
@@ -67,13 +72,13 @@ GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 		
 		// View options
 		_.defaults(options, _.extend({}, 
-			_.pick(this, 'init_toggleswitch_fields', 
-				'form_loaddata', 'form_trackchanges', 
-				'toggleswitch_fieldnames')));
+			_.pick(this, 'init_toggleswitch_fields', 'toggleswitch_fieldnames',
+				'form_loaddata', 'form_trackchanges', 'toggleswitch_boolean_value')));
 		this.init_toggleswitch_fields = options.init_toggleswitch_fields;
+		this.toggleswitch_fieldnames = options.toggleswitch_fieldnames;
 		this.form_loaddata = options.form_loaddata;
 		this.form_trackchanges = options.form_trackchanges;
-		this.toggleswitch_fieldnames = options.toggleswitch_fieldnames;
+		this.toggleswitch_boolean_value = options.toggleswitch_boolean_value;
 
 		// Initialize view and toggleswitch fields
 		if (this.init_toggleswitch_fields) this.initView();
@@ -96,6 +101,7 @@ GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 				el: taskswitch_container,
 				form_loaddata: this.form_loaddata,
 				form_trackchanges: this.form_trackchanges,
+				toggleswitch_boolean_value: this.toggleswitch_boolean_value,
 			});
 			this.trigger('toggleswitch:view:init', fieldname, taskswitch_view);
 		}
@@ -116,6 +122,10 @@ GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
 	//	@property init_toggleswitch (bool, default=true): Toggles whether initView should be called as part
 	//		of the view's first initialization. When false, initView must be called manually.
 
+	//	@option toggleswitch_boolean_value (bool, default=false): When true, the toggle switch view
+	//		will convert the switch value to a boolean (true/false). When false, the switch value will be
+	//		be used directly.
+
 	//	@property button_type (str, 'checkbox' or 'radio'): The type of input managed by the view. Set durin
 	//		initView to either 'checkbox' or 'radio'.
 
@@ -126,6 +136,7 @@ GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
 	form_trackchanges: true,		// Whether the view should track switch changes
 
 	init_toggleswitch: true,		// Toggles whether the toggle switch should be initialized as part of view init
+	toggleswitch_boolean_value: false,	// Toggles whether the switch value should be converted to boolean
 
 	button_type: undefined,			// Type of input: checkbox or radio button
 
@@ -135,12 +146,13 @@ GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
 
 		// View options
 		_.defaults(options, _.extend({},
-			_.pick(this, 'init_toggleswitch' , 'form_loaddata', 'form_trackchanges')));
+			_.pick(this, 'init_toggleswitch' , 'form_loaddata', 'form_trackchanges', 'toggleswitch_boolean_value')));
 		this.fieldname = options.fieldname;
 		this.model_fieldname = options.model_fieldname || options.fieldname;
 		this.init_toggleswitch = options.init_toggleswitch;
 		this.form_loaddata = options.form_loaddata;
 		this.form_trackchanges = options.form_trackchanges;
+		this.toggleswitch_boolean_value = options.toggleswitch_boolean_value;
 
 		if (this.init_toggleswitch) this.initView();
 	},
@@ -168,20 +180,26 @@ GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
 
 	loadFormData: function() {
 		if (_.isUndefined(this.model_fieldname)) throw new Error('Fieldname for the view is not defined');
+		var dataval;
 		if (this.button_type == 'radio') {
 			// Set value for radio box button
-			this.model.attributes[this.model_fieldname] = this.$('input[type=radio]:checked').val();
+			dataval = this.$('input[type=radio]:checked').val();
 		} else if (this.button_type == 'checkbox') {
 			// Set value for checkbox button
-			this.model.attributes[this.model_fieldname] = this.$('input[type=checkbox]').is(':checked');
+			dataval = this.$('input[type=checkbox]').is(':checked');
 		}
+		if (this.toggleswitch_boolean_value) dataval = GuruLabs.str2bool(dataval);
+		this.model.attributes[this.model_fieldname] = dataval;
 	},
 
 	updateModelProperty: function(event) {
 		if (this.form_trackchanges) {
 			var control = $(event.target);
-			if (this.button_type == 'radio') this.model.set(this.model_fieldname, control.val());
-			else if (this.button_type == 'checkbox') this.model.set(this.model_fieldname, control.is(':checked'));
+			var dataval;
+			if (this.button_type == 'radio') dataval = control.val();
+			else if (this.button_type == 'checkbox') dataval = control.is(':checked');
+			if (this.toggleswitch_boolean_value) dataval = GuruLabs.str2bool(dataval);
+			this.model.set(this.model_fieldname, dataval);
 		}
 	}
 
