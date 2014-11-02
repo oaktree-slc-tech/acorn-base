@@ -5,6 +5,12 @@ var GuruLabs = GuruLabs || {
 	Views: {},
 };
 
+GuruLabs.api = _.extend(GuruLabs.api || {}, { 
+	attr_active_class: 'active-class',
+	attr_inactive_class: 'inactive-class',
+	attr_alt_class: 'alt-class',
+})
+
 
 // Helper functions
 
@@ -166,6 +172,15 @@ GuruLabs.contentWindow = function(options) {
 }
 
 
+// Integer helper methods
+GuruLabs.formatIntOutput = function(tnum, places) {
+	// 	Output a integer output string that is formatted to the specified number of places
+	//	Example: GuruLabs.formatIntOutput(5, 2) -> 05, GuruLabs.formatIntOutput(15, 2) -> 15
+	//	@input tnum (int): Integer for which the output string should be created
+	//	@input numpad (int): Number of significant places in the output string
+	return ('0'+tnum).slice(-places);
+}
+
 // Date/Time helper functions
 GuruLabs._month_names = ["January", "February", "March", "April", "May", "June", "July", "August",
 	"September", "October", "November", "December"]
@@ -191,7 +206,8 @@ GuruLabs.date2str = function(cdate, options) {
 	else datestring = cdate.getDate()+' '+mname+' '+cdate.getFullYear();
 	// Append time to output
 	if (options.include_time) {
-		datestring = datestring+' '+cdate.getHours()+':'+cdate.getMinutes()+':'+cdate.getSeconds();
+		datestring = datestring+' '+GuruLabs.formatIntOutput(cdate.getHours(), 2)
+		+':'+GuruLabs.formatIntOutput(cdate.getMinutes(), 2)+':'+GuruLabs.formatIntOutput(cdate.getSeconds(), 2);
 	}
 
 	return datestring;
