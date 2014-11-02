@@ -253,7 +253,7 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	// @option fieldvalue_searchresult_allfields (bool, default=false): Toggles whether all search result fields should
 	//		be used for initializing field value models. (Passed to child models.)
 
-	//	@signal 'autocomplete:view:init' fieldname (str), autocomlete manager view (GuruLabs.Views.AutocompleteSearchManager):
+	//	@signal 'autocomplete:view:init' fieldname (str), autocomplete manager view (GuruLabs.Views.AutocompleteSearchManager):
 	//		Triggered when an autocomplete manager view is initialized
 
 	init_autocomplete_fields: true,
