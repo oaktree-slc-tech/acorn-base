@@ -154,6 +154,9 @@ GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
 		this.form_trackchanges = options.form_trackchanges;
 		this.toggleswitch_boolean_value = options.toggleswitch_boolean_value;
 
+		// View signals
+		this.listenTo(this.model, 'change:'+this.model_fieldname, this.updateSwitchValue.bind(this));
+
 		if (this.init_toggleswitch) this.initView();
 	},
 
@@ -200,6 +203,18 @@ GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
 			else if (this.button_type == 'checkbox') dataval = control.is(':checked');
 			if (this.toggleswitch_boolean_value) dataval = GuruLabs.str2bool(dataval);
 			this.model.set(this.model_fieldname, dataval);
+		}
+	},
+
+	updateSwitchValue: function() {
+		if (this.form_trackchanges) {
+			if (this.button_type == 'radio')
+				// Set value of the radio button
+				this.$('input[name="'+this.fieldname+'"][value="'+this.model.get(this.model_fieldname)+'"]')
+					.prop('checked', true);
+			//	Set the value of a checkbox
+			else if (this.button_type == 'checkbox') this.$('input[type=checkbox]')
+				.prop('checked', GuruLabs.str2bool(this.model.get(this.model_fieldname)));
 		}
 	}
 
