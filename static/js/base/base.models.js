@@ -459,7 +459,7 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 // Collections
 
 GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
-	//  Colleciton which serves as the foundation for the BaseModel and ApplicationModel
+	//  Collection which serves as the foundation for the BaseModel and ApplicationModel
 	//	collections. Child models should inherit from either BaseModel or Application model.
 
 	json_output_type: 'full',
