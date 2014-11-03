@@ -176,7 +176,7 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 			autocomplete_id = 'gurusearch_%s' % fieldname
 		return {
 			'autocomplete_class' : self.classtag,
-			'autocomplete_attrs' : self.autosearchClassOptionsString(attrs),
+			'autocomplete_attrs' : class_options_string(attrs),
 			'autocomplete_id' : autocomplete_id,
 			'autocomplete_fieldvalues' : fieldvalues,
 			'autocomplete_results_class' : self.searchresults_tag,
@@ -216,8 +216,6 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 				% self.autocomplete_fieldvalue_context('"new"', item_classtag=' '.join((self.item_classtag, 'new-value', 'empty-form'))))
 
 		return mark_safe(self.autocomplete_search_template % self.autocomplete_search_context(fname, attrs, '\n'.join(fselections)))
-
-	def autosearchClassOptionsString(self, attrs): return class_options_string(attrs)
 
 
 class AutocompleteSearchAdmin(AutocompleteSearch):
