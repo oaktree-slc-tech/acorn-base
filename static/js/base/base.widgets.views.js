@@ -47,7 +47,10 @@ GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 	//		to the model attributes as part of initialization. (Passed to child views.)
 	//	@option form_trackchanges (bool, default=true): Controls whether the view should track changes
 	//		to the underlying HTML widget. When true, when the onchange event of child views fires, 
-	//		the model attribute will be updated.
+	//		the model attribute will be updated. (Passed to child views.)
+
+	//	@option toggleswitch_template (_.template function, optional): Template function to be used for rendering
+	//		the toggle switch HTML. (Passed to child views.)
 
 	//	@option toggleswitch_boolean_value (bool, default=false): When true, the toggle switch view
 	//		will convert the switch value to a boolean (true/false). When false, the switch value will be
@@ -66,6 +69,8 @@ GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 
 	toggleswitch_fieldnames: [], // Fieldnames used to instantiate toggleswitch widgets
 
+	toggleswitch_template: undefined,
+
 	initialize: function(options) {
 		options = options || {};
 		var mview = this;
@@ -79,6 +84,7 @@ GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 		this.form_loaddata = options.form_loaddata;
 		this.form_trackchanges = options.form_trackchanges;
 		this.toggleswitch_boolean_value = options.toggleswitch_boolean_value;
+		this.toggleswitch_template = options.toggleswitch_template;
 
 		// Initialize view and toggleswitch fields
 		if (this.init_toggleswitch_fields) this.initView();
@@ -102,6 +108,7 @@ GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 				form_loaddata: this.form_loaddata,
 				form_trackchanges: this.form_trackchanges,
 				toggleswitch_boolean_value: this.toggleswitch_boolean_value,
+				template: this.toggleswitch_template,
 			});
 			this.trigger('toggleswitch:view:init', fieldname, taskswitch_view);
 		}
@@ -125,6 +132,8 @@ GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
 	//	@option toggleswitch_boolean_value (bool, default=false): When true, the toggle switch view
 	//		will convert the switch value to a boolean (true/false). When false, the switch value will be
 	//		be used directly.
+
+	//	@option template (_.function, optional): Template which can be used to render the view HTML
 
 	//	@property button_type (str, 'checkbox' or 'radio'): The type of input managed by the view. Set durin
 	//		initView to either 'checkbox' or 'radio'.
@@ -153,6 +162,7 @@ GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
 		this.form_loaddata = options.form_loaddata;
 		this.form_trackchanges = options.form_trackchanges;
 		this.toggleswitch_boolean_value = options.toggleswitch_boolean_value;
+		this.template = options.template;
 
 		// View signals
 		this.listenTo(this.model, 'change:'+this.model_fieldname, this.updateSwitchValue.bind(this));
