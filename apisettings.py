@@ -37,6 +37,7 @@ API_AUTH_ERROR = 'error-authorization'
 
 # API - Update URL Codes
 API_UPDATE_URL = 'href-update'
+API_FILTER_URL = 'href-filter'
 
 
 # API - Form Codes/Attributes
