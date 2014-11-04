@@ -300,7 +300,7 @@ GuruLabs.Models.GuruCoreModel = Backbone.Model.extend({
 		// 		or '{{ signalname }}:{{ signalname_error }}' wil be emited depending on whether the 
 		//		exchange was successful or experienced an error.
 		
-		//	@option signalname_prep (default='prer'): Name of the status signal to be emitted by the
+		//	@option signalname_prep (default='prep'): Name of the status signal to be emitted by the
 		//		model prior to beginning a data exchange. The full signal will have the form
 		//		'{{ signalname }}:{{ signalname_prep }}'
 		//	@option signalname_success (default='success'): Name of the status signal to be emitted

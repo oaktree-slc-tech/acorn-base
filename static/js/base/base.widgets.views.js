@@ -648,8 +648,6 @@ GuruLabs.Views.AutocompleteFieldValueView = GuruLabs.Views.BaseModelView.extend(
 		// Initialize base view
 		GuruLabs.Views.BaseModelView.prototype.initialize.apply(this, [options,]);
 
-		// Modify events hash based on options
-		this.events['click '+this.remove_fieldvalue_selector] = 'closeFieldValueView';
 		// Initialize fieldvalue model if none provided
 		if (_.isUndefined(this.model)) this.initFieldValueModel();
 		// Initialize events
@@ -689,6 +687,7 @@ GuruLabs.Views.AutocompleteFieldValueView = GuruLabs.Views.BaseModelView.extend(
 
 	initView: function() {
 		// Initialize form UI references, apply events hash, load form data
+		this.events['click '+this.remove_fieldvalue_selector] = 'closeFieldValueView';
 		this.delegateEvents(this.events);
 		// Load form data
 		if (this.form_loaddata) this.loadFormData();
