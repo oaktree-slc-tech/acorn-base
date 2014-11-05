@@ -1,20 +1,26 @@
 from django import forms
 from django.forms.models import BaseInlineFormSet
+from django.forms import widgets as django_widgets
 
 from . import apisettings as gapicodes
 
 from .widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
 	AutocompleteSearch, AutocompleteSearchAdmin, GuruCalendarWidget
 
-def widget_fieldnames(fields, widgetclass, field_widget_property='widget', prefix='', template='%(prefix)s-%(fieldname)s'):
+def widget_fieldnames(fields, widgetclass, field_widget_property='widget', prefix='',
+		template='%(prefix)s-%(fieldname)s', instance=True):
 	''' Retrieve a space separated list of all fieldnames associated with a specific widget class
 		@input fields (dictionary): Dictionary of form fields to be searched for instances of the widget class
 		@input widgetclass (Widget Class): Widget class to search for
+		@input instance (bool, default=true): Use isinstance (which supports for checking for inheritance)
+			when checking for the type of widget class. When false, uses subclass, which only checks for the 
+			immediate subclass and not parent class (does not support inheritance).
 		@returns space separated list of the field names for the specified widget class
 	'''
+	typecheck = isinstance if instance else lambda field, widgetclass: type(field) in list(widgetclass)
 	widget_fieldnames = [ (template % ({ 'prefix' : prefix, 'fieldname' : fieldname}) if prefix else fieldname)
 		for fieldname in fields.keys()
-			if isinstance(getattr(fields.get(fieldname), field_widget_property, None), widgetclass) ]
+			if typecheck(getattr(fields.get(fieldname), field_widget_property, None), widgetclass) ]
 	return ' '.join(widget_fieldnames)
 
 
@@ -64,6 +70,15 @@ class BackboneModelForm(forms.ModelForm):
 		'''	Space separated list of all calendar widget fieldnames associated with the form
 		'''
 		return widget_fieldnames(self.fields, GuruCalendarWidget, prefix=(self.prefix if self.prefix else ''))
+
+	@property
+	def form_fieldnames(self):
+		'''	Space separated list of all form compatible input fields associated with the form class
+			(TextInput, NumberInput, EmailInput, URLInput, PasswordInput, Textarea)
+		'''
+		return widget_fieldnames(self.fields, (django_widgets.TextInput, django_widgets.NumberInput,
+			django_widgets.EmailInput, django_widgets.URLInput, django_widgets.PasswordInput,
+			django_widgets.Textarea), prefix=(self.prefix if self.prefix else ''), instance=False)
 
 
 class BackboneModelInlineFormset(BaseInlineFormSet):
