@@ -1,7 +1,7 @@
 // Backbone.js classes used for managing Guru Labs jQuery UI widgets
 GuruLabs.widgets = GuruLabs.widgets || {};
 GuruLabs.widgets.api = _.extend(GuruLabs.widgets.api || {}, {
-	attr_model_fieldname: 'model-fieldname',
+	attr_model_fieldname: GuruLabs.api.attr_model_fieldname,
 });
 
 // Backbone.js classes used for managing Guru Labs toggle switches

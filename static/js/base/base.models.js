@@ -57,6 +57,7 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	object_data: 'object-data',
 	accessurl: 'href-access',
 	updateurl: 'href-update',
+	attr_model_fieldname: 'model-fieldname',
 })
 
 

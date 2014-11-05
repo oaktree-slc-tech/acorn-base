@@ -319,6 +319,8 @@ GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 	// @property form_loaddata (default=true): Preference which controls whether the view
 	//	should load data from the form
 
+	init_formview: true,		// Toggles whether initView should be called as part of first initialization
+
 	form_fieldnames: [],		// Model fields which to populate with data
 	form_trackchanges: true, 	// Track changes to form fields
 	form_loaddata: true,		// Load data from the view form
@@ -330,12 +332,24 @@ GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 			form_fieldnames: GuruLabs.modelFieldnames(mview.model),
 			form_trackchanges: mview.form_trackchanges,
 			form_loaddata: mview.form_loaddata,
+			events: _.clone(this.events || {}),
 		});
 		this.form_trackchanges = options.form_trackchanges;
 		this.form_fieldnames = options.form_fieldnames;
 		this.form_loaddata = options.form_loaddata;
+		this.events = options.events;
+		if (this.init_formview) this.initView();
+	},
+
+	initView: function() {
+		// Load data, initialize track changes, delegate events
 		if (this.form_loaddata) this.loadFormData();
-	}, 
+		if (this.form_trackchanges) this.initTrackChanges();
+		// Apply events hash
+		this.delegateEvents(this.events);
+	},
+
+	getFieldInput: function(fieldname) { return this.$('[name='+fieldname+']'); },
 
 	loadFormData: function() {
 		// Copy form field data to the model. Checks to make sure that a non-default,
@@ -344,18 +358,55 @@ GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 		//	the form data, even a non-default value is present
 		var mview = this;
 		_.each(mview.form_fieldnames, function(fieldname){
-			var fcontrol = mview.$('[name='+fieldname+']'); // Retrieve HTML control
-			mview.model.attributes[fieldname] = fcontrol.val();
-			if (mview.form_trackchanges) mview.trackFormChange(fieldname, fcontrol); // Track field changes
+			var fcontrol = mview.getFieldInput(fieldname);
+			mview.model.attributes[fcontrol.attr(GuruLabs.api.attr_model_fieldname) || fieldname]
+				= mview.getFieldInput(fieldname).val();
 		});
 	},
 
-	trackFormChange: function(fieldname, fcontrol) {
+	initTrackChanges: function() {
+		var mview = this;
+		_.each(mview.form_fieldnames, function(fieldname){
+			mview.trackFormChange(fieldname, mview.getFieldInput(fieldname));
+		});
+	},
+
+	trackFormChange: function(fieldname, fcontrol, options) {
 		// Track form field changes changes 
+		
 		// @input fieldname (string): Model field name to which changes should be written
 		// @input fcontrol (jQuery element): Form field which should be watched for changes
+		
+		//	@option view_events (bool, default=true): Toggles how the view should track form
+		//		changes. When true, element events (specified in the track_events option)
+		//		will be added to the form event hash. When false, jQuery events will be used.
+		//	@option events (list, ['change']): A list of element events for which the view should 
+		//		listen for changes.
+		//	@option update_element (bool, default=true): Updates the element value when the underlying
+		//		model changes. (Providing the second half of data binding for the form.)
+
+		options = options || {};
+		_.defaults(options, { view_events: true, events: ['change',], update_element: true });
 		var mview = this;
-		fcontrol.on('change', function(event) { mview.model.set(fieldname, fcontrol.val()); });
+		// Compile update function for model from field
+		var event_updatemodel = function() {
+			mview.model.set(fcontrol.attr(GuruLabs.api.attr_model_fieldname) || fieldname, fcontrol.val());
+		}
+		if (options.view_events) {
+			// Attach change events directly to the view
+			_.each(options.events, function(eventname) {
+				mview.events[eventname + ' [name='+fieldname+']'] = event_updatemodel;
+			});
+		} else {
+			// Attach change events to element
+			fcontrol.on(options.events.join(' '), event_updatemodel);
+		}
+		if (options.update_element) {
+			// Update field from model
+			this.listenTo(this.model, 'change:'+(fcontrol.attr(GuruLabs.api.attr_model_fieldname) || fieldname), function() {
+				fcontrol.val(mview.model.get(fcontrol.attr(GuruLabs.api.attr_model_fieldname) || fieldname));
+			});
+		}
 	}, 
 
 });
