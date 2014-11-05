@@ -173,12 +173,22 @@ GuruLabs.contentWindow = function(options) {
 
 
 // Integer helper methods
+
+GuruLabs.duplicateString = function(str, times) {
+	// 	Duplicate the string the specified number of times
+	//	Example: GuruLabs.duplicateString('0', 3) -> '000'
+	//	@input istr (str): Input string to be duplicated
+	//	@input times (int): Number of times to duplicate the string
+	return (new Array(times+1)).join(str);
+}
+
+
 GuruLabs.formatIntOutput = function(tnum, places) {
-	// 	Output a integer output string that is formatted to the specified number of places
+	// 	Output an integer string that is zero padded and formatted to the specified number of places
 	//	Example: GuruLabs.formatIntOutput(5, 2) -> 05, GuruLabs.formatIntOutput(15, 2) -> 15
 	//	@input tnum (int): Integer for which the output string should be created
 	//	@input numpad (int): Number of significant places in the output string
-	return ('0'+tnum).slice(-places);
+	return (GuruLabs.duplicateString('0', places)+tnum).slice(-places);
 }
 
 // Date/Time helper functions
