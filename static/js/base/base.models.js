@@ -237,7 +237,7 @@ GuruLabs.modelCollectionEvents = function(model, collection, options) {
 
 
 GuruLabs.postJSON = function(options) {
-	// 	Submit simple JSON data to the server. Wrapper function for jQuery.post.
+	// 	Submit JSON data to the server. Wrapper function for jQuery.post.
 	//	@input options (default={}): Option array
 
 	// 	@option url (required): The URL to which the data should be sent
@@ -261,6 +261,23 @@ GuruLabs.postJSON = function(options) {
 }
 
 
+GuruLabs.getJSON = function(options) {
+	// Retrieve JSON data from the server. Wrapper function for jQuery.getJSON.
+	//	Shares options url with GuruLabs.postJSON (see above).
+	//	Shares callbacks success, error, always with GuruLabs.postJSON (see above).
+
+	options = options || {};
+	if (!options.url) throw new Error('Unable to retrieve data from server, no URL specified');
+	return $.getJSON(options.url, function(rdata, textstatus, jqxhr){
+		if (_.isFunction(options.success)) options.success(rdata, textstatus, jqxhr);
+	}).fail(function(jqxhr, textstatus, errorthrown){
+		if (_.isFunction(options.error)) options.error(jqxhr, textstatus, errorthrown);
+	}).always(function(){
+		if (_.isFunction(options.always)) options.always();
+	});
+}
+
+
 GuruLabs.titleCase = function(istr) {
 	// Convert a string to title case: "A tale of two cities" -> "A Tale of Two Cities"
 	//	@input istr (str): String to convert to proper case
@@ -271,6 +288,40 @@ GuruLabs.titleCase = function(istr) {
 
 
 // Base - Models and Collections
+
+GuruLabs.dataExchangeDefaultOptions = function(options, modelref) {
+	// 	Helper method which attaches default option values to a data exchange options object
+	//	@input options (object)
+	//	@input modelref (Backbone.js model): Model which will be used to send the request
+	_.defaults(options, {
+		signalname: modelref.dataexchange_signalname,
+		signalname_prep: modelref.dataexchange_signalname_prep,
+		signalname_success: modelref.dataexchange_signalname_success,
+		signalname_error: modelref.dataexchange_signalname_error,
+		signalname_always: modelref.dataexchange_signalname_always,
+	});
+}
+
+GuruLabs.dataExchangeCallbacks = function(eoptions, roptions, modelref) {
+	// 	Helper method which compiles and attaches data exchange callbacks
+	//	@input eoptions (object): Object hash to be passed to GuruLabs.getJSON or GuruLabs.postJSON
+	//	@input roptions (object): Object hash sent to getServerData or serverDataExchange
+	//	@input modelref (Backbone.js model): Model to be used for triggering signals.
+	_.extend(eoptions, {
+		success: function(rdata) {
+			modelref.trigger(roptions.signalname+':'+roptions.signalname_success, rdata);
+			if (_.isFunction(roptions.success)) roptions.success(rdata);
+		},
+		error: function(jqxhr, textstatus, errorthrown) {
+			modelref.trigger(roptions.signalname+':'+roptions.signalname_error, jqxhr, textstatus, errorthrown);
+			if (_.isFunction(roptions.error)) roptions.error(jqxhr, textstatus, errorthrown);
+		},
+		always: function() {
+			modelref.trigger(roptions.signalname+':'+roptions.signalname_always);
+			if (_.isFunction(roptions.always)) roptions.always();
+		}
+	});
+}
 
 GuruLabs.Models.GuruCoreModel = Backbone.Model.extend({
 	// 	Core model which serve as the foundation for BaseModel and ApplicationModel.
@@ -288,16 +339,32 @@ GuruLabs.Models.GuruCoreModel = Backbone.Model.extend({
 	dataexchange_signalname_error: 'error',
 	dataexchange_signalname_always: 'always',
 
+
+	getServerData: function(roptions) {
+		//	Retrieves JSON encoded data from a server. Useful for retrieving data
+		//	from a server that is associated with a model, but not direct attributes.
+		//	Wrapper around $.getJSON. Similar to serverDataExchange. Shares common options
+		//	url, signalname, signalname_prep, signalname_success, signalname_error, signalname_always
+		//	with serverDataExchange method. Also shares callbacks success, error, and always. Please see
+		//	the option descriptions below for more information.
+		roptions = roptions || {};
+		GuruLabs.dataExchangeDefaultOptions(roptions, this);
+		var eoptions = _.pick(roptions, 'url');
+		GuruLabs.dataExchangeCallbacks(eoptions, roptions, this);
+		this.trigger(roptions+':'+roptions.signalname_prep);
+		GuruLabs.getJSON(eoptions);
+	},
+
 	serverDataExchange: function(roptions) {
-		//	Send a JSON encoded POST request to the server. Useful for exchaning data
+		//	Send a JSON encoded POST request to the server. Useful for exchanging data
 		//	with a server that are associated with a model, but not direct attributes.
 		//	Delegates to GuruLabs.postJSON.
 
-		//	@option url (required): URL to which the data should be sent
+		//	@option url (str, required): URL to which the data should be sent
 		//	@option data (required): JSON to send to the server
 		//	@option signalname (default='dataexchange'): Name of the signal to be emitted
 		//		by the model during a data exchange. A signal named '{{ signalname }}:{{ signalname_success }} 
-		// 		or '{{ signalname }}:{{ signalname_error }}' wil be emited depending on whether the 
+		// 		or '{{ signalname }}:{{ signalname_error }}' wil be emitted depending on whether the 
 		//		exchange was successful or experienced an error.
 		
 		//	@option signalname_prep (default='prep'): Name of the status signal to be emitted by the
@@ -320,28 +387,23 @@ GuruLabs.Models.GuruCoreModel = Backbone.Model.extend({
 
 		roptions = roptions || {};
 		var bmodel = this;
-		_.defaults(roptions, {
-			signalname: this.dataexchange_signalname,
-			signalname_prep: this.dataexchange_signalname_prep,
-			signalname_success: this.dataexchange_signalname_success,
-			signalname_error: this.dataexchange_signalname_error,
-			signalname_always: this.dataexchange_signalname_always,
-		});
+		GuruLabs.dataExchangeDefaultOptions(roptions, this);
 		var eoptions = _.pick(roptions, 'url', 'data');
-		_.extend(eoptions, {
-			success: function(rdata) {
-				bmodel.trigger(roptions.signalname+':'+roptions.signalname_success, rdata);
-				if (_.isFunction(roptions.success)) roptions.success(rdata);
-			},
-			error: function(jqxhr, textstatus, errorthrown) {
-				bmodel.trigger(roptions.signalname+':'+roptions.signalname_error, jqxhr, textstatus, errorthrown);
-				if (_.isFunction(roptions.error)) roptions.error(jqxhr, textstatus, errorthrown);
-			},
-			always: function() {
-				bmodel.trigger(roptions.signalname+':'+roptions.signalname_always);
-				if (_.isFunction(roptions.always)) roptions.always();
-			}
-		});
+		GuruLabs.dataExchangeCallbacks(eoptions, roptions, this);
+		// _.extend(eoptions, {
+		//	success: function(rdata) {
+		//		bmodel.trigger(roptions.signalname+':'+roptions.signalname_success, rdata);
+		//		if (_.isFunction(roptions.success)) roptions.success(rdata);
+		//	},
+		//	error: function(jqxhr, textstatus, errorthrown) {
+		//		bmodel.trigger(roptions.signalname+':'+roptions.signalname_error, jqxhr, textstatus, errorthrown);
+		//		if (_.isFunction(roptions.error)) roptions.error(jqxhr, textstatus, errorthrown);
+		//	},
+		//	always: function() {
+		//		bmodel.trigger(roptions.signalname+':'+roptions.signalname_always);
+		//		if (_.isFunction(roptions.always)) roptions.always();
+		//	}
+		// });
 		this.trigger(roptions.signalname+':'+roptions.signalname_prep);
 		GuruLabs.postJSON(eoptions);
 	},
