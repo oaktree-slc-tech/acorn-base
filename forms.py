@@ -8,16 +8,16 @@ from .widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGu
 	AutocompleteSearch, AutocompleteSearchAdmin, GuruCalendarWidget
 
 def widget_fieldnames(fields, widgetclass, field_widget_property='widget', prefix='',
-		template='%(prefix)s-%(fieldname)s', instance=True):
+		template='%(prefix)s-%(fieldname)s', inheritance=True):
 	''' Retrieve a space separated list of all fieldnames associated with a specific widget class
 		@input fields (dictionary): Dictionary of form fields to be searched for instances of the widget class
 		@input widgetclass (Widget Class): Widget class to search for
-		@input instance (bool, default=true): Use isinstance (which supports for checking for inheritance)
-			when checking for the type of widget class. When false, uses subclass, which only checks for the 
-			immediate subclass and not parent class (does not support inheritance).
+		@input inheritance (bool, default=true): Use isinstance (which supports for checking for inheritance)
+			when checking for the type of widget class. When false, just performs a simple type check without
+			taking into account parent classes.
 		@returns space separated list of the field names for the specified widget class
 	'''
-	typecheck = isinstance if instance else lambda field, widgetclass: type(field) in list(widgetclass)
+	typecheck = isinstance if inheritance else lambda field, widgetclass: type(field) in list(widgetclass)
 	widget_fieldnames = [ (template % ({ 'prefix' : prefix, 'fieldname' : fieldname}) if prefix else fieldname)
 		for fieldname in fields.keys()
 			if typecheck(getattr(fields.get(fieldname), field_widget_property, None), widgetclass) ]
