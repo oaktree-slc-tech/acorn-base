@@ -328,12 +328,14 @@ GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 	initialize: function(options) {
 		options = options || {};
 		var mview = this;
-		_.defaults(options, { 
-			form_fieldnames: GuruLabs.modelFieldnames(mview.model),
+		_.defaults(options, {
+			init_formview: this.init_formview,
+			form_fieldnames: this.form_fieldnames,
 			form_trackchanges: mview.form_trackchanges,
 			form_loaddata: mview.form_loaddata,
 			events: _.clone(this.events || {}),
 		});
+		this.init_formview = options.init_formview;
 		this.form_trackchanges = options.form_trackchanges;
 		this.form_fieldnames = options.form_fieldnames;
 		this.form_loaddata = options.form_loaddata;

@@ -76,9 +76,10 @@ class BackboneModelForm(forms.ModelForm):
 		'''	Space separated list of all form compatible input fields associated with the form class
 			(TextInput, NumberInput, EmailInput, URLInput, PasswordInput, Textarea)
 		'''
-		return widget_fieldnames(self.fields, (django_widgets.TextInput, django_widgets.NumberInput,
+		form_fields = widget_fieldnames(self.fields, (django_widgets.TextInput, django_widgets.NumberInput,
 			django_widgets.EmailInput, django_widgets.URLInput, django_widgets.PasswordInput,
-			django_widgets.Textarea), prefix=(self.prefix if self.prefix else ''), instance=False)
+			django_widgets.Textarea), prefix=(self.prefix if self.prefix else ''), inheritance=False)
+		return form_fields
 
 
 class BackboneModelInlineFormset(BaseInlineFormSet):
