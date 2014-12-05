@@ -2,6 +2,13 @@
 DATESTRING_FORMAT = '%Y-%m-%dT%H:%M:%SZ' 	# UTC ISO Date/Time Format
 TOKEN_LENGTH = 16	# Default token length
 
+# True/False - Enabled/Disabled Structures
+ENABLED_DISABLED = ((True, 'Enabled'), (False, 'Disabled'))
+DISABLED_ENABLED = ((False, 'Disabled'), (True, 'Enabled'))
+NO_YES = ((False, 'No'), (True, 'Yes'))
+YES_NO = ((True, 'Yes'), (False, 'No'))
+
+
 # API - General Codes
 API_STATUS = 'status'
 API_MESSAGE = 'message'

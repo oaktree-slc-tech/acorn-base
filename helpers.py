@@ -258,3 +258,10 @@ def autocomplete_search_result_set(results, response=None):
 	if not response: response = {}
 	response[gapicodes.API_AUTOCOMPLETE_RESULTS] = results
 	return response
+
+
+# Convert between bytes and larger order units (MB, GB)
+def mb2byte(size): return 1048576*size
+def byte2mb(size): return size/1048579
+def gb2byte(size): return size*1073741824
+def byte2gb(size): return size/1073741824
