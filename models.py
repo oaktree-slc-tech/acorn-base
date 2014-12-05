@@ -1,4 +1,5 @@
 # Base classes and helper methods for Guru Labs websites
+import string
 from django.db import models
 
 from .helpers import classproperty, create_token
@@ -43,8 +44,9 @@ class GuruTokenModel(GuruModel):
 		abstract = True
 		verbose_name = 'Guru Labs Token Model Base Class'
 
-	def createToken(self):
+	def createToken(self, token_chars=string.ascii_letters+string.digits, 
+			token_length=gapicodes.TOKEN_LENGTH, prefix=''):
 		'''	Create a token to uniquely identify the model
 		'''
-		self.token = create_token()
+		self.token = create_token(token_chars=token_chars, token_length=token_length, prefix=prefix)
 		return self.token

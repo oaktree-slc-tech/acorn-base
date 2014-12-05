@@ -45,9 +45,12 @@ def gsetting(name, default=None): return getattr(settings, name, default)
 def unixtimestamp(dateobj): return calendar.timegm(dateobj.utctimetuple())
 
 
-def create_token(token_length=gapicodes.TOKEN_LENGTH, token_chars=string.ascii_letters+string.digits):
+def create_token(token_length=gapicodes.TOKEN_LENGTH,
+		token_chars=string.ascii_letters+string.digits, prefix=''):
 	'''Generate a random token of the specified length from the supplied characters'''
-	return ''.join(random.choice(token_chars) for x in range(token_length))
+	return ''.join(str(p) for p in 
+		(prefix, ''.join(random.choice(token_chars) for x in range(token_length)))
+		if p)
 
 
 def site_fullurl(resource_url=''):
