@@ -1,3 +1,5 @@
+import six
+
 from django import forms
 from django.forms.models import BaseInlineFormSet
 from django.forms import widgets as django_widgets
@@ -6,6 +8,21 @@ from . import apisettings as gapicodes
 
 from .widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
 	AutocompleteSearch, AutocompleteSearchAdmin, GuruCalendarWidget
+
+
+def widget_fields(fields, widgetclass, field_widget_property='widget', inheritance=True):
+	'''	Retrieve a list of all form fields associated with a specific form widget class
+		@input fields (dictionary): Dictionary of form fields to be searched for instanes of the widget class
+		@input widgetclass (Widget class): Widget class to search for
+		@input inheritance (bool, default=true): Use isinstance (which supports for checking for inheritance)
+			when checking for the type of widget class. When false, just performs a simple type check without
+			taking into account parent classes.
+		@returns list of form fields for the specified widget class
+	'''
+	typecheck = isinstance if inheritance else lambda field, widgetclass: type(field) in list(widgetclass)
+	return [ fieldval for fieldname, fieldval in six.iteritems(fields)
+		if typecheck(getattr(fieldval, field_widget_property, None), widgetclass) ]
+
 
 def widget_fieldnames(fields, widgetclass, field_widget_property='widget', prefix='',
 		template='%(prefix)s-%(fieldname)s', inheritance=True):
