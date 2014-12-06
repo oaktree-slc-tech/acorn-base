@@ -38,7 +38,7 @@ class GuruTokenModel(GuruModel):
 	'''	Base class for Guru Labs Djagno models which use a token as their primary key
 	'''
 
-	token = models.CharField(max_length=gapicodes.TOKEN_LENGTH, primary_key=True, default=create_token)
+	token = models.CharField(max_length=gapicodes.TOKEN_LENGTH, primary_key=True)
 
 	class Meta:
 		abstract = True
