@@ -50,3 +50,7 @@ class GuruTokenModel(GuruModel):
 		'''
 		self.token = create_token(token_chars=token_chars, token_length=token_length, prefix=prefix)
 		return self.token
+
+	def save(self, *args, **kwargs):
+		if not self.token: self.createToken()
+		super(GuruTokenModel, self).save(*args, **kwargs)
