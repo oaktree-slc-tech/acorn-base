@@ -166,6 +166,9 @@ class GuruApiCreateView(GuruApiBaseView):
 		POST : Create a new model instance.
 	'''
 
+	property_url_apiupdate = 'url_apiupdate'
+	property_url_admin_apiupdate = 'url_admin_apiupdate'
+
 	def get(self, request): return bad_request(request)
 	def put(self, request): return bad_request(request)
 
@@ -186,8 +189,8 @@ class GuruApiCreateView(GuruApiBaseView):
 			# Additional details from operation
 			if opdetails: response.update(opdetails)
 			# Add update URL
-			updateurl = getattr(gobject, 'url_apiupdate' , None) \
-				or getattr(gobject, 'url_admin_apiupdate', None)
+			updateurl = getattr(gobject, self.property_url_apiupdate , None) \
+				or getattr(gobject, self.property_url_admin_apiupdate, None)
 			if updateurl: response[gapicodes.API_UPDATE_URL] = updateurl
 				
 			return operation_results(response, opcode, gapicodes.API_OBJECT_CREATE)
