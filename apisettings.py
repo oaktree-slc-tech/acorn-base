@@ -5,6 +5,7 @@ TOKEN_LENGTH = 16	# Default token length
 # True/False - Enabled/Disabled Structures
 ENABLED_DISABLED = ((True, 'Enabled'), (False, 'Disabled'))
 DISABLED_ENABLED = ((False, 'Disabled'), (True, 'Enabled'))
+TRUE_FALSE = ((True, 'True'), (False, 'False'))
 NO_YES = ((False, 'No'), (True, 'Yes'))
 YES_NO = ((True, 'Yes'), (False, 'No'))
 
