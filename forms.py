@@ -5,10 +5,18 @@ from django.forms.models import BaseInlineFormSet
 from django.forms import widgets as django_widgets
 
 from . import apisettings as gapicodes
+from .helpers import gsetting
 
 from .widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
 	AutocompleteSearch, AutocompleteSearchAdmin, GuruCalendarWidget
 
+
+# Helper data structures
+DATETIME_INPUT_FORMATS = gapicodes.GURU_DATESTRING_FORMATS + (gsetting('DATETIME_FORMAT'),) \
+	+ gsetting('DATETIME_INPUT_FORMATS', tuple())
+
+
+# Helper methods for retrieving widgets and widget field names
 
 def widget_fields(fields, widgetclass, field_widget_property='widget', inheritance=True):
 	'''	Retrieve a list of all form fields associated with a specific form widget class

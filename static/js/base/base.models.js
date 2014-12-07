@@ -501,7 +501,7 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 	serverResponse: function(model, response, options) {
 		// Process a successful server sync
 		// Retrieves the model ID, update URL, and other important information
-		if (_.has(response, 'id')) model.set('id', response.id);
+		if (_.has(response, this.idAttribute || 'id')) model.set(this.idAttribute || 'id', response[this.idAttribute || 'id']);
 		if (_.has(response, GuruLabs.api.updateurl)) model.updateurl = response[GuruLabs.api.updateurl]
 	},
 
@@ -515,6 +515,11 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 			throw new Error('Unable to provide url, no update url defined for model');
 		return this.updateurl;
 	},
+
+	save: function() {
+		this.trigger('save:prep');
+		GuruLabs.Models.GuruCoreModel.prototype.save.apply(this, arguments);
+	}
 
 });
 

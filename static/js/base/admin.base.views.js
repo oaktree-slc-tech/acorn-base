@@ -77,7 +77,6 @@ GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
 		else {
 			var mchanges = {}
 			if (this.model.changedAttributes()) mchanges = this.model.changedAttributes();
-			this.model.trigger('save:prep');
 			this.model.save(mchanges, {
 				error: function(model, xhr, options) {
 					model.trigger('error:form', xhr.responseJSON);
@@ -85,8 +84,6 @@ GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
 				},
 				success: function(model, response, options) {
 					// Add model attributes from server
-					if (_.has(response, 'href-update')) adminpage_view.model.updateurl = response['href-update']
-					if (_.has(response, 'id')) adminpage_view.model.set('id', response.id);
 					adminpage_view.model.trigger('sync:response', response)
 					// Notify user that the model was saved and redirect to index
 					adminpage_view.userMessage(adminpage_view.successmessage_save, {
