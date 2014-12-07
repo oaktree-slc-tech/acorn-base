@@ -97,16 +97,10 @@ class GuruApiBaseView(View):
 		'''Retrieve a specific instance of the model'''
 		return self.model.objects.get(**{ self.model_objectid_fieldname : objectid })
 
-	def getObjectForm(self, request, request_data, instance=None):
-		''' Retrieve the master form instance which should be used for data validation
-
-			@input request : WSGI request instance
-			@input request_data : Dictionary or dictionary like object that should be 
-				used to instantiate the form instance
-			@input instance (default=None): A model instance that should be added to
-				the form instance
+	def getFormClass(self, request):
+		'''	Retrieve the form class for the view
+			@input request: WSGI request instance
 		'''
-
 		# Add REST API flag to request META
 		request.rest_api = True # Used to retrieve rest_readonly_fields
 
@@ -119,15 +113,31 @@ class GuruApiBaseView(View):
 					http_code=500)
 			formclass = self.get_modelform(request)
 
+		return formclass
+
+	def prepareModelData(self, instance, request_data):
+		'''	Convert model instance data to a form which can be validated by a view form
+		'''
 		# Convert model data to dictionary
 		if instance: odata = model_to_dict(instance)
 		else: odata = {}
 
 		# Add request data to object data
 		odata.update(request_data)
+		return odata
 
+
+	def getObjectForm(self, request, request_data, instance=None):
+		''' Retrieve the form instance which should be used for data validation
+
+			@input request : WSGI request instance
+			@input request_data : Dictionary or dictionary like object that should be 
+				used to instantiate the form instance
+			@input instance (default=None): A model instance that should be added to
+				the form instance
+		'''
 		# Return an instantiated form class to verify the data
-		return formclass(odata, instance=instance)
+		return self.getFormClass(request)(self.prepareModelData(instance, request_data), instance=instance)
 
 	def validateData(self, request, object_data, objectid=None):
 		''' Validate the data from a REST request
