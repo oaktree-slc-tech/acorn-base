@@ -34,8 +34,9 @@ GuruLabs.Base64 = {
 
 // Guru Labs API Codes
 GuruLabs.api = _.extend(GuruLabs.api || {}, {
-	op : 'operation',	
+	op : 'operation',
 	ops : 'operations',
+	opresult: 'operation-result',
 	status : 'status',
 	error : 'error',	
 	message_header : 'header',
@@ -58,7 +59,7 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	accessurl: 'href-access',
 	updateurl: 'href-update',
 	attr_model_fieldname: 'model-fieldname',
-})
+});
 
 
 // Helper data structures
@@ -501,8 +502,24 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 	serverResponse: function(model, response, options) {
 		// Process a successful server sync
 		// Retrieves the model ID, update URL, and other important information
-		if (_.has(response, this.idAttribute || 'id')) model.set(this.idAttribute || 'id', response[this.idAttribute || 'id']);
+		// if (_.has(response, this.idAttribute || 'id')) model.set(this.idAttribute || 'id', response[this.idAttribute || 'id']);
 		if (_.has(response, GuruLabs.api.updateurl)) model.updateurl = response[GuruLabs.api.updateurl]
+	},
+
+	parse: function(sresponse, options) {
+		// 	Parse a server response (or data object) to a set of model attributes.
+		//	Filters out responses that are part of the GuruLabs data exchange API
+		//	@input sresponse (object): Server response or attributes hash
+		//	@input options (object): Set of model options
+		//	@returns JSON object of model attributes
+		var attributes = sresponse;
+		// Filter Guru Labs data exchange API responses
+		if ((_.has(sresponse, GuruLabs.api.object_data)) | (_.has(sresponse, GuruLabs.api.opresult)) 
+			| (_.has(sresponse, GuruLabs.api.operation))
+			| (_.has(sresponse, GuruLabs.api.operations))) {
+			attributes = sresponse[GuruLabs.api.object_data] || {};
+		}
+		return attributes;
 	},
 
 	url: function() {

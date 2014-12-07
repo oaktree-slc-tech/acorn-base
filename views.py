@@ -182,6 +182,7 @@ class GuruApiCreateView(GuruApiBaseView):
 
 	property_url_apiupdate = 'url_apiupdate'
 	property_url_admin_apiupdate = 'url_admin_apiupdate'
+	object_response_data = None
 
 	def get(self, request): return bad_request(request)
 	def put(self, request): return bad_request(request)
@@ -197,11 +198,22 @@ class GuruApiCreateView(GuruApiBaseView):
 		try:
 			# Validate request data
 			gobject, opcode, opdetails = self.validateData(request, odata)
+			
 			# Update client with object UID
-			response[self.response_objectid_fieldname] = \
-				getattr(gobject, self.response_objectid_fieldname)
+			response[gapicodes.API_OBJECT_DATA] = {
+				# Add database ID to response
+				self.response_objectid_fieldname : getattr(gobject, self.response_objectid_fieldname),
+			}
+			if odata.get(gapicodes.API_CLIENT_ID):
+				response[gapicodes.API_CLIENT_ID] = odata.get(gapicodes.API_CLIENT_ID)
+			
+			# Add additional data properties to response
+			if callable(self.object_response_data):
+				response[gapicodes.API_OBJECT_DATA].update(self.object_response_data(gobject))
+			
 			# Additional details from operation
 			if opdetails: response.update(opdetails)
+			
 			# Add update URL
 			updateurl = getattr(gobject, self.property_url_apiupdate , None) \
 				or getattr(gobject, self.property_url_admin_apiupdate, None)

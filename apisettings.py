@@ -48,6 +48,7 @@ API_OP_CANCELED = 'canceled'
 API_OP_RETRY = 'retry'
 
 # API - Operation Codes
+API_CLIENT_ID = 'cid'
 API_OBJECT_CREATE = 'object-create'
 API_OBJECT_UPDATE = 'object-update'
 API_OBJECT_DELETE = 'object-delete'
