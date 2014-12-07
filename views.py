@@ -117,6 +117,9 @@ class GuruApiBaseView(View):
 
 	def prepareModelData(self, instance, request_data):
 		'''	Convert model instance data to a form which can be validated by a view form
+			@input instance (model instance of None): Model instance for which the data should be prepared.
+			@input request_data (dict): Dictionary of values which are to be updated on the model instance
+			returns dict
 		'''
 		# Convert model data to dictionary
 		if instance: odata = model_to_dict(instance)
@@ -126,7 +129,6 @@ class GuruApiBaseView(View):
 		odata.update(request_data)
 		return odata
 
-
 	def getObjectForm(self, request, request_data, instance=None):
 		''' Retrieve the form instance which should be used for data validation
 
@@ -135,9 +137,11 @@ class GuruApiBaseView(View):
 				used to instantiate the form instance
 			@input instance (default=None): A model instance that should be added to
 				the form instance
+			returns instantiated form object
 		'''
 		# Return an instantiated form class to verify the data
-		return self.getFormClass(request)(self.prepareModelData(instance, request_data), instance=instance)
+		return self.getFormClass(request)(
+			self.prepareModelData(instance, request_data), instance=instance)
 
 	def validateData(self, request, object_data, objectid=None):
 		''' Validate the data from a REST request
