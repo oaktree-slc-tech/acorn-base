@@ -118,7 +118,7 @@ def datetime2str(dateobject):
 		if the DATETIME_FORMAT global is not defined in the Django settings module.
 		@input dateboject (datetime.datetime): Datetime object to be converted to string
 	'''
-	if isinstance(dateobject, datetime.datetime):
+	if isinstance(dateobject, (datetime.datetime, datetime.date)):
 		datetime_format = gsetting('DATESTRING_FORMAT', None) if gsetting('DATETIME_FORMAT', None) \
 			else gapicodes.DATESTRING_FORMAT
 		return dateobject.strftime(datetime_format)
