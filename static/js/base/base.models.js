@@ -69,6 +69,20 @@ GuruLabs.namespace_structure = { Models: {}, Collections: {}, Views: {} }
 
 // Helper functions
 
+GuruLabs.preparePathArray = function(pathstr) {
+	//	Translate a path string to an array
+	//	@input pathstr (str in dot notation, e.g., 'prop1.prop2.prop3' or array, e.g. ['prop1', 'prop2', 'prop3']):
+	//		Path to convert to array
+	var patharray;
+	if (_.isString(pathstr)) patharray = pathstr.split('.');
+	else if (_.isArray(pathstr)) patharray = pathstr;
+	else {
+		console.log(pathstr);
+		throw new Error('preparePathArray: pathstr must be a string in dot notation or array');
+	}
+	return patharray;
+}
+
 
 GuruLabs.hasObjectPath = function(gobject, gobject_path) {
 	// 	Check if the provided object has a property corresponding to the specified object path.
@@ -78,11 +92,7 @@ GuruLabs.hasObjectPath = function(gobject, gobject_path) {
 	//		Property path for which the object should be tested
 	//	@returns bool: true if the path exists, false otherwise
 	var patharray, pobj, patharray;
-	if (_.isString(gobject_path)) patharray = gobject_path.split('.');
-	else if (_.isArray(gobject_path)) patharray = gobject_path;
-	else {
-		throw new Error('hasObjectPath: gobject_path must be a string in dot notation or array');
-	}
+	patharray = GuruLabs.preparePathArray(gobject_path);
 	pobj = gobject;
 	for (var i=0; i < patharray.length; i++) {
 		if ((_.isObject(pobj)) && (_.has(pobj, patharray[i]))) {
@@ -98,7 +108,7 @@ GuruLabs.getObjectPath = function(gobject, gobject_path) {
 	// Return the object property specified by the given object path
 	//	@input gobject (object): object for which the path should be retrieved
 	//	@input gobject_path (str in dot notation): Property to retrieve
-	return _.chain(gobject_path.split('.')).reduce(function(obj, key){ return obj[key]; }, gobject).value();
+	return _.chain(GuruLabs.preparePathArray(gobject_path)).reduce(function(obj, key){ return obj[key]; }, gobject).value();
 }
 
 
