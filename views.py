@@ -82,16 +82,39 @@ class GuruApiBaseView(View):
 		@rest_readonly_fields (tuple, default=empty tuple): A tuple of fields which
 			may not be updated via REST requests (POST or PUT), though may be updated
 			by Django admin full form requests.
+
+		@property response_message (default=None): Callback which can be used to attach messages to
+			the view response. Signature:
+				
+				@input viewinstance (view instance): View instance to which the callback is attached
+				@input gobject (object instance): Object instance created by the view
+				@input success (bool): Whether the operation was successful. True if successful, False if not.
+				@return dictionary: Dictionary of parameters to be added to the response. The callback response
+					dictionary will be added directly to the response dictionary.
+
+		@property response_object_data (default=None): Callback which can be used to attach object data to
+			the view response. Signature:
+
+				@input viewinstance (view instance): View instance to which the callback is attached
+				@input gobject (object instance): Object instance created by the view
+				@return dictionary: Dictionary of parameters to be added to the response. The callback response
+					dictionary will be added to an 'object-data' key of the dictionary.
 	'''
 
 	model = None
 	model_objectid_fieldname = 'pk'
 	response_objectid_fieldname = 'id'
 
+	response_message = None
+	response_object_data = None
+
 	modelform = None
 	get_modelform = None
 
 	rest_readonly_fields = tuple()
+
+	def __init__(self, *args, **kwargs):
+		super(GuruApiBaseView, self).__init__(*args, **kwargs)
 
 	def getObject(self, objectid):
 		'''Retrieve a specific instance of the model'''
@@ -182,7 +205,6 @@ class GuruApiCreateView(GuruApiBaseView):
 
 	property_url_apiupdate = 'url_apiupdate'
 	property_url_admin_apiupdate = 'url_admin_apiupdate'
-	object_response_data = None
 
 	def get(self, request): return bad_request(request)
 	def put(self, request): return bad_request(request)
@@ -204,12 +226,16 @@ class GuruApiCreateView(GuruApiBaseView):
 				# Add database ID to response
 				self.response_objectid_fieldname : getattr(gobject, self.response_objectid_fieldname),
 			}
+			# Add client ID to response (helps with client-side filtering)
 			if odata.get(gapicodes.API_CLIENT_ID):
 				response[gapicodes.API_CLIENT_ID] = odata.get(gapicodes.API_CLIENT_ID)
 			
 			# Add additional data properties to response
-			if callable(self.object_response_data):
-				response[gapicodes.API_OBJECT_DATA].update(self.object_response_data(gobject))
+			if callable(self.response_object_data):
+				response[gapicodes.API_OBJECT_DATA].update(self.response_object_data(gobject))
+			# Add message components to response
+			if callable(self.response_message):
+				response.update(self.response_message(gobject, True))
 			
 			# Additional details from operation
 			if opdetails: response.update(opdetails)
@@ -222,9 +248,14 @@ class GuruApiCreateView(GuruApiBaseView):
 			return operation_results(response, opcode, gapicodes.API_OBJECT_CREATE)
 
 		# Unable to validate data
-		except OperationError as err: response['errors'] = err.details
+		except OperationError as err:
+			# Add error details
+			response[gapicodes.API_ERRORS] = err.details
+			# Add error message
+			if callable(self.response_message):
+				response.update(self.response_message(None, False))
 
-		return HttpResponseBadRequest(json.dumps(response))
+		return operation_results(response, badrequest=True)
 
 
 class GuruApiRestView(GuruApiBaseView):
@@ -269,15 +300,20 @@ class GuruApiRestView(GuruApiBaseView):
 		try:
 			gobject, opcode, opdetails = self.validateData(request, udata, objectid)
 			if opdetails: response.update(opdetails)
+			if callable(self.response_message):
+				response.update(self.response_message(gobject, True))
 			return operation_results(response, opcode, gapicodes.API_OBJECT_UPDATE)
 		
 		# Unable to retrieve object
 		except self.model.DoesNotExist: return page_not_found(request)
 		
 		# Unable to validate form
-		except OperationError as err: response['errors'] = err.details
+		except OperationError as err:
+			response['errors'] = err.details
+			if callable(self.response_message):
+				response.update(self.response_message(None, False))
 
-		return HttpResponseBadRequest(json.dumps(response))
+		return operation_results(response, badrequest=True)
 
 	def delete(self, request, objectid):
 
@@ -287,5 +323,4 @@ class GuruApiRestView(GuruApiBaseView):
 
 		# Remove object
 		gobject.delete()
-		return operation_results({}, gapicodes.API_SUCCESS,
-			gapicodes.API_OBJECT_DELETE)
+		return operation_results({}, gapicodes.API_SUCCESS, gapicodes.API_OBJECT_DELETE)
