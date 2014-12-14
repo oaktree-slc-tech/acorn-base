@@ -56,7 +56,7 @@ GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 	//		will convert the switch value to a boolean (true/false). When false, the switch value will be
 	//		be used directly. (Passed to child views.)
 
-	//	@signal 'toggleswitch:view:init' fieldname (str), toggleswitch view (GuruLabs.Views.ToggleSwitchView):
+	//	@signal 'toggleswitch:view:init' toggleswitch view (GuruLabs.Views.ToggleSwitchView):
 	//		Triggered when a toggle switch view is initialized
 
 	init_toggleswitch_fields: true,
@@ -100,7 +100,7 @@ GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 		var taskswitch_container = this.$('[name='+fieldname+']')
 			.parents(this.toggleswitch_container_selector);
 		if (taskswitch_container.length > 0) {
-				var taskswitch_view = new GuruLabs.Views.ToggleSwitchView({
+			var toggleswitch_view = new GuruLabs.Views.ToggleSwitchView({
 				fieldname: fieldname,
 				model_fieldname: taskswitch_container.attr(GuruLabs.widgets.api.attr_model_fieldname),
 				model: this.model,
@@ -110,7 +110,7 @@ GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 				toggleswitch_boolean_value: this.toggleswitch_boolean_value,
 				template: this.toggleswitch_template,
 			});
-			this.trigger('toggleswitch:view:init', fieldname, taskswitch_view);
+			this.trigger('toggleswitch:view:init', toggleswitch_view);
 		}
 	},
 
@@ -263,7 +263,7 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	// @option fieldvalue_searchresult_allfields (bool, default=false): Toggles whether all search result fields should
 	//		be used for initializing field value models. (Passed to child models.)
 
-	//	@signal 'autocomplete:view:init' fieldname (str), autocomplete manager view (GuruLabs.Views.AutocompleteSearchManager):
+	//	@signal 'autocomplete:view:init' autocomplete manager view (GuruLabs.Views.AutocompleteSearchManager):
 	//		Triggered when an autocomplete manager view is initialized
 
 	init_autocomplete_fields: true,
@@ -331,7 +331,7 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 			
 			// Initialize autocomplete search manager
 			if (!_.isUndefined(this.$apiref)) {
-				var related_items_view = new GuruLabs.Views.AutocompleteSearchManager({
+				var autocomplete_search_view = new GuruLabs.Views.AutocompleteSearchManager({
 					fieldname: fieldname,
 					model_fieldname: model_fieldname,
 					collection: related_items_collection,
@@ -345,8 +345,8 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 					fieldvalue_searchresult_allfields: this.fieldvalue_searchresult_allfields,
 				});
 				// Listen for signals for child views
-				this.listenTo(related_items_view, 'notification:error', this.errorMessage.bind(this));
-				this.trigger('autocomplete:view:init', model_fieldname, related_items_view);
+				this.listenTo(autocomplete_search_view, 'notification:error', this.errorMessage.bind(this));
+				this.trigger('autocomplete:view:init', autocomplete_search_view);
 			}
 		}
 
@@ -745,7 +745,7 @@ GuruLabs.Views.CalendarWidgetManager = GuruLabs.Views.BaseView.extend({
 	//	@option calendar_widget_container_selector (str, default='.datepicker'):
 	//		Selector string used to locate and initialize jQuery UI widgets
 
-	//	@signal 'calendar:view:init' fieldname (str), calendar view (GuruLabs.Views.CalendarWidgetView):
+	//	@signal 'calendar:view:init' calendar view (GuruLabs.Views.CalendarWidgetView):
 	//		Triggered when a calendar view is initialized
 
 	init_calendar_fields: true,
@@ -790,7 +790,7 @@ GuruLabs.Views.CalendarWidgetManager = GuruLabs.Views.BaseView.extend({
 				form_trackchanges: this.form_trackchanges,
 			});
 			// Trigger init signal for manager view
-			this.trigger('calendar:view:init', fieldname, calendarwidget_view);
+			this.trigger('calendar:view:init', calendarwidget_view);
 		}
 	}
 

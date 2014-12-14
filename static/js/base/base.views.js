@@ -318,6 +318,11 @@ GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 	//	view should track changes to the form field input.
 	// @property form_loaddata (default=true): Preference which controls whether the view
 	//	should load data from the form
+	
+	//	@signal 'form:field:load' fieldname (str), model_fieldname (str), control (jQuery Element reference):
+	//		Triggered when the data for a field managed by the form is loaded.
+	//	@signal 'form:field:track' fieldname (str), model_fieldname (str), control (jQuery Element reference):
+	//		Triggered when the track changes events for a field managed by the form are initialized.
 
 	init_formview: true,		// Toggles whether initView should be called as part of first initialization
 
@@ -361,8 +366,11 @@ GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 		var mview = this;
 		_.each(mview.form_fieldnames, function(fieldname){
 			var fcontrol = mview.getFieldInput(fieldname);
-			mview.model.attributes[fcontrol.attr(GuruLabs.api.attr_model_fieldname) || fieldname]
-				= mview.getFieldInput(fieldname).val();
+			if (fcontrol.length > 0) {
+				var model_fieldname = fcontrol.attr(GuruLabs.api.attr_model_fieldname) || fieldname;
+				mview.model.attributes[model_fieldname] = mview.getFieldInput(fieldname).val();
+				mview.trigger('form:field:load', fieldname, model_fieldname, fcontrol);
+			}
 		});
 	},
 
@@ -390,24 +398,28 @@ GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 		options = options || {};
 		_.defaults(options, { view_events: true, events: ['change',], update_element: true });
 		var mview = this;
-		// Compile update function for model from field
-		var event_updatemodel = function() {
-			mview.model.set(fcontrol.attr(GuruLabs.api.attr_model_fieldname) || fieldname, fcontrol.val());
-		}
-		if (options.view_events) {
-			// Attach change events directly to the view
-			_.each(options.events, function(eventname) {
-				mview.events[eventname + ' [name='+fieldname+']'] = event_updatemodel;
-			});
-		} else {
-			// Attach change events to element
-			fcontrol.on(options.events.join(' '), event_updatemodel);
-		}
-		if (options.update_element) {
-			// Update field from model
-			this.listenTo(this.model, 'change:'+(fcontrol.attr(GuruLabs.api.attr_model_fieldname) || fieldname), function() {
-				fcontrol.val(mview.model.get(fcontrol.attr(GuruLabs.api.attr_model_fieldname) || fieldname));
-			});
+		if (fcontrol.length > 0) {	// Ensure valid form control
+
+			var model_fieldname = fcontrol.attr(GuruLabs.api.attr_model_fieldname) || fieldname;
+			
+			// Compile update function for model from field
+			var event_updatemodel = function() { mview.model.set(model_fieldname, fcontrol.val()); }
+			if (options.view_events) {
+				// Attach change events directly to the view
+				_.each(options.events, function(eventname) {
+					mview.events[eventname + ' [name='+fieldname+']'] = event_updatemodel;
+				});
+			} else {
+				// Attach change events to element
+				fcontrol.on(options.events.join(' '), event_updatemodel);
+			}
+			if (options.update_element) {
+				// Update field from model
+				this.listenTo(this.model, 'change:'+model_fieldname, function() {
+					fcontrol.val(mview.model.get(model_fieldname));
+				});
+			}
+			this.trigger('form:field:track', fieldname, model_fieldname, fcontrol);
 		}
 	}, 
 
