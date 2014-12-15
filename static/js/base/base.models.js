@@ -54,6 +54,7 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 		error_init: 'error-initialization',
 	},
 	object_update: 'object-update',
+	object_delete: 'object-delete',
 	object_type: 'object-type',
 	object_data: 'object-data',
 	accessurl: 'href-access',
