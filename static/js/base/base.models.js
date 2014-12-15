@@ -59,6 +59,7 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	object_data: 'object-data',
 	accessurl: 'href-access',
 	updateurl: 'href-update',
+	createurl: 'href-create',
 	attr_model_fieldname: 'model-fieldname',
 });
 

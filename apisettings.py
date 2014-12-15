@@ -60,6 +60,7 @@ API_JSON_PARSE_ERROR = 'error-parse-JSON'
 API_AUTH_ERROR = 'error-authorization'
 
 # API - Update URL Codes
+API_CREATE_URL = 'href-create'
 API_UPDATE_URL = 'href-update'
 API_FILTER_URL = 'href-filter'
 
