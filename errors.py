@@ -1,9 +1,9 @@
 #! RLabs Errors and Warnings
 import json, traceback, logging
-from django.conf import settings
+from django.forms import ValidationError
 from django.http import HttpResponse, HttpResponseBadRequest
 
-import guru.apisettings
+from . import apisettings as gapicodes
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +29,10 @@ class OperationError(Exception):
 		self.details=details
 
 
-class AuthError(OperationError): pass
+class AuthError(OperationError):
+	'''	Authentication, permissions, or access error
+	'''
+	pass
 
 
 class ConfigurationError(OperationError):
@@ -38,7 +41,10 @@ class ConfigurationError(OperationError):
 	pass
 
 
-class ConnectionError(OperationError): pass
+class ConnectionError(OperationError):
+	''' Unable to connect to a related resource
+	'''
+	pass
 
 
 class ParseError(OperationError):
@@ -46,6 +52,15 @@ class ParseError(OperationError):
 	'''
 	pass
 
+
+class GuruValidationError(ValidationError):
+	'''	Subclass of django.forms.ValidationError which allows for additional
+		parameters to be added to added to a validation error
+	'''
+
+	def __init__(self, *args, **kwargs):
+		self.details = kwargs.pop('details', {})
+		super(GuruValidationError, self).__init__(*args, **kwargs)
 
 
 # Helper Methods
@@ -81,10 +96,10 @@ def operation_error(err, response, err_traceback=None):
     # Log error and user message
     logger.error(error_report(err, err_traceback, include_message=True))
     # Send API fail code to client
-    response[guru.apisettings.API_STATUS] = guru.apisettings.API_FAIL
+    response[gapicodes.API_STATUS] = gapicodes.API_FAIL
     # Append error details
-    if err.error_code: response[settings.API_ERROR] = err.error_code
-    if err.user_message: response[settings.API_MESSAGE] = err.user_message
+    if err.error_code: response[gapicodes.API_ERROR] = err.error_code
+    if err.user_message: response[gapicodes.API_MESSAGE] = err.user_message
     # Return a specific status code to user
     if err.http_code:
         return HttpResponse(content=json.dumps(response), status=err.http_code)

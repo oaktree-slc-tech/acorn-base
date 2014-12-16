@@ -145,9 +145,7 @@ class GuruApiBaseView(View):
 			returns dict
 		'''
 		# Convert model data to dictionary
-		if instance: odata = model_to_dict(instance)
-		else: odata = {}
-
+		odata = model_to_dict(instance) if instance else {}
 		# Add request data to object data
 		odata.update(request_data)
 		return odata
@@ -192,7 +190,8 @@ class GuruApiBaseView(View):
 			opdetails = getattr(forminstance, 'opdetails', {})
 			return gobject, gapicodes.API_SUCCESS, opdetails
 
-		raise OperationError('Unable to validate data', details=dict(forminstance.errors.items()))
+		raise OperationError('Unable to validate data', 
+			details=json.loads(forminstance.errors.as_json()))
 
 
 class GuruApiCreateView(GuruApiBaseView):
