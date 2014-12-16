@@ -26,12 +26,32 @@ logger = logging.getLogger(__name__)
 
 # Helper methods for retrieving widgets and widget field names
 
+def form_fields(fields, fieldclass, inheritance=True):
+	'''	Retrieve a list of form fields associated with a particular field class
+		@input fields (dictionary): Dictionary of form fields to be search for instances of the field class
+		@input fieldclass (form field class): Form field class to search for
+		@input inheritance (bool, default=True): Use isinstance (which supports for checking for inheritance)
+			When checking for the type of form field class. When False, performs a simple type check wihout
+			taking into account parent classes.
+		@returns space separated list of form fields for the specific form field type
+	'''
+	typecheck = isinstance if inheritance else lambda field, fieldclass: type(field) in list(fieldclass)
+	return [ fieldval for fieldname, fieldval in six.iteritems(fields) if typecheck(fieldval, fieldclass) ]
+
+
+def form_fieldnames(fields, fieldclass, inheritance=True):
+	'''	Retreive a list of form fieldnames associated with a particular field class
+	'''
+	typecheck = isinstance if inheritance else lambda field, fieldclass: type(field) in list(fieldclass)
+	return  ' '.join([ fieldname for fieldname, fieldval in six.iteritems(fields) if typecheck(fieldval, fieldclass) ])
+
+
 def widget_fields(fields, widgetclass, field_widget_property='widget', inheritance=True):
 	'''	Retrieve a list of all form fields associated with a specific form widget class
-		@input fields (dictionary): Dictionary of form fields to be searched for instanes of the widget class
+		@input fields (dictionary): Dictionary of form fields to be searched for instances of the widget class
 		@input widgetclass (Widget class): Widget class to search for
-		@input inheritance (bool, default=true): Use isinstance (which supports for checking for inheritance)
-			when checking for the type of widget class. When false, just performs a simple type check without
+		@input inheritance (bool, default=True): Use isinstance (which supports for checking for inheritance)
+			when checking for the type of widget class. When False, performs a simple type check without
 			taking into account parent classes.
 		@returns list of form fields for the specified widget class
 	'''
@@ -57,6 +77,21 @@ def widget_fieldnames(fields, widgetclass, field_widget_property='widget', prefi
 	return ' '.join(widget_fieldnames)
 
 
+
+# Helper functions for working with form instances
+def savemodelinstance(rmodel, attach_data=None, containers=(tuple, list)):
+	'''	Helper method which can be used to save a model instance or an iterable (list, tuple) of model instances
+		@input rmodelinstance (model instance, or tuple/list of model instances)
+		@input attach_data (function): Callable function which an be used to attach additional data to a model instance
+		@input containers (classes which may contain model instances)
+	'''
+	if hasattr(rmodel, 'save'):
+		if callable(attach_data): attach_data(rmodel)
+		rmodel.save()
+	if type(rmodel) in list(containers):
+		each(lambda rmodelinstance: savemodelinstance(rmodelinstance, attach_data), rmodel)
+
+
 class BackboneModelForm(forms.ModelForm):
 	''' ModelForm subclass that can be used with frontend Backbone.js applications. Includes properties for 
 		specifying field types. These can be used to initialize JavaScript widgets on the client.
@@ -74,12 +109,38 @@ class BackboneModelForm(forms.ModelForm):
 		# If no error_class, specified, substitute BackboneErrorList for ErrorList
 		if not kwargs.get('error_class'): kwargs['error_class'] = BackboneErrorList
 		super(BackboneModelForm, self).__init__(*args, **kwargs)
+		
+		# Add a model fieldname property to form widgets if the form uses a prefix
 		if self.prefix:
 			for field_name, field in self.fields.items():
 				if hasattr(field, 'widget'):
 					field.widget.attrs.update({ gapicodes.API_FORM_FIELD_MODEL_FIELDNAME : field_name })
+		
+		# Retrieve client ID from form data (if included)
 		if len(args) > 0:
 			self.cid = args[0].get(gapicodes.API_CLIENT_ID)
+		
+		# Determine if there are any related model fields associated with form
+		related_model_fields = filter(lambda fieldname: fieldname != '',
+			form_fieldnames(self.fields, RelatedModelField).split(' '))
+		
+		if len(related_model_fields) > 0:
+			self.related_model_fields = True
+			self.related_model_data = {}
+
+			# Include parent form reference for RelatedModelField
+			def parentform(formfield_name):
+				'''	Add the form field name and a reference to the parent form to the field
+				'''
+				formfield = self.fields.get(formfield_name)
+				if formfield:
+					formfield.formfield_name = formfield_name
+					formfield.parentform = self
+			each(parentform, related_model_fields)
+
+		else:
+			self.related_model_fields = False
+			self.related_model_data = None
 
 	@property
 	def autocomplete_admin_fieldnames(self):
@@ -120,6 +181,58 @@ class BackboneModelForm(forms.ModelForm):
 			django_widgets.Textarea), prefix=(self.prefix if self.prefix else ''), inheritance=False)
 		return form_fields
 
+	def save(self, *args, **kwargs):
+		'''	Save the data associated with the form. For forms without related model fields, works the same
+			as a Django form. For forms with related model forms, first generates and saves the parent model
+			and then saves related model instances.
+		'''
+		
+		# Filter related model field data
+		if self.related_model_fields: self.filterRelatedModelData()
+
+		# Save parent model
+		gobject = super(BackboneModelForm, self).save(*args, **kwargs)
+
+		# Save related model fields
+		if self.related_model_data: self.saveRelatedModelData(gobject)
+
+		return gobject
+
+
+	def filterRelatedModelData(self):
+		'''	Pull related field model data from the model cleaned_data array and return
+
+			@returns (dict): Dictionary of related model data indexed to the fieldname
+		'''
+		if self.related_model_fields:
+			if isinstance(self.related_model_data, dict):
+				related_model_fields = filter(lambda fieldname: fieldname != '',
+					form_fieldnames(self.fields, RelatedModelField).split(' '))
+				for rfieldname in related_model_fields:
+					if rfieldname in self.cleaned_data.keys():
+						self.related_model_data[rfieldname] = self.cleaned_data.pop(rfieldname)
+
+		return self.related_model_data
+
+	def saveRelatedModelData(self, gobject):
+		'''	Save related model data back to an object instance
+		'''
+		if self.related_model_data:
+			# Ensure that parent model has been saved
+			if not gobject.pk: gobject.save()
+			# Save related models
+			for rfieldname in self.related_model_data.keys():
+				# Retrieve related model field
+				rfield = self.fields.get(rfieldname)
+				related_link_field = rfield.relatedModelLinkField(rfield.modelclass)
+				
+				def related_attach_data(rmodelinstance):
+					if getattr(rmodelinstance, related_link_field, None) != gobject:
+						setattr(rmodelinstance, related_link_field, gobject)
+
+				# Generate related objects, attach related link field, save
+				for rfieldform in self.related_model_data.get(rfieldname, []):
+					savemodelinstance(rfieldform.save(commit=False), attach_data=related_attach_data)
 
 class BackboneModelInlineFormset(BaseInlineFormSet):
 	'''	BaseInlineFormset subclass that can be used with frontend Backbone.js applications.
@@ -150,11 +263,13 @@ class RelatedModelField(forms.Field):
 	'''
 
 	def __init__(self, *args, **kwargs):
-		'''	Initialize the form class. Should include either a modelform instance or a 
+		'''	Initialize the form class. Should include either a modelform instance or a model class that can 
+			be used to validate related model instances.
+
 			@input kw='modelform': Modelform instance which should be used to validate the related model data.
 		'''
 		# Model and form class
-		self.modelclass = kwargs.pop('modelclass', None)
+		self._modelclass = kwargs.pop('modelclass', None)
 		self.modelform = kwargs.pop('modelform', None)
 		# Data and model primary key fields
 		self.data_objectid_fieldname = kwargs.pop('data_objectid_fieldname', 'id')
@@ -165,6 +280,28 @@ class RelatedModelField(forms.Field):
 		if not self.modelclass and not self.modelform:
 			raise ValueError('Unable to initialize the related model form, either a ' + 
 				'model class or model form instance is required')
+
+	@property
+	def modelclass(self):
+		return self._modelclass or getattr(getattr(self.modelform, 'Meta', None), 'model', None)
+
+	def relatedModelLinkField(self, rmodelclass):
+		'''	Retrieve name of field which links parent and related model
+			@input rmodelclass: Related model for which the link fieldname should be retrieved
+		'''
+		parent_modelclass = getattr(getattr(self.parentform, 'Meta', None), 'model', None)
+		if parent_modelclass:
+			
+			# Retrieve related field manager from parent model class
+			try:
+				related_field_data = parent_modelclass._meta.get_field_by_name(getattr(self, 'formfield_name', ''))
+				related_manager = related_field_data[0]
+			except: related_manager = None
+
+			# Retrieve related_manager field name
+			if related_manager: return related_manager.field.name
+
+		raise OperationError('Unable to retrieve related model link field name')
 
 	def createModelFormClass(self, modelclass, exclude_fields=[]):
 		''' Create a model form the model class
@@ -181,15 +318,17 @@ class RelatedModelField(forms.Field):
 		'''	Create form instanes for the form fields that can be used for form validation
 		'''
 		pvalue = super(RelatedModelField, self).prepare_value(value)
-		
 		# Model form class to be used for data validation
-		modelform_class = self.modelform or self.createModelFormClass(self.modelclass)
-		
-		# Model class: used for retrieving existing objects
-		modelclass = getattr(getattr(modelform_class, 'Meta', None), 'model', None) \
-			or self.modelclass
-		if not modelclass:
-			raise ValueError('Unable to retrieve model class from form or field')
+		modelclass, modelform_class = self.modelclass, self.modelform
+		if modelclass and not modelform_class:	# Generate form from model class
+			try: related_link_field = self.relatedModelLinkField(modelclass)
+			except: related_link_field = None
+			modelform_class = self.createModelFormClass(modelclass,
+				exclude_fields=[related_link_field] if related_link_field else [])
+		elif not modelclass and modelform_class:	# Generate model class from form class
+			modelclass = getattr(getattr(modelform_class, 'Meta', None), 'model', None)
+		elif not modelclass and not modelform_class:
+			raise OperationError('Unable to validate related model data, no model class or modelform class supplied')
 
 		def generate_forminstance(fdata):
 			'''	Generate form instances that can be used to validate related models
@@ -223,8 +362,7 @@ class RelatedModelField(forms.Field):
 				errorlist.update({ gapicodes.API_CLIENT_ID : 
 					getattr(modelform_instance, gapicodes.API_CLIENT_ID, None) })
 			return errorlist
-		
-		# Validate value data
+
 		try: vdata = filter(lambda v: v is not None, map(validate_related_modeldata, value))
 		except Exception as err:
 			# Raise validation error 

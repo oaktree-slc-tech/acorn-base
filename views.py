@@ -221,10 +221,13 @@ class GuruApiCreateView(GuruApiBaseView):
 			gobject, opcode, opdetails = self.validateData(request, odata)
 			
 			# Update client with object UID
-			response[gapicodes.API_OBJECT_DATA] = {
-				# Add database ID to response
-				self.response_objectid_fieldname : getattr(gobject, self.response_objectid_fieldname),
-			}
+			gobject_id = getattr(gobject, self.response_objectid_fieldname, None)
+			if gobject_id:
+				response[gapicodes.API_OBJECT_DATA] = {
+					# Add database ID to response
+					self.response_objectid_fieldname : gobject_id,
+				}
+			
 			# Add client ID to response (helps with client-side filtering)
 			if odata.get(gapicodes.API_CLIENT_ID):
 				response[gapicodes.API_CLIENT_ID] = odata.get(gapicodes.API_CLIENT_ID)
