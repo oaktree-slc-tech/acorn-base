@@ -227,12 +227,17 @@ class BackboneModelForm(forms.ModelForm):
 				related_link_field = rfield.relatedModelLinkField(rfield.modelclass)
 				
 				def related_attach_data(rmodelinstance):
+					# Add reference to parent model
 					if getattr(rmodelinstance, related_link_field, None) != gobject:
 						setattr(rmodelinstance, related_link_field, gobject)
+					# Call pre_save callback
+					if callable(getattr(rfield, 'pre_save', None)):
+						getattr(rfield, 'pre_save')(gobject, rmodelinstance)
 
 				# Generate related objects, attach related link field, save
 				for rfieldform in self.related_model_data.get(rfieldname, []):
 					savemodelinstance(rfieldform.save(commit=False), attach_data=related_attach_data)
+
 
 class BackboneModelInlineFormset(BaseInlineFormSet):
 	'''	BaseInlineFormset subclass that can be used with frontend Backbone.js applications.
@@ -260,7 +265,16 @@ class BackboneErrorList(ErrorList):
 
 class RelatedModelField(forms.Field):
 	'''	Form field that can be used to validate data from a related model.
+
+		@callback pre_save: Optional callback that can be defined on the model which is invoked
+			prior to the model instance being saved. It provides access to the model instance
+			being saved and the parent model instance. Useful for cleaning up or modifying related
+			or parent properties prior to saving. Signature:
+				@input parent (Django model instance): Parent model
+				@input relatedmodel (Django model instance): Related model instance
 	'''
+
+	pre_save = None
 
 	def __init__(self, *args, **kwargs):
 		'''	Initialize the form class. Should include either a modelform instance or a model class that can 

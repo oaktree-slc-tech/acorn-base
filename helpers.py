@@ -49,7 +49,7 @@ def create_token(token_length=gapicodes.TOKEN_LENGTH,
 		token_chars=string.ascii_letters+string.digits, prefix=''):
 	'''Generate a random token of the specified length from the supplied characters'''
 	return ''.join(str(p) for p in 
-		(prefix, ''.join(random.choice(token_chars) for x in range(token_length)))
+		(prefix, ''.join(random.choice(token_chars) for x in range(token_length-len(prefix))))
 		if p)
 
 

@@ -38,7 +38,7 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	ops : 'operations',
 	opresult: 'operation-result',
 	status : 'status',
-	error : 'error',	
+	error : 'error',
 	message_header : 'header',
 	option : 'value',
 	message : 'message',
@@ -561,6 +561,7 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 
 	json_output_type: 'full',
 	json_all_models: true,
+	json_changed_models: false,
 
 	clear: function() {
 		// Remove all models from the collection after calling retire on all of the models
@@ -575,21 +576,36 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 		//		Determines how the contnets of the colleciton will be serialized to JSON.
 		//		When the output_type is 'id', only ID strings will be serialized. When output_type
 		//		is full, the full contents of the model will be serialized
-		//	@option all_models (default=true): Determines which models will be included in
-		//		the serialized output. When false, only models with a valid ID are include in the
-		//		output. When true, all models are included.
+		//	@option id (options hash for id model output)
+		//		@option all_models (default=true): Determines which models will be included in
+		//			the serialized output. When false, only models with a valid server ID are include in the
+		//			output. When true, all models are included.
+		//	@option full (options hash for full model output)
+		//		@option changed_models (default=false): Determines which models will be included in the serialized
+		//			output. When false, all models are included. When true, only new and changed models
+		//			will be included.
 		options = options || {};
 		_.defaults(options, {
 			output_type: this.json_output_type,
-			all_models: this.json_all_models,
+			id: { all_models: this.json_all_models },
+			full: { changed_models: this.json_changed_models },
 		});
-		// Provide the full JSON output for the collection
-		if (options.output_type == 'full')
-			return Backbone.Collection.prototype.toJSON.apply(this, [options,]);
+		// Provide the full JSON output
+		if (options.output_type == 'full') {
+			if (options.full.changed_models) {
+				// Return only models in the collection that have been changed
+				return this.chain().filter(function(model){
+					return model.hasChanged() || model.isNew();
+				}).map(function(model){ return model.toJSON(options); }).value();
+			} else {
+				// Return the full collection
+				return Backbone.Collection.prototype.toJSON.apply(this, [options,]);
+			}
+		}
 		// Only include the IDs fo the models in the collection
 		else if (options.output_type == 'id') {
 			return this.chain().filter(function(model){
-				if (options.all_models) return true; 	// Include all models in output
+				if (options.id.all_models) return true; 	// Include all models in output
 				return model.id !== undefined;	// Only include models defined with a valid ID
 			}).map(function(model){
 				return model.id;
@@ -623,11 +639,14 @@ GuruLabs.Collections.BaseModelCollection = GuruLabs.Collections.GuruCoreModelCol
 		_.defaults(options, {
 			model : this.model, 
 			json_output_type : this.json_output_type,
+			json_changed_models: this.json_changed_models,
 		});
 		this.model = options.model;
 		this.modelname = options.modelname;
 		this.json_output_type = options.json_output_type;		// Default toJSON output type
 		this.json_all_models = !this.json_output_serveronly;	// JSON all models preference should follow serveronly
+		this.json_changed_models = options.json_changed_models;
+
 	},
 
 	url: function() { return this.collectionurl },

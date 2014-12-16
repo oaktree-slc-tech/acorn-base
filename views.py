@@ -1,4 +1,4 @@
-import json, traceback
+import json, traceback, logging
 
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.template import Context, RequestContext, loader, Template, TemplateDoesNotExist
@@ -15,6 +15,8 @@ from .errors import OperationError, AuthError, ConfigurationError, ConnectionErr
 from .errors import operation_error
 
 import guru.apisettings as gapicodes
+
+logger = logging.getLogger(__name__)
 
 
 # Generic Views
@@ -307,7 +309,8 @@ class GuruApiRestView(GuruApiBaseView):
 			return operation_results(response, opcode, gapicodes.API_OBJECT_UPDATE)
 		
 		# Unable to retrieve object
-		except self.model.DoesNotExist: return page_not_found(request)
+		except self.model.DoesNotExist:
+			return page_not_found(request)
 		
 		# Unable to validate form
 		except OperationError as err:
