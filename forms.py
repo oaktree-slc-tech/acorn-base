@@ -128,7 +128,7 @@ class BackboneModelForm(forms.ModelForm):
 			self.related_model_fields = True
 			self.related_model_data = {}
 
-			# Include parent form reference for RelatedModelField
+			# Include parent form reference and fieldnames for RelatedModelFields
 			def parentform(formfield_name):
 				'''	Add the form field name and a reference to the parent form to the field
 				'''
@@ -136,6 +136,7 @@ class BackboneModelForm(forms.ModelForm):
 				if formfield:
 					formfield.formfield_name = formfield_name
 					formfield.parentform = self
+			
 			each(parentform, related_model_fields)
 
 		else:
@@ -224,19 +225,7 @@ class BackboneModelForm(forms.ModelForm):
 			for rfieldname in self.related_model_data.keys():
 				# Retrieve related model field
 				rfield = self.fields.get(rfieldname)
-				related_link_field = rfield.relatedModelLinkField(rfield.modelclass)
-				
-				def related_attach_data(rmodelinstance):
-					# Add reference to parent model
-					if getattr(rmodelinstance, related_link_field, None) != gobject:
-						setattr(rmodelinstance, related_link_field, gobject)
-					# Call pre_save callback
-					if callable(getattr(rfield, 'pre_save', None)):
-						getattr(rfield, 'pre_save')(gobject, rmodelinstance)
-
-				# Generate related objects, attach related link field, save
-				for rfieldform in self.related_model_data.get(rfieldname, []):
-					savemodelinstance(rfieldform.save(commit=False), attach_data=related_attach_data)
+				rfield.saveRelatedModelData(gobject, self.related_model_data.get(rfieldname, []))
 
 
 class BackboneModelInlineFormset(BaseInlineFormSet):
@@ -327,6 +316,23 @@ class RelatedModelField(forms.Field):
 		else: classattrs.update({ 'include' : '__all__' })
 		modelform_class = type('ModelForm', (BackboneModelForm, ), {'Meta' : meta})
 		return modelform_class
+
+	def saveRelatedModelData(self, parent, formdata):
+		''' Save related model data back to an object instance
+		'''
+		related_link_field = self.relatedModelLinkField(self.modelclass)
+
+		def related_attach_data(rmodelinstance):
+			# Add reference to parent model
+			if getattr(rmodelinstance, related_link_field, None) != parent:
+				setattr(rmodelinstance, related_link_field, parent)
+			# Call pre_save callback
+			if callable(getattr(self, 'pre_save', None)):
+				getattr(self, 'pre_save')(parent, rmodelinstance)
+
+		# Generate related objects, attach related link field, save
+		for rform in formdata:
+			savemodelinstance(rform.save(commit=False), attach_data=related_attach_data)
 
 	def to_python(self, value):
 		'''	Create form instanes for the form fields that can be used for form validation
