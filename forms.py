@@ -252,33 +252,39 @@ class BackboneErrorList(ErrorList):
 		return errors
 
 
-class RelatedModelField(forms.Field):
-	'''	Form field that can be used to validate data from a related model.
 
-		@callback pre_save: Optional callback that can be defined on the model which is invoked
-			prior to the model instance being saved. It provides access to the model instance
-			being saved and the parent model instance. Useful for cleaning up or modifying related
-			or parent properties prior to saving. Signature:
-				@input parent (Django model instance): Parent model
-				@input relatedmodel (Django model instance): Related model instance
+class RelatedModelBaseField(forms.Field):
+	'''	Form field used as base for related fields. Provides methods for creating form classes from models
+		validating data, and converting data that has been submitted to Python. Additionally includes 
+		virtual methods which need to be implemented in child classes in order for the field to be active.
+
+		@virtual relatedModelLinkField: Retrieves the name of the related model's field, so that it can be
+			omitted as a required field in generated form classes.
+		@virtual saveRelatedModelData: Accept input data (as a form or list of forms), and save the form data
+			to a model instance.
 	'''
 
 	pre_save = None
+	modelform = None
+
+	data_objectid_fieldname = 'id'
+	model_objectid_fieldname = 'pk'
 
 	def __init__(self, *args, **kwargs):
 		'''	Initialize the form class. Should include either a modelform instance or a model class that can 
 			be used to validate related model instances.
 
 			@input kw='modelform': Modelform instance which should be used to validate the related model data.
+			@input kw='modelclass': Model class which should be used to validate related model data.
 		'''
 		# Model and form class
 		self._modelclass = kwargs.pop('modelclass', None)
-		self.modelform = kwargs.pop('modelform', None)
+		self.modelform = kwargs.pop('modelform', self.modelform)
 		# Data and model primary key fields
-		self.data_objectid_fieldname = kwargs.pop('data_objectid_fieldname', 'id')
-		self.model_objectid_fieldname = kwargs.pop('model_objectid_fieldname', 'pk')
+		self.data_objectid_fieldname = kwargs.pop('data_objectid_fieldname', self.data_objectid_fieldname)
+		self.model_objectid_fieldname = kwargs.pop('model_objectid_fieldname', self.model_objectid_fieldname)
 		# Initialize field
-		super(RelatedModelField, self).__init__(*args, **kwargs)
+		super(RelatedModelBaseField, self).__init__(*args, **kwargs)
 		# Verify field compoennts
 		if not self.modelclass and not self.modelform:
 			raise ValueError('Unable to initialize the related model form, either a ' + 
@@ -287,24 +293,6 @@ class RelatedModelField(forms.Field):
 	@property
 	def modelclass(self):
 		return self._modelclass or getattr(getattr(self.modelform, 'Meta', None), 'model', None)
-
-	def relatedModelLinkField(self, rmodelclass):
-		'''	Retrieve name of field which links parent and related model
-			@input rmodelclass: Related model for which the link fieldname should be retrieved
-		'''
-		parent_modelclass = getattr(getattr(self.parentform, 'Meta', None), 'model', None)
-		if parent_modelclass:
-			
-			# Retrieve related field manager from parent model class
-			try:
-				related_field_data = parent_modelclass._meta.get_field_by_name(getattr(self, 'formfield_name', ''))
-				related_manager = related_field_data[0]
-			except: related_manager = None
-
-			# Retrieve related_manager field name
-			if related_manager: return related_manager.field.name
-
-		raise OperationError('Unable to retrieve related model link field name')
 
 	def createModelFormClass(self, modelclass, exclude_fields=[]):
 		''' Create a model form the model class
@@ -317,27 +305,35 @@ class RelatedModelField(forms.Field):
 		modelform_class = type('ModelForm', (BackboneModelForm, ), {'Meta' : meta})
 		return modelform_class
 
-	def saveRelatedModelData(self, parent, formdata):
-		''' Save related model data back to an object instance
+	def validate(self, value):
+		'''	Validate related model instances
 		'''
-		related_link_field = self.relatedModelLinkField(self.modelclass)
+		def validate_related_modeldata(modelform_instance):
+			'''	Validate instances of the related models
+			'''
+			if modelform_instance.is_valid(): return None
+			# Compile error list
+			errorlist =  { gapicodes.API_ERRORS : json.loads(modelform_instance.errors.as_json()) }
+			if modelform_instance.instance.pk:
+				# Update error list with object primary key
+				errorlist.update({ self.data_objectid_fieldname : modelform_instance.pk })
+			if getattr(modelform_instance, gapicodes.API_CLIENT_ID, None):
+				# Update error list with object client ID
+				errorlist.update({ gapicodes.API_CLIENT_ID : 
+					getattr(modelform_instance, gapicodes.API_CLIENT_ID, None) })
+			return errorlist
 
-		def related_attach_data(rmodelinstance):
-			# Add reference to parent model
-			if getattr(rmodelinstance, related_link_field, None) != parent:
-				setattr(rmodelinstance, related_link_field, parent)
-			# Call pre_save callback
-			if callable(getattr(self, 'pre_save', None)):
-				getattr(self, 'pre_save')(parent, rmodelinstance)
+		try: vdata = filter(lambda v: v is not None, map(validate_related_modeldata, value))
+		except Exception as err:
+			# Raise validation error 
+			raise forms.ValidationError('Unable to validate form data', code='invalid')
 
-		# Generate related objects, attach related link field, save
-		for rform in formdata:
-			savemodelinstance(rform.save(commit=False), attach_data=related_attach_data)
+		if vdata: raise GuruValidationError('Unable to validate form data', code='invalid', details=vdata)
 
 	def to_python(self, value):
 		'''	Create form instanes for the form fields that can be used for form validation
 		'''
-		pvalue = super(RelatedModelField, self).prepare_value(value)
+		pvalue = super(RelatedModelBaseField, self).prepare_value(value)
 		# Model form class to be used for data validation
 		modelclass, modelform_class = self.modelclass, self.modelform
 		if modelclass and not modelform_class:	# Generate form from model class
@@ -365,27 +361,68 @@ class RelatedModelField(forms.Field):
 		try: return map(generate_forminstance, pvalue)
 		except: raise form.ValidationError('Invalid data format')
 
-	def validate(self, value):
-		'''	Validate related model instances
+	def relatedModelLinkField(self, rmodelclass):
+		raise NotImplementedError('relatedModelLinkField has not yet been implemented')
+
+	def saveRelatedModelData(self, parent, formdata):
+		raise NotImplementedError('saveRelatedModelData has not yet been implemented')
+
+
+class RelatedModelField(RelatedModelBaseField):
+	'''	Form field that can be used to validate data from a related model.
+
+		@callback pre_save: Optional callback that can be defined on the model which is invoked
+			prior to the model instance being saved. It provides access to the model instance
+			being saved and the parent model instance. Useful for cleaning up or modifying related
+			or parent properties prior to saving. Signature:
+				@input parent (Django model instance): Parent model
+				@input relatedmodel (Django model instance): Related model instance
+	'''
+
+	def relatedModelLinkField(self, rmodelclass):
+		'''	Retrieve name of field which links parent and related model
+			@input rmodelclass: Related model for which the link fieldname should be retrieved
 		'''
-		def validate_related_modeldata(modelform_instance):
-			'''	Validate instances of the related models
-			'''
-			if modelform_instance.is_valid(): return None
-			# Compile error list
-			errorlist =  { gapicodes.API_ERRORS : json.loads(modelform_instance.errors.as_json()) }
-			if modelform_instance.instance.pk:
-				# Update error list with object primary key
-				errorlist.update({ self.data_objectid_fieldname : modelform_instance.pk })
-			if getattr(modelform_instance, gapicodes.API_CLIENT_ID, None):
-				# Update error list with object client ID
-				errorlist.update({ gapicodes.API_CLIENT_ID : 
-					getattr(modelform_instance, gapicodes.API_CLIENT_ID, None) })
-			return errorlist
+		parent_modelclass = getattr(getattr(self.parentform, 'Meta', None), 'model', None)
+		if parent_modelclass:
+			
+			# Retrieve related field manager from parent model class
+			try:
+				related_field_data = parent_modelclass._meta.get_field_by_name(getattr(self, 'formfield_name', ''))
+				related_manager = related_field_data[0]
+			except: related_manager = None
 
-		try: vdata = filter(lambda v: v is not None, map(validate_related_modeldata, value))
-		except Exception as err:
-			# Raise validation error 
-			raise forms.ValidationError('Unable to validate form data', code='invalid')
+			# Retrieve related_manager field name
+			if related_manager: return related_manager.field.name
 
-		if vdata: raise GuruValidationError('Unable to validate form data', code='invalid', details=vdata)
+		raise OperationError('Unable to retrieve related model link field name')
+
+
+	def saveRelatedModelData(self, parent, formdata):
+		''' Save related model data back to an object instance
+		'''
+		related_link_field = self.relatedModelLinkField(self.modelclass)
+
+		def related_attach_data(rmodelinstance):
+			# Add reference to parent model
+			if getattr(rmodelinstance, related_link_field, None) != parent:
+				setattr(rmodelinstance, related_link_field, parent)
+			# Call pre_save callback
+			if callable(getattr(self, 'pre_save', None)):
+				getattr(self, 'pre_save')(parent, rmodelinstance)
+
+		# Generate related objects, attach related link field, save
+		for rform in formdata:
+			savemodelinstance(rform.save(commit=False), attach_data=related_attach_data)
+
+
+class ManyToManyRelatedModelField(forms.Field):
+	'''	Form field that can be used to validate data from a model which is connected via ManyToMany field.
+		@callback pre_save: Optional callback that can be defined on the model which is invoked prior
+			to the model instance being saved. It provides access to the related model instance being saved
+			and the model's "parent" instance. Useful for cleaning up or modifying related
+			properties prior to saving. Signature:
+				@input parent (Django model instance): "Parent" model to which the related model is associated
+				@input relatedmodel (Django model instance): Related model instance
+	'''
+	pass
