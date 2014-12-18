@@ -1,5 +1,6 @@
 import six, logging, json, traceback
 
+from django.db.models import Model
 from django import forms
 from django.forms.models import BaseInlineFormSet
 from django.forms import widgets as django_widgets
@@ -10,7 +11,7 @@ from django.utils.html import escape
 
 from . import apisettings as gapicodes
 from .helpers import gsetting, each
-from .errors import GuruValidationError
+from .errors import GuruValidationError, OperationError
 
 from .widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
 	AutocompleteSearch, AutocompleteSearchAdmin, GuruCalendarWidget
@@ -79,18 +80,30 @@ def widget_fieldnames(fields, widgetclass, field_widget_property='widget', prefi
 
 
 # Helper functions for working with form instances
-def savemodelinstance(rmodel, attach_data=None, containers=(tuple, list)):
-	'''	Helper method which can be used to save a model instance or an iterable (list, tuple) of model instances
+
+def apply_object_operation(robject, operation, preop=None, postop=None, containers=(tuple, list)):
+	'''	Helper method which can be used to apply an operation to an object instance or an iterable 
+		(list, tuple) of model instances
 		@input rmodelinstance (model instance, or tuple/list of model instances)
-		@input attach_data (function): Callable function which an be used to attach additional data to a model instance
+		@input operation: Operation to be applied
+		@callback preop (function): Callback function which fires prior to the operation being saved. Accepts a reference
+			to the model being saved as an input.
+		@callback postop (function): Callback function which fires after the model has been saved. Accepts a reference
+			to the model being saved as an input.
 		@input containers (classes which may contain model instances)
 	'''
-	if hasattr(rmodel, 'save'):
-		if callable(attach_data): attach_data(rmodel)
-		rmodel.save()
-	if type(rmodel) in list(containers):
-		each(lambda rmodelinstance: savemodelinstance(rmodelinstance, attach_data), rmodel)
+	if type(robject) in list(containers):
+		# Unpack iterables
+		each(lambda robjectinstance: apply_object_operation(robjectinstance, operation, preop, postop), robject)
+	else:
+		# Apply operations
+		if callable(preop): preop(robject)
+		operation(robject)
+		if callable(postop): postop(robject)
 
+
+
+# Backbone Model Form Classes
 
 class BackboneModelForm(forms.ModelForm):
 	''' ModelForm subclass that can be used with frontend Backbone.js applications. Includes properties for 
@@ -122,11 +135,15 @@ class BackboneModelForm(forms.ModelForm):
 		
 		# Determine if there are any related model fields associated with form
 		related_model_fields = filter(lambda fieldname: fieldname != '',
-			form_fieldnames(self.fields, RelatedModelField).split(' '))
+			form_fieldnames(self.fields, RelatedModelBaseField).split(' '))
 		
+		# Related form fields
 		if len(related_model_fields) > 0:
+
+			# Related model form data
 			self.related_model_fields = True
 			self.related_model_data = {}
+			self.related_model_instances = {}
 
 			# Include parent form reference and fieldnames for RelatedModelFields
 			def parentform(formfield_name):
@@ -140,8 +157,11 @@ class BackboneModelForm(forms.ModelForm):
 			each(parentform, related_model_fields)
 
 		else:
+			
+			# No related models associated with form
 			self.related_model_fields = False
 			self.related_model_data = None
+			self.related_model_instances = None
 
 	@property
 	def autocomplete_admin_fieldnames(self):
@@ -199,7 +219,6 @@ class BackboneModelForm(forms.ModelForm):
 
 		return gobject
 
-
 	def filterRelatedModelData(self):
 		'''	Pull related field model data from the model cleaned_data array and return
 
@@ -208,7 +227,7 @@ class BackboneModelForm(forms.ModelForm):
 		if self.related_model_fields:
 			if isinstance(self.related_model_data, dict):
 				related_model_fields = filter(lambda fieldname: fieldname != '',
-					form_fieldnames(self.fields, RelatedModelField).split(' '))
+					form_fieldnames(self.fields, RelatedModelBaseField).split(' '))
 				for rfieldname in related_model_fields:
 					if rfieldname in self.cleaned_data.keys():
 						self.related_model_data[rfieldname] = self.cleaned_data.pop(rfieldname)
@@ -219,13 +238,21 @@ class BackboneModelForm(forms.ModelForm):
 		'''	Save related model data back to an object instance
 		'''
 		if self.related_model_data:
-			# Ensure that parent model has been saved
+			
+			# Prepare related model data
+			for rfieldname in self.related_model_data.keys():
+				rfield = self.fields.get(rfieldname)
+				self.related_model_instances[rfieldname] = rfield.prepareRelatedModelData(
+					gobject, self.related_model_data.get(rfieldname, []))
+
+			# Save parent object (if not already present in database)
 			if not gobject.pk: gobject.save()
+			
 			# Save related models
 			for rfieldname in self.related_model_data.keys():
 				# Retrieve related model field
 				rfield = self.fields.get(rfieldname)
-				rfield.saveRelatedModelData(gobject, self.related_model_data.get(rfieldname, []))
+				rfield.saveRelatedModelData(gobject, self.related_model_instances.get(rfieldname, []))
 
 
 class BackboneModelInlineFormset(BaseInlineFormSet):
@@ -289,6 +316,7 @@ class RelatedModelBaseField(forms.Field):
 		if not self.modelclass and not self.modelform:
 			raise ValueError('Unable to initialize the related model form, either a ' + 
 				'model class or model form instance is required')
+		self.formset = None
 
 	@property
 	def modelclass(self):
@@ -359,7 +387,8 @@ class RelatedModelBaseField(forms.Field):
 			return modelform_instance
 
 		try: return map(generate_forminstance, pvalue)
-		except: raise form.ValidationError('Invalid data format')
+		except Exception as err:
+			raise forms.ValidationError('Invalid data format')
 
 	def relatedModelLinkField(self, rmodelclass):
 		raise NotImplementedError('relatedModelLinkField has not yet been implemented')
@@ -397,26 +426,38 @@ class RelatedModelField(RelatedModelBaseField):
 
 		raise OperationError('Unable to retrieve related model link field name')
 
-
-	def saveRelatedModelData(self, parent, formdata):
-		''' Save related model data back to an object instance
+	def prepareRelatedModelData(self, parent, formdata):
+		'''	Process form instances to model instances
 		'''
 		related_link_field = self.relatedModelLinkField(self.modelclass)
-
+		
 		def related_attach_data(rmodelinstance):
 			# Add reference to parent model
 			if getattr(rmodelinstance, related_link_field, None) != parent:
 				setattr(rmodelinstance, related_link_field, parent)
+
+		# Unpack model instances, attach related data
+		modelinstances = [rform.save(commit=False) for rform in formdata]
+		apply_object_operation(modelinstances,
+			lambda modelinstance: apply_object_operation(modelinstance, related_attach_data))
+
+		return modelinstances
+
+	def saveRelatedModelData(self, parent, modelinstances):
+		''' Save related model data back to an object instance
+		'''
+		def save_modelinstance(rmodelinstance):
 			# Call pre_save callback
 			if callable(getattr(self, 'pre_save', None)):
 				getattr(self, 'pre_save')(parent, rmodelinstance)
+			if hasattr(rmodelinstance, 'save'): rmodelinstance.save()
 
 		# Generate related objects, attach related link field, save
-		for rform in formdata:
-			savemodelinstance(rform.save(commit=False), attach_data=related_attach_data)
+		apply_object_operation(modelinstances, 
+			lambda modelinstance: apply_object_operation(modelinstance, save_modelinstance))
 
 
-class ManyToManyRelatedModelField(forms.Field):
+class ManyToManyRelatedModelField(RelatedModelBaseField):
 	'''	Form field that can be used to validate data from a model which is connected via ManyToMany field.
 		@callback pre_save: Optional callback that can be defined on the model which is invoked prior
 			to the model instance being saved. It provides access to the related model instance being saved
@@ -425,4 +466,30 @@ class ManyToManyRelatedModelField(forms.Field):
 				@input parent (Django model instance): "Parent" model to which the related model is associated
 				@input relatedmodel (Django model instance): Related model instance
 	'''
-	pass
+	def prepareRelatedModelData(self, parent, formdata):
+		''' Process form instances to model instances
+		'''
+		return [rform.save(commit=False) for rform in formdata]
+
+	def relatedModelLinkField(self, rmodelclass):
+		return self.formfield_name
+
+	def saveRelatedModelData(self, parent, modelinstances):
+		''' Save related model data back to an object instance
+		'''
+		related_manager = getattr(parent, self.formfield_name, None)
+
+		def save_modelinstance(rmodelinstance):
+			# Call pre_save callback
+			if callable(getattr(self, 'pre_save', None)):
+				getattr(self, 'pre_save')(parent, rmodelinstance)
+			if hasattr(rmodelinstance, 'save'): rmodelinstance.save()
+
+		def related_many2many_relationship(rmodelinstance):
+			if rmodelinstance not in related_manager.all():
+				related_manager.add(rmodelinstance)
+
+		# Generate related objects, attach to parent object
+		apply_object_operation(modelinstances,
+			lambda modelinstance: apply_object_operation(
+				modelinstance, save_modelinstance, postop=related_many2many_relationship))

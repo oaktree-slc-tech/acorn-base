@@ -278,7 +278,7 @@ class GuruApiRestView(GuruApiBaseView):
 		'''
 
 		try: gobject = self.getObject(objectid)
-		except self.model.DoesNotExist: return page_not_found(request)
+		except self.model.DoesNotExist as err: return page_not_found(request)
 
 		return HttpResponse(json.dumps(model_to_dict(gobject)))
 
@@ -309,7 +309,7 @@ class GuruApiRestView(GuruApiBaseView):
 			return operation_results(response, opcode, gapicodes.API_OBJECT_UPDATE)
 		
 		# Unable to retrieve object
-		except self.model.DoesNotExist:
+		except self.model.DoesNotExist as err:
 			return page_not_found(request)
 		
 		# Unable to validate form
