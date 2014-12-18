@@ -39,6 +39,7 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	opresult: 'operation-result',
 	status : 'status',
 	error : 'error',
+	details: 'details',
 	message_header : 'header',
 	option : 'value',
 	message : 'message',
