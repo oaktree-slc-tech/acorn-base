@@ -19,6 +19,8 @@ from ..errors import GuruValidationError, OperationError
 from ..widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
 	AutocompleteSearch, AutocompleteSearchAdmin, GuruCalendarWidget
 
+from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldnames, apply_object_operation
+
 
 # Helper data structures
 DATETIME_INPUT_FORMATS = gapicodes.GURU_DATESTRING_FORMATS + (gsetting('DATETIME_FORMAT'),) \
@@ -28,95 +30,33 @@ DATETIME_INPUT_FORMATS = gapicodes.GURU_DATESTRING_FORMATS + (gsetting('DATETIME
 logger = logging.getLogger(__name__)
 
 
-# Helper methods for retrieving widgets and widget field names
-
-def form_fields(fields, fieldclass, inheritance=True):
-	'''	Retrieve a list of form fields associated with a particular field class
-		@input fields (dictionary): Dictionary of form fields to be search for instances of the field class
-		@input fieldclass (form field class): Form field class to search for
-		@input inheritance (bool, default=True): Use isinstance (which supports for checking for inheritance)
-			When checking for the type of form field class. When False, performs a simple type check wihout
-			taking into account parent classes.
-		@returns space separated list of form fields for the specific form field type
-	'''
-	typecheck = isinstance if inheritance else lambda field, fieldclass: type(field) in list(fieldclass)
-	return [ fieldval for fieldname, fieldval in six.iteritems(fields) if typecheck(fieldval, fieldclass) ]
-
-
-def form_fieldnames(fields, fieldclass, inheritance=True):
-	'''	Retreive a list of form fieldnames associated with a particular field class
-	'''
-	typecheck = isinstance if inheritance else lambda field, fieldclass: type(field) in list(fieldclass)
-	return  ' '.join([ fieldname for fieldname, fieldval in six.iteritems(fields) if typecheck(fieldval, fieldclass) ])
-
-
-def widget_fields(fields, widgetclass, field_widget_property='widget', inheritance=True):
-	'''	Retrieve a list of all form fields associated with a specific form widget class
-		@input fields (dictionary): Dictionary of form fields to be searched for instances of the widget class
-		@input widgetclass (Widget class): Widget class to search for
-		@input inheritance (bool, default=True): Use isinstance (which supports for checking for inheritance)
-			when checking for the type of widget class. When False, performs a simple type check without
-			taking into account parent classes.
-		@returns list of form fields for the specified widget class
-	'''
-	typecheck = isinstance if inheritance else lambda field, widgetclass: type(field) in list(widgetclass)
-	return [ fieldval for fieldname, fieldval in six.iteritems(fields)
-		if typecheck(getattr(fieldval, field_widget_property, None), widgetclass) ]
-
-
-def widget_fieldnames(fields, widgetclass, field_widget_property='widget', prefix='',
-		template='%(prefix)s-%(fieldname)s', inheritance=True):
-	''' Retrieve a space separated list of all fieldnames associated with a specific widget class
-		@input fields (dictionary): Dictionary of form fields to be searched for instances of the widget class
-		@input widgetclass (Widget Class): Widget class to search for
-		@input inheritance (bool, default=true): Use isinstance (which supports for checking for inheritance)
-			when checking for the type of widget class. When false, just performs a simple type check without
-			taking into account parent classes.
-		@returns space separated list of the field names for the specified widget class
-	'''
-	typecheck = isinstance if inheritance else lambda field, widgetclass: type(field) in list(widgetclass)
-	widget_fieldnames = [ (template % ({ 'prefix' : prefix, 'fieldname' : fieldname}) if prefix else fieldname)
-		for fieldname in fields.keys()
-			if typecheck(getattr(fields.get(fieldname), field_widget_property, None), widgetclass) ]
-	return ' '.join(widget_fieldnames)
-
-
-
-# Helper functions for working with form instances
-
-def apply_object_operation(robject, operation, preop=None, postop=None, containers=(tuple, list)):
-	'''	Helper method which can be used to apply an operation to an object instance or an iterable 
-		(list, tuple) of model instances
-		@input rmodelinstance (model instance, or tuple/list of model instances)
-		@input operation: Operation to be applied
-		@callback preop (function): Callback function which fires prior to the operation being saved. Accepts a reference
-			to the model being saved as an input.
-		@callback postop (function): Callback function which fires after the model has been saved. Accepts a reference
-			to the model being saved as an input.
-		@input containers (classes which may contain model instances)
-	'''
-	if type(robject) in list(containers):
-		# Unpack iterables
-		each(lambda robjectinstance: apply_object_operation(robjectinstance, operation, preop, postop), robject)
-	else:
-		# Apply operations
-		if callable(preop): preop(robject)
-		operation(robject)
-		if callable(postop): postop(robject)
-
-
 
 # Backbone Model Form Classes
 
 class BackboneModelForm(forms.ModelForm):
-	''' ModelForm subclass that can be used with frontend Backbone.js applications. Includes properties for 
-		specifying field types. These can be used to initialize JavaScript widgets on the client.
+	''' ModelForm subclass that can be used with frontend Backbone.js applications. Includes helper methods and 
+		properties for specifying the types of fields available in form, managing related models, and for rendering
+		the field to a JavaScript microtemplate avaialble for use in frontend clients.
 
+		Form features:
+
+		1. 	Specifying fields available in the form. Includs helper properties for retrieving the names of field types.
+			These can be used to initialize JavaScript widgets on the client.
+		2. 	The save method has been modified so that it is able to work with related model fields (both foreign key)
+			and many to many.
+		3. 	Includes render methods that can be used to render the form using an internal template, and properties
+			that toggle whether the form should be rendered with field values (from an attached model instance)
+			or JavaScript microtemplate placeholder tags, for use in client-side rendering.
+		
 		@property cid (str): Client ID generated by Backbone.js model. 
 		@property render_template (str): Template to use when rendering the form.
+		@property jstemplate (bool, default=False): Toggles whether the form should be rendered with
+			values (jstemplate=False) or with JavaScript template placeholder values. When True,
+			fields will be returned with 
 	'''
 
 	render_template = None
+	render_jstemplate = False
 
 	def __init__(self, *args, **kwargs):
 		''' Initialize Backbone.js model form, modifies field attributes to better work with Backbone.js applications
@@ -130,6 +70,7 @@ class BackboneModelForm(forms.ModelForm):
 
 		# Retrieve render template for form
 		self.render_template = kwargs.pop('render_template', self.render_template)
+		self.render_jstemplate = kwargs.pop('render_jstemplate', self.render_jstemplate)
 
 		super(BackboneModelForm, self).__init__(*args, **kwargs)
 		
@@ -181,7 +122,9 @@ class BackboneModelForm(forms.ModelForm):
 				client side rendering. For Backbone forms using Underscore microtemplates,
 				these are '<%- fieldname %>'.
 		'''
+		# Render default options
 		if not template: template = self.render_template
+		if jstemplate is None: jstemplate = self.render_jstemplate
 		return render_to_string(template, {'form' : self})
 
 	@property
