@@ -12,11 +12,11 @@ from django.template import Context
 
 from django.utils.html import escape
 
-from . import apisettings as gapicodes
-from .helpers import gsetting, each
-from .errors import GuruValidationError, OperationError
+from .. import apisettings as gapicodes
+from ..helpers import gsetting, each
+from ..errors import GuruValidationError, OperationError
 
-from .widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
+from ..widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
 	AutocompleteSearch, AutocompleteSearchAdmin, GuruCalendarWidget
 
 
@@ -173,9 +173,13 @@ class BackboneModelForm(forms.ModelForm):
 			self.related_model_data = None
 			self.related_model_instances = None
 
-	def render(self, template=None):
+	def render(self, template=None, jstemplate=False):
 		'''	Render the form to HTML using a django template
 			@input template (str): Template to use when rendering the form
+			@input jstemplate (bool, default=False): Determines whether the form should
+				be rendered with field values or placeholder tags which can be used for 
+				client side rendering. For Backbone forms using Underscore microtemplates,
+				these are '<%- fieldname %>'.
 		'''
 		if not template: template = self.render_template
 		return render_to_string(template, {'form' : self})
@@ -296,6 +300,7 @@ class BackboneErrorList(ErrorList):
 		return errors
 
 
+# Guru Labs Related Model Fields
 
 class RelatedModelBaseField(forms.Field):
 	'''	Form field used as base for related fields. Provides methods for creating form classes from models
