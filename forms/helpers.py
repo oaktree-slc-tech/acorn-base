@@ -1,5 +1,6 @@
 import six
 
+from ..helpers import each
 
 
 # Helper methods for retrieving widgets and widget field names
