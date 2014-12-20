@@ -405,20 +405,6 @@ GuruLabs.Models.GuruCoreModel = Backbone.Model.extend({
 		GuruLabs.dataExchangeDefaultOptions(roptions, this);
 		var eoptions = _.pick(roptions, 'url', 'data');
 		GuruLabs.dataExchangeCallbacks(eoptions, roptions, this);
-		// _.extend(eoptions, {
-		//	success: function(rdata) {
-		//		bmodel.trigger(roptions.signalname+':'+roptions.signalname_success, rdata);
-		//		if (_.isFunction(roptions.success)) roptions.success(rdata);
-		//	},
-		//	error: function(jqxhr, textstatus, errorthrown) {
-		//		bmodel.trigger(roptions.signalname+':'+roptions.signalname_error, jqxhr, textstatus, errorthrown);
-		//		if (_.isFunction(roptions.error)) roptions.error(jqxhr, textstatus, errorthrown);
-		//	},
-		//	always: function() {
-		//		bmodel.trigger(roptions.signalname+':'+roptions.signalname_always);
-		//		if (_.isFunction(roptions.always)) roptions.always();
-		//	}
-		// });
 		this.trigger(roptions.signalname+':'+roptions.signalname_prep);
 		GuruLabs.postJSON(eoptions);
 	},

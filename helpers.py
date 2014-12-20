@@ -18,6 +18,15 @@ import guru.apisettings as gapicodes
 logger = logging.getLogger(__name__)
 
 
+def assignproperty(gobject, propname, propval):
+	'''	Assign the property name to the property value if the property value is a non-null value
+		@input gobject (object): Object to which the property should be assigned
+		@input propname (str): Property name
+		@input property value: Property value
+	'''
+	if propval is not None: setattr(gobject, propname, propval)
+
+
 def assignkey(dictobject, keyname, keyval):
 	''' Assign a value to a keyname in the specified dictionary object
 		@input dictobject (dictionary like object): Object to which the key/value should be assigned
