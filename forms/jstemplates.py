@@ -17,9 +17,9 @@ class JavaScriptMicroTemplateBoundField(BoundField):
 	jstemplate_field_value = '<%- data.{name} %>'
 	jstemplate_field_prefix = '<%- data.cid %>'
 	
-	def __init__(self, *args, **kwargs):
+	def __init__(self, field, name, *args, **kwargs):
 		self.jstemplate_field_value = kwargs.pop('jstemplate_field_value', self.jstemplate_field_value)
-		super(JavaScriptMicroTemplateBoundField, self).__init__(*args, **kwargs)
+		super(JavaScriptMicroTemplateBoundField, self).__init__(field, name, *args, **kwargs)
 
 	def value(self, *args, **kwargs):
 		'''	Create a JavaScript microtemplate for rendering the field value

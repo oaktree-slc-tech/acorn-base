@@ -127,12 +127,17 @@ class BackboneModelForm(forms.ModelForm):
 			returns a JavaScript template bond field, which can be used to generate a JS microtemplate
 			useful for client-side operations.
 		'''
-		# Return JavaScript microtemplate bound field
+		# Retrieve field, apply js template
+		field = self.fields.get(name)
+		if field is None:
+			raise KeyError("Key %r now found in '%s'" % (name, self.__class__.__name__))
+
+		# Mark render_jstemplate property of widget
+		if hasattr(field, 'widget'):
+			field.widget.render_jstemplate = self.render_jstemplate
+
+		# Render field as bound JS template class
 		if self.render_jstemplate:
-			try: field = self.fields[name]
-			except KeyError:
-				raise KeyError(
-					"Key %r not found in '%s'" % (name, self.__class__.__name__))
 			return self.render_jstemplate_templateclass(self, field, name)
 
 		# Return default bound field
