@@ -128,6 +128,13 @@ GuruLabs.str2bool = function(istring) {
 	return _.contains(GuruLabs._positive, istring.toLowerCase());
 }
 
+GuruLabs.str2array = function(istr, options) {
+	// Convert a string to an array, remove blank strings
+	options = options || {};
+	_.defaults(options, { split: ' ' });
+	return _.without((istr || '').split(options.split), '')
+}
+
 
 GuruLabs.bool2str_yes_no = function(bool) {
 	// Convert a boolean to a yes or no string value
