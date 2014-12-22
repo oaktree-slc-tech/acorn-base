@@ -238,7 +238,6 @@ GuruLabs.autocomplete_selector = '.autocomplete-search'
 GuruLabs.Collections.AutocompleteValueCollection = GuruLabs.Collections.BaseModelCollection.extend({
 	model: GuruLabs.Models.BaseModel,
 	json_output_type: 'id',
-	json_output_serveronly: true,
 });
 
 
