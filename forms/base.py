@@ -352,7 +352,7 @@ class RelatedModelBaseField(forms.Field):
 			errorlist =  { gapicodes.API_ERRORS : json.loads(modelform_instance.errors.as_json()) }
 			if modelform_instance.instance.pk:
 				# Update error list with object primary key
-				errorlist.update({ self.data_objectid_fieldname : modelform_instance.pk })
+				errorlist.update({ self.data_objectid_fieldname : modelform_instance.instance.pk })
 			if getattr(modelform_instance, gapicodes.API_CLIENT_ID, None):
 				# Update error list with object client ID
 				errorlist.update({ gapicodes.API_CLIENT_ID : 
@@ -361,13 +361,13 @@ class RelatedModelBaseField(forms.Field):
 
 		try: vdata = filter(lambda v: v is not None, map(validate_related_modeldata, value))
 		except Exception as err:
-			# Raise validation error 
+			# Raise validation error
 			raise forms.ValidationError('Unable to validate form data', code='invalid')
 
 		if vdata: raise GuruValidationError('Unable to validate form data', code='invalid', details=vdata)
 
 	def to_python(self, value):
-		'''	Create form instanes for the form fields that can be used for form validation
+		'''	Create form instances for the form fields that can be used for form validation
 		'''
 		pvalue = super(RelatedModelBaseField, self).prepare_value(value)
 		# Model form class to be used for data validation
@@ -467,6 +467,9 @@ class RelatedModelField(RelatedModelBaseField):
 
 class ManyToManyRelatedModelField(RelatedModelBaseField):
 	'''	Form field that can be used to validate data from a model which is connected via ManyToMany field.
+		For model data, the field can accept a list of primary keys (as string or integer objects),
+		a list of object data (which will validated and then turned into new model instances), or a mix of the two.
+
 		@callback pre_save: Optional callback that can be defined on the model which is invoked prior
 			to the model instance being saved. It provides access to the related model instance being saved
 			and the model's "parent" instance. Useful for cleaning up or modifying related
@@ -474,6 +477,14 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 				@input parent (Django model instance): "Parent" model to which the related model is associated
 				@input relatedmodel (Django model instance): Related model instance
 	'''
+	def to_python(self, value):
+		logger.info('Many to Many Related Model Field, Data Value: %r' % value)
+		return super(ManyToManyRelatedModelField, self).to_python(value)
+
+	def validate(self, value):
+		logger.info('Validate many to many related data: %r' % value)
+		super(ManyToManyRelatedModelField, self).validate(value)
+
 	def prepareRelatedModelData(self, parent, formdata):
 		''' Process form instances to model instances
 		'''
@@ -486,6 +497,9 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 		''' Save related model data back to an object instance
 		'''
 		related_manager = getattr(parent, self.formfield_name, None)
+
+		if not related_manager:
+			raise OperationError('Field is not a many to many field. Unable to attach model instance')
 
 		def save_modelinstance(rmodelinstance):
 			# Call pre_save callback
