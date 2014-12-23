@@ -341,6 +341,45 @@ class RelatedModelBaseField(forms.Field):
 		modelform_class = type('ModelForm', (BackboneModelForm, ), {'Meta' : meta})
 		return modelform_class
 
+	def getFieldModelClassAndModelFormClass(self):
+		''' Retrieve the model class and form for the field
+			@returns tuple with the model class (first entry) and the model form class (second entry)
+		'''
+		modelclass, modelform_class = self.modelclass, self.modelform
+		if modelclass and not modelform_class:	# Generate form from model class
+			try: related_link_field = self.relatedModelLinkField(modelclass)
+			except: related_link_field = None
+			modelform_class = self.createModelFormClass(modelclass,
+				exclude_fields=[related_link_field] if related_link_field else [])
+		elif not modelclass and modelform_class:	# Generate model class from form class
+			modelclass = getattr(getattr(modelform_class, 'Meta', None), 'model', None)
+		elif not modelclass and not modelform_class:
+			raise OperationError('Unable to validate related model data, no model class or modelform class supplied')
+		return modelclass, modelform_class
+
+	def to_python(self, value):
+		'''	Create form instances for the form fields that can be used for form validation
+		'''
+		pvalue = super(RelatedModelBaseField, self).prepare_value(value)
+		# Model form class to be used for data validation
+		modelclass, modelform_class = self.getFieldModelClassAndModelFormClass()
+
+		def generate_forminstance(fdata):
+			'''	Generate form instances that can be used to validate related models
+			'''
+			# Attempt to retrieve existing instance of object
+			try: gobject = modelclass.objects.get(pk=fdata.get(self.data_objectid_fieldname))
+			except modelclass.DoesNotExist: gobject = None
+			# Combine form data with model instance data
+			vdata = model_to_dict(gobject) if gobject else {}
+			vdata.update(fdata)
+			modelform_instance = modelform_class(vdata, instance=gobject)
+			return modelform_instance
+
+		try: return map(generate_forminstance, pvalue)
+		except Exception as err:
+			raise forms.ValidationError('Invalid data format')
+
 	def validate(self, value):
 		'''	Validate related model instances
 		'''
@@ -365,38 +404,6 @@ class RelatedModelBaseField(forms.Field):
 			raise forms.ValidationError('Unable to validate form data', code='invalid')
 
 		if vdata: raise GuruValidationError('Unable to validate form data', code='invalid', details=vdata)
-
-	def to_python(self, value):
-		'''	Create form instances for the form fields that can be used for form validation
-		'''
-		pvalue = super(RelatedModelBaseField, self).prepare_value(value)
-		# Model form class to be used for data validation
-		modelclass, modelform_class = self.modelclass, self.modelform
-		if modelclass and not modelform_class:	# Generate form from model class
-			try: related_link_field = self.relatedModelLinkField(modelclass)
-			except: related_link_field = None
-			modelform_class = self.createModelFormClass(modelclass,
-				exclude_fields=[related_link_field] if related_link_field else [])
-		elif not modelclass and modelform_class:	# Generate model class from form class
-			modelclass = getattr(getattr(modelform_class, 'Meta', None), 'model', None)
-		elif not modelclass and not modelform_class:
-			raise OperationError('Unable to validate related model data, no model class or modelform class supplied')
-
-		def generate_forminstance(fdata):
-			'''	Generate form instances that can be used to validate related models
-			'''
-			# Attempt to retrieve existing instance of object
-			try: gobject = modelclass.objects.get(pk=fdata.get(self.data_objectid_fieldname))
-			except modelclass.DoesNotExist: gobject = None
-			# Combine form data with model instance data
-			vdata = model_to_dict(gobject) if gobject else {}
-			vdata.update(fdata)
-			modelform_instance = modelform_class(vdata, instance=gobject)
-			return modelform_instance
-
-		try: return map(generate_forminstance, pvalue)
-		except Exception as err:
-			raise forms.ValidationError('Invalid data format')
 
 	def relatedModelLinkField(self, rmodelclass):
 		raise NotImplementedError('relatedModelLinkField has not yet been implemented')
@@ -469,6 +476,7 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 	'''	Form field that can be used to validate data from a model which is connected via ManyToMany field.
 		For model data, the field can accept a list of primary keys (as string or integer objects),
 		a list of object data (which will validated and then turned into new model instances), or a mix of the two.
+		When saving the model, all many to many related models for the field are first cleared and then reapplied.
 
 		@callback pre_save: Optional callback that can be defined on the model which is invoked prior
 			to the model instance being saved. It provides access to the related model instance being saved
@@ -478,20 +486,40 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 				@input relatedmodel (Django model instance): Related model instance
 	'''
 	def to_python(self, value):
-		logger.info('Many to Many Related Model Field, Data Value: %r' % value)
-		return super(ManyToManyRelatedModelField, self).to_python(value)
+		''' Create form instances for 
+		'''
+		# Model class and model form class
+		modelclass, modelform_class = self.getFieldModelClassAndModelFormClass()
+
+		# Create form instances for existing instances
+		def generate_existing_forminstance(pk):
+			# Retrieve model instance
+			try: return modelform_class(instance=modelclass.objects.get(pk=pk))
+			except modelclass.DoesNotExist:
+				raise forms.ValidationError(
+					'Unable to retrieve a model instance for primary key %r' % pk, code='invalid')
+		field_data = map(generate_existing_forminstance,
+			filter(lambda val: isinstance(val, six.string_types+(int, float)), value))
+
+		# Create form instances for new instances
+		new_instances = super(ManyToManyRelatedModelField, self).to_python(
+			filter(lambda val: not isinstance(val, six.string_types+(int, float)), value))
+		field_data.extend(new_instances)
+
+		return field_data
 
 	def validate(self, value):
-		logger.info('Validate many to many related data: %r' % value)
-		super(ManyToManyRelatedModelField, self).validate(value)
+		# Validate forms with bound data
+		super(ManyToManyRelatedModelField, self).validate(filter(lambda rform: rform.is_bound, value))
 
 	def prepareRelatedModelData(self, parent, formdata):
 		''' Process form instances to model instances
 		'''
-		return [rform.save(commit=False) for rform in formdata]
+		modeldata = [ rform.save(commit=False) if rform.is_bound else rform.instance
+			for rform in formdata ]
+		return modeldata
 
-	def relatedModelLinkField(self, rmodelclass):
-		return self.formfield_name
+	def relatedModelLinkField(self, rmodelclass): return self.formfield_name
 
 	def saveRelatedModelData(self, parent, modelinstances):
 		''' Save related model data back to an object instance
@@ -501,6 +529,10 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 		if not related_manager:
 			raise OperationError('Field is not a many to many field. Unable to attach model instance')
 
+		# Clear related objects in prep for their being reapplied
+		related_manager.clear()
+		related_models = []
+
 		def save_modelinstance(rmodelinstance):
 			# Call pre_save callback
 			if callable(getattr(self, 'pre_save', None)):
@@ -508,10 +540,9 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 			if hasattr(rmodelinstance, 'save'): rmodelinstance.save()
 
 		def related_many2many_relationship(rmodelinstance):
-			if rmodelinstance not in related_manager.all():
-				related_manager.add(rmodelinstance)
+			related_manager.add(rmodelinstance)
 
-		# Generate related objects, attach to parent object
+		# Generate related objects, attach to parent
 		apply_object_operation(modelinstances,
 			lambda modelinstance: apply_object_operation(
 				modelinstance, save_modelinstance, postop=related_many2many_relationship))
