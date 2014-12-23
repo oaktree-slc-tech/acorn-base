@@ -551,7 +551,7 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 
 		def related_many2many_relationship(rmodelinstance):
 			related_manager.add(rmodelinstance)
-			if callable(getattr(self, 'post_save', none)):
+			if callable(getattr(self, 'post_save', None)):
 				getattr(self, 'post_save')(parent, rmodelinstance)
 
 		# Generate related objects, attach to parent
