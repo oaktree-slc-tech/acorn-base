@@ -478,12 +478,22 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 		a list of object data (which will validated and then turned into new model instances), or a mix of the two.
 		When saving the model, all many to many related models for the field are first cleared and then reapplied.
 
-		@callback pre_save: Optional callback that can be defined on the model which is invoked prior
+		@callback pre_save: Optional callback that can be defined on the field which is invoked prior
 			to the model instance being saved. It provides access to the related model instance being saved
 			and the model's "parent" instance. Useful for cleaning up or modifying related
 			properties prior to saving. Signature:
 				@input parent (Django model instance): "Parent" model to which the related model is associated
 				@input relatedmodel (Django model instance): Related model instance
+		
+		@callback post_save: Optional callback that can be defined on the field which is invoked after
+			the model instance has been saved and attached to the parent model. It provides access to the related
+			model instance and the model's "parent" instance. Useful for triggering updates or changes after
+			a save has been completed. Signature:
+				@input parent (Django model instance): "Parent" to which the related model is associated
+				@input relatedmodel (Django model instance): Related model instance
+
+		@callback post_ops: Optional callback that is invoked after all field operations have been completed.
+			Provides access to the parent model and all model instances.
 	'''
 	def to_python(self, value):
 		''' Create form instances for 
@@ -541,8 +551,14 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 
 		def related_many2many_relationship(rmodelinstance):
 			related_manager.add(rmodelinstance)
+			if callable(getattr(self, 'post_save', none)):
+				getattr(self, 'post_save')(parent, rmodelinstance)
 
 		# Generate related objects, attach to parent
 		apply_object_operation(modelinstances,
 			lambda modelinstance: apply_object_operation(
 				modelinstance, save_modelinstance, postop=related_many2many_relationship))
+
+		# Invoke post_ops callback
+		if callable(getattr(self, 'post_ops', None)):
+			getattr(self, 'post_ops')(parent, modelinstances)
