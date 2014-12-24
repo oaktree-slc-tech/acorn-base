@@ -504,7 +504,8 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 		var mjson = Backbone.Model.prototype.toJSON.apply(this, [options,]);
 		if (options.related) {
 			_.each(this.related, function(rcollection, rname){
-				mjson[rname] =  rcollection.toJSON(_.extend(options.related_options[rname] || {}, _.pick(options, 'jstypes')));
+				mjson[rname] =  rcollection.toJSON(_.extend(
+					options.related_options[rname] || {}, _.pick(options, 'jstypes')));
 			});
 		}
 		if (this.isNew()) mjson.cid = this.cid;
