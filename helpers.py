@@ -121,17 +121,31 @@ def str2bool(boolval):
 	return False
 
 
-def datetime2str(dateobject):
+def datetime2str(dateobject, datetime_format=None):
 	'''	Convert a datetime object to a string, uses the project DATETIME_FORMAT setting
 		by default with a fallback to the ISO datetime string format specified in guru/apisettings
 		if the DATETIME_FORMAT global is not defined in the Django settings module.
 		@input dateboject (datetime.datetime): Datetime object to be converted to string
 	'''
-	if isinstance(dateobject, (datetime.datetime, datetime.date)):
+	# Date/time format
+	if not datetime_format:
 		datetime_format = gsetting('DATESTRING_FORMAT', None) if gsetting('DATETIME_FORMAT', None) \
 			else gapicodes.DATESTRING_FORMAT
+	if isinstance(dateobject, (datetime.datetime, datetime.date)):
 		return dateobject.strftime(datetime_format)
 	raise TypeError('Unable to convert dateboject to string, wrong type')
+
+
+def str2datetime(datestr, datetime_format=None):
+	'''	Convert a date/time string to a datetime object. Uses the project DATETIME_FORMAT setting
+		by a default with a fallback to the ISO datetime string format specified in guru/apisettings
+		if the DATETIME_FORMAT global is not defined in the Django settings module.
+	'''
+	# Date/time format
+	if not datetime_format:
+		datetime_format = gsetting('DATESTRING_FORMAT', None) if gsetting('DATETIME_FORMAT', None) \
+			else gapicodes.DATESTRING_FORMAT
+	return datetime.strptime(datestr, datetime_format)
 
 
 def file_identifer(filename, length=10, gprefix='guru'):
