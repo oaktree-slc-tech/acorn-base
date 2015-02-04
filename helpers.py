@@ -1,5 +1,5 @@
 #! Guru Labs Helper Methods and Decorators
-import os, random, string, datetime, json, calendar, traceback, urlparse, logging
+import os, random, re, string, datetime, json, calendar, traceback, urlparse, logging
 from functools import wraps
 
 from django.conf import settings
@@ -53,6 +53,21 @@ def gsetting(name, default=None): return getattr(settings, name, default)
 
 def unixtimestamp(dateobj): return calendar.timegm(dateobj.utctimetuple())
 
+
+def decimal2hexstr(val, digits=0):
+	'''	Create a hexadecimal encoded string from a decimal based integer value
+		@input value: Value from which the the hexadecimal string should be created
+		@input digits (int, defaul=0, no digit padding): Minimum number of digits for which 
+			the value should be padded. The default is 0 (no padding). Examples: 2 digits of
+			padding 01, three digits of padding 001, four digits of padding 0001.
+
+		@returns a hexadecimal encoded string of the value (with potential padding applied)
+	'''
+	hval = hex(val)[2:]
+	if digits:
+		if digits - len(hval) > 0:
+			hval = ('0'*(digits-len(hval)))+hval
+	return hval
 
 def create_token(token_length=gapicodes.TOKEN_LENGTH,
 		token_chars=string.ascii_letters+string.digits, prefix=''):
@@ -202,6 +217,7 @@ def user_displayname(user):
 	'''
 	return user.get_full_name() or user.__unicode__()
 
+
 def encode_request_META_keyname(keyname, prefix='HTTP_'):
 	'''	Create a META encoded keyname which might be used to add or remove keys
 		from a Django request META dictionary. THe keys are converted to META keys
@@ -214,6 +230,9 @@ def encode_request_META_keyname(keyname, prefix='HTTP_'):
 		@returns meta_keyname (str)
 	'''
 	return prefix+keyname.upper().replace('-', '_')
+
+
+re_newlines_tabs = re.compile(r'[\t\n\r]')
 
 
 # Helper methods for testing
