@@ -58,6 +58,7 @@ API_OBJECT_TYPE = 'object-type'
 # API - Error Codes
 API_JSON_PARSE_ERROR = 'error-parse-JSON'
 API_AUTH_ERROR = 'error-authorization'
+API_OP_ERROR = 'error-operation'
 
 # API - Update URL Codes
 API_CREATE_URL = 'href-create'

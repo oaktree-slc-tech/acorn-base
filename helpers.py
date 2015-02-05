@@ -113,19 +113,24 @@ def site_fullurl(resource_url=''):
 	return urlparse.urlunparse((scheme, netloc, durl.path, '', '', ''))
 
 
+CONVERT2INT_EMSG = 'Unable to convert object to integer'
+
 def convert2int(value):
 	''' Convert value to an integer
 	'''
 	# Convert value to integer
 	if type(value) == int: pass
-	else: value = int(value)
+	else:
+		try: value = int(value)
+		except Exception as err:
+			raise OperationError(CONVERT2INT_EMSG, error_code=gapicodes.API_OP_ERROR,
+				user_message=CONVERT2INT_EMSG, http_code=409, 
+				details='Error: %s\n\nTraceback: %r' % (str(err), traceback.format_exc()))
 	
 	# Verify conversion
 	if type(value) != int:
-		raise OperationError('Unable to convert object to integer',
-			error_code='incomplete-operation',
-			user_message='Unable to convert the value to an integer',
-			http_code=409)
+		raise OperationError(CONVERT2INT_EMSG, error_code=gapicodes.API_OP_ERROR,
+			user_message=CONVERT2INT_EMSG, http_code=409)
 
 	return value
 

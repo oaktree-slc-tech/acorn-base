@@ -425,6 +425,7 @@ GuruLabs.Models.GuruCoreModel = Backbone.Model.extend({
 
 });
 
+
 GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 	// Base model from which all other Guru Labs models inherit
 
