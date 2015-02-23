@@ -248,15 +248,18 @@ class BackboneModelForm(forms.ModelForm):
 			
 			# Prepare related model data
 			for rfieldname in self.related_model_data.keys():
-				rfield = self.fields.get(rfieldname)
-				self.related_model_instances[rfieldname] = rfield.prepareRelatedModelData(
-					gobject, self.related_model_data.get(rfieldname, []))
+
+				# Ensure related model data present
+				if self.related_model_data.get(rfieldname) is not None:
+					rfield = self.fields.get(rfieldname)
+					self.related_model_instances[rfieldname] = rfield.prepareRelatedModelData(
+						gobject, self.related_model_data.get(rfieldname, []))
 
 			# Save parent object (if not already present in database)
 			if not gobject.pk: gobject.save()
 			
 			# Save related models
-			for rfieldname in self.related_model_data.keys():
+			for rfieldname in self.related_model_instances.keys():
 				# Retrieve related model field
 				rfield = self.fields.get(rfieldname)
 				rfield.saveRelatedModelData(gobject, self.related_model_instances.get(rfieldname, []))
@@ -498,6 +501,9 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 	def to_python(self, value):
 		''' Create form instances for 
 		'''
+		# Return None when no values provided
+		if value is None: return value
+
 		# Model class and model form class
 		modelclass, modelform_class = self.getFieldModelClassAndModelFormClass()
 
@@ -520,14 +526,14 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 
 	def validate(self, value):
 		# Validate forms with bound data
-		super(ManyToManyRelatedModelField, self).validate(filter(lambda rform: rform.is_bound, value))
+		if value is not None:
+			super(ManyToManyRelatedModelField, self).validate(filter(lambda rform: rform.is_bound, value))
 
 	def prepareRelatedModelData(self, parent, formdata):
 		''' Process form instances to model instances
 		'''
-		modeldata = [ rform.save(commit=False) if rform.is_bound else rform.instance
+		return [ rform.save(commit=False) if rform.is_bound else rform.instance
 			for rform in formdata ]
-		return modeldata
 
 	def relatedModelLinkField(self, rmodelclass): return self.formfield_name
 
