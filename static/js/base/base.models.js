@@ -80,7 +80,6 @@ GuruLabs.preparePathArray = function(pathstr) {
 	if (_.isString(pathstr)) patharray = pathstr.split('.');
 	else if (_.isArray(pathstr)) patharray = pathstr;
 	else {
-		console.log(pathstr);
 		throw new Error('preparePathArray: pathstr must be a string in dot notation or array');
 	}
 	return patharray;
