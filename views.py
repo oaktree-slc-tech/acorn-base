@@ -320,6 +320,11 @@ class GuruApiRestView(GuruApiBaseView):
 
 		return operation_results(response, badrequest=True)
 
+	def patch(self, request, objectid):
+		'''	Update an existing model definition
+		'''
+		return self.put(request, objectid)
+
 	def delete(self, request, objectid):
 
 		# Retrieve object
