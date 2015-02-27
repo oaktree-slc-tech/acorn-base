@@ -43,6 +43,16 @@ def each(fn, items):
 	'''
 	if not callable(fn): raise ValueError('Fn must be a callable function')
 	for item in items: fn(item)
+
+
+def pick(gobject, gkeys):
+	'''	Return a dictionary which includes the property values from the object listed in gkeys
+		@input gobject (Python object)
+		@input gkeys (list): List of property values to be retrieved from the object
+		@returns dict: property names, values
+	'''
+	gobjectvalues = map(lambda gkey: getattr(gobject, gkey, None), gkeys)
+	return dict((gkey, gobjectvalues[i]) for i, gkey in enumerate(gkeys) if gobjectvalues[i] is not None)
 	
 
 POSITIVE = ('true', 'yes', 'affirmative', 'yup', '1', 'y', 't')
