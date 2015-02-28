@@ -9,7 +9,7 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	attr_active_class: 'active-class',
 	attr_inactive_class: 'inactive-class',
 	attr_alt_class: 'alt-class',
-})
+});
 
 
 // Helper functions
@@ -276,9 +276,7 @@ GuruLabs.Views.BaseModelView = GuruLabs.Views.BaseView.extend({
 		//			faded from view, but before it is removed from the DOM.
 		options = options || {};
 		var view = this;
-		_.defaults(options, {
-			afterFadeout : function() { },
-		});
+		_.defaults(options, { afterFadeout : function() { }, });
 		view.$el.fadeOut(function(){
 			if (_.isFunction(options.afterFadeout)) options.afterFadeout();
 			view.remove();
