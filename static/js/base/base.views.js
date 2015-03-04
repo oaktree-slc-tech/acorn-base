@@ -66,6 +66,14 @@ GuruLabs.model_toJSON = function(rmodel, rcallback, options) {
 	return function() { rcallback(rmodel.toJSON({ jstypes: options.jstypes, })); }
 }
 
+GuruLabs.css3AnimationCallback = function(el, callback) {
+	// 	Attach a callback to a CSS3 animation event
+	//	@input el (jQuery element reference, required): Element to which the callback should be applied
+	//	@input callback (function): Callback to be attached to the animation
+	el.one('animationend webkitAnimationEnd mozAnimationEnd MSAnimationEnd oAnimationEnd '
+		+ 'webkitTransitionEnd otransitionend oTransitionEnd msTransitionEnd transitionend', callback);
+}
+
 GuruLabs.css3Animation = function(options) {
 	// 	Attach a CSS animation to an element
 	//	@input options (default={}): Options for the animation
@@ -82,13 +90,12 @@ GuruLabs.css3Animation = function(options) {
 	if (!_.isString(options.animation_class))
 		throw new Error('css_animation: Unable to apply animation, no animation string supplied.');
 	// Apply callback to run after the animation completes
-	options.el.one('animationend webkitAnimationEnd mozAnimationEnd MSAnimationEnd oAnimationEnd',
-		function() {
-			// Trigger after_animation callback
-			if (_.isFunction(options.after_animation)) options.after_animation();
-			// Remove class at the end of the animation so it can be reapplied
-			options.el.removeClass(options.animation_class);
-		});
+	GuruLabs.css3AnimationCallback(options.el, function() {
+		// Trigger after_animation callback
+		if (_.isFunction(options.after_animation)) options.after_animation();
+		// Remove class at the end of the animation so it can be reapplied
+		options.el.removeClass(options.animation_class);
+	});
 	options.el.addClass(options.animation_class).show();
 }
 
