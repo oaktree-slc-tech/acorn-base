@@ -140,14 +140,24 @@ class GuruApiBaseView(View):
 
 		return formclass
 
-	def prepareModelData(self, instance, request_data):
+	def getModelJsonData(self, instance, request):
+		'''	Convert model instance data to JSON (dictionary)
+
+			@input instance (model instance or None): Model instance for which the data should be converted.
+			@input request (Django requst): Request object
+		'''
+		return model_to_dict(instance) if instance else {}
+
+	def prepareModelData(self, instance, request_data, request):
 		'''	Convert model instance data to a form which can be validated by a view form
-			@input instance (model instance of None): Model instance for which the data should be prepared.
+
+			@input instance (model instance or None): Model instance for which the data should be prepared.
 			@input request_data (dict): Dictionary of values which are to be updated on the model instance
+			@input request (Django request): Request associated with the mdoel isntance and request data
 			returns dict
 		'''
 		# Convert model data to dictionary
-		odata = model_to_dict(instance) if instance else {}
+		odata = self.getModelJsonData(instance, request)
 		# Add request data to object data
 		odata.update(request_data)
 		return odata
@@ -164,7 +174,7 @@ class GuruApiBaseView(View):
 		'''
 		# Return an instantiated form class to verify the data
 		return self.getFormClass(request)(
-			self.prepareModelData(instance, request_data), instance=instance)
+			self.prepareModelData(instance, request_data, request), instance=instance)
 
 	def validateData(self, request, object_data, objectid=None):
 		''' Validate the data from a REST request
@@ -280,7 +290,7 @@ class GuruApiRestView(GuruApiBaseView):
 		try: gobject = self.getObject(objectid)
 		except self.model.DoesNotExist as err: return page_not_found(request)
 
-		return HttpResponse(json.dumps(model_to_dict(gobject)))
+		return HttpResponse(json.dumps(self.getModelJsonData(gobject, request)))
 
 	def put(self, request, objectid):
 		''' Update model instance attribute. Model data should be sent as JSON
