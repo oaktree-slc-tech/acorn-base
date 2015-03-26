@@ -150,7 +150,8 @@ def convert2int(value):
 def str2bool(boolval):
 	'''Convert the string value to an boolean'''
 	if type(boolval) is bool: return boolval
-	if boolval.lower() in POSITIVE: return True
+	if callable(getattr(boolval, 'lower', None)):
+		if boolval.lower() in POSITIVE: return True
 	return False
 
 

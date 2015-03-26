@@ -201,7 +201,7 @@ class GuruApiBaseView(View):
 
 		'''
 		# Retrieve object from database
-		if objectid: gobject = self.getObject(objectid)
+		if objectid: gobject = self.getObject(objectid, request)
 		else: gobject = None
 		
 		# Create form instance to be validated
@@ -298,7 +298,7 @@ class GuruApiRestView(GuruApiBaseView):
 		''' Retrieve a model instance encoded as JSON
 		'''
 
-		try: gobject = self.getObject(objectid)
+		try: gobject = self.getObject(objectid, request)
 		except self.model.DoesNotExist as err: return page_not_found(request)
 
 		return HttpResponse(json.dumps(self.getModelJsonData(gobject, request)))
