@@ -117,6 +117,8 @@ class GuruApiBaseView(View):
 
 	def __init__(self, *args, **kwargs):
 		super(GuruApiBaseView, self).__init__(*args, **kwargs)
+		if not self.model:
+			raise ValueError('Unable to initialize GuruApiBaseView: invalid model class %r' % self.model)
 
 	def getObjectManager(self, request=None):
 		'''	Retrieve the object manager for the model managed by the view
