@@ -118,9 +118,20 @@ class GuruApiBaseView(View):
 	def __init__(self, *args, **kwargs):
 		super(GuruApiBaseView, self).__init__(*args, **kwargs)
 
-	def getObject(self, objectid):
-		'''Retrieve a specific instance of the model'''
-		return self.model.objects.get(**{ self.model_objectid_fieldname : objectid })
+	def getObjectManager(self, request=None):
+		'''	Retrieve the object manager for the model managed by the view
+			@input request (Django request, default=None): View request
+			@returns Django model object manager
+		'''
+		return self.model.objects
+
+	def getObject(self, objectid, request=None):
+		'''	Retrieve a specific instance of the model
+			@input objectid (str): Object ID/primary key
+			@input request (Django request, default=None): View request
+			@returns Django model instance
+		'''
+		return self.getObjectManager(request).get(**{ self.model_objectid_fieldname : objectid })
 
 	def getFormClass(self, request):
 		'''	Retrieve the form class for the view
