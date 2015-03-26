@@ -10,7 +10,7 @@ from django.forms.models import model_to_dict
 
 from .auth import secure_signature_cleanup
 
-from .helpers import each, assignkey, parse_request, operation_results
+from .helpers import each, assignkey, parse_request, operation_results, GuruLabsJsonEncoder
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
 from .errors import operation_error
 
@@ -43,7 +43,7 @@ def object_lookup(request, lookupQuery=None, objectData=None, response=None, **k
 	results = lookupQuery(d, **kwargs)
 	# Return search data
 	response['results'] = map(objectData, results)
-	return HttpResponse(json.dumps(response))
+	return HttpResponse(json.dumps(response), cls=GuruLabsJsonEncoder)
 
 
 # REST Views - Guru API
@@ -303,7 +303,7 @@ class GuruApiRestView(GuruApiBaseView):
 		try: gobject = self.getObject(objectid, request)
 		except self.model.DoesNotExist as err: return page_not_found(request)
 
-		return HttpResponse(json.dumps(self.getModelJsonData(gobject, request)))
+		return HttpResponse(json.dumps(self.getModelJsonData(gobject, request), cls=GuruLabsJsonEncoder))
 
 	def put(self, request, objectid):
 		''' Update model instance attribute. Model data should be sent as JSON

@@ -1,5 +1,5 @@
 #! Guru Labs Helper Methods and Decorators
-import os, random, re, string, datetime, json, calendar, traceback, urlparse, logging
+import os, random, re, string, datetime, json, calendar, traceback, urlparse, logging, json
 from functools import wraps
 
 from django.conf import settings
@@ -252,6 +252,20 @@ def encode_request_META_keyname(keyname, prefix='HTTP_'):
 
 
 re_newlines_tabs = re.compile(r'[\t\n\r]')
+
+
+# Helper methods for encoding JSON (encodes datetimes)
+class GuruLabsJsonEncoder(json.JSONEncoder):
+
+	datetime_format = gsetting('DATESTRING_FORMAT', None) or gapicodes.DATESTRING_FORMAT
+
+	def default(self, obj):
+		''' Encode datetime objects to a string representation
+		'''
+		if isinstance(obj, (datetime.datetime, datetime.date)):
+			return datetime2str(obj, self.datetime_format)
+
+		return super(GuruLabsJsonEncoder, self).default(self, obj)
 
 
 # Helper methods for testing
