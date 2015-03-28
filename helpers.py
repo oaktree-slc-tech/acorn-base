@@ -1,6 +1,7 @@
 #! Guru Labs Helper Methods and Decorators
 import os, random, re, string, datetime, json, calendar, traceback, urlparse, logging, json
 from functools import wraps
+from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -256,6 +257,9 @@ re_newlines_tabs = re.compile(r'[\t\n\r]')
 
 # Helper methods for encoding JSON (encodes datetimes)
 class GuruLabsJsonEncoder(json.JSONEncoder):
+	'''	Expanded JSON encoder that offers support for both date time objects and decimal values.
+		Date time objects are converted to ISO8601 strings. Decimals are converted to floats.
+	'''
 
 	datetime_format = gsetting('DATESTRING_FORMAT', None) or gapicodes.DATESTRING_FORMAT
 
@@ -264,6 +268,7 @@ class GuruLabsJsonEncoder(json.JSONEncoder):
 		'''
 		if isinstance(obj, (datetime.datetime, datetime.date)):
 			return datetime2str(obj, self.datetime_format)
+		elif isinstance(obj, Decimal): return float(obj)
 
 		return super(GuruLabsJsonEncoder, self).default(self, obj)
 
