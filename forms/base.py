@@ -48,6 +48,9 @@ class GuruCoreForm(forms.ModelForm):
 	def __init__(self, *args, **kwargs):
 		'''	Initialize form
 		'''
+		# If no error_class, specified, substitute GuruCoreErrorList for ErrorList
+		if not kwargs.get('error_class'): kwargs['error_class'] = GuruCoreErrorList
+		
 		super(GuruCoreForm, self).__init__(*args, **kwargs)
 
 		# Add a model fieldname property to form widgets if the form uses a prefix

@@ -60,8 +60,6 @@ class BackboneModelForm(GuruCoreForm):
 				use the "name" attribute to retrieve an initialize JavaScript views. model-fieldname helps to maintain the
 				client side model attributes without distortion in cases where a form prefix is being used.
 		'''
-		# If no error_class, specified, substitute GuruCoreErrorList for ErrorList
-		if not kwargs.get('error_class'): kwargs['error_class'] = GuruCoreErrorList
 
 		# Retrieve render template for form
 		self.render_template = kwargs.pop('render_template', self.render_template)
