@@ -182,6 +182,23 @@ def str2datetime(datestr, datetime_format=None):
 			else gapicodes.DATESTRING_FORMAT
 	return datetime.strptime(datestr, datetime_format)
 
+def hex2rgb(hexvalue):
+	'''	Convert hexadecimal encoded color string to RGB. Accounts for CSS RGB values such as 0, #999, and #fff;
+		which would be rendered as black, medium gray, and white.
+
+		@input hexvalue (str, ex: '#ffffff'): hexadecimal encoded color string to convert to RGB
+		@returns tuple RGB encoded triplet (RGB)
+	'''
+	if '#' in hexvalue:
+		hexvalue = hexvalue.strip('#')
+	hexlen = len(hexvalue)
+	if hexlen == 1:
+		rgbval = int(hexvalue, 16)*17
+		return (rgbval, rgbval, rgbval)
+	if hexlen == 3:
+		return tuple(int(hexvalue[i:i+1], 16)*17 for i in range(0, hexlen))
+	return tuple(int(hexvalue[i:i + hexlen // 3], 16) for i in range(0, hexlen, hexlen // 3))
+
 
 def file_identifer(filename, length=10, gprefix='guru'):
 	''' Creates a semi-randomized filename that can be used when uploading files
