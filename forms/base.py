@@ -248,46 +248,52 @@ class RelatedModelBaseField(forms.Field):
 		# Model form class to be used for data validation
 		modelclass, modelform_class = self.getFieldModelClassAndModelFormClass()
 
-		def generate_forminstance(fdata):
-			'''	Generate form instances that can be used to validate related models
-			'''
-			# Attempt to retrieve existing instance of object
-			try: gobject = modelclass.objects.get(pk=fdata.get(self.data_objectid_fieldname))
-			except modelclass.DoesNotExist: gobject = None
-			# Combine form data with model instance data
-			vdata = model_to_dict(gobject) if gobject else {}
-			vdata.update(fdata)
-			modelform_instance = modelform_class(vdata, instance=gobject)
-			return modelform_instance
+		if pvalue is not None:
+			
+			def generate_forminstance(fdata):
+				'''	Generate form instances that can be used to validate related models
+				'''
+				# Attempt to retrieve existing instance of object
+				try: gobject = modelclass.objects.get(pk=fdata.get(self.data_objectid_fieldname))
+				except modelclass.DoesNotExist: gobject = None
+				# Combine form data with model instance data
+				vdata = model_to_dict(gobject) if gobject else {}
+				vdata.update(fdata)
+				modelform_instance = modelform_class(vdata, instance=gobject)
+				return modelform_instance
 
-		try: return map(generate_forminstance, pvalue)
-		except Exception as err:
-			raise forms.ValidationError('Invalid data format')
+			try: return map(generate_forminstance, pvalue)
+			except Exception as err:
+				raise forms.ValidationError('Invalid data format')
+
+		return pvalue
 
 	def validate(self, value):
 		'''	Validate related model instances
 		'''
-		def validate_related_modeldata(modelform_instance):
-			'''	Validate instances of the related models
-			'''
-			if modelform_instance.is_valid(): return None
-			# Compile error list
-			errorlist =  { gapicodes.API_ERRORS : json.loads(modelform_instance.errors.as_json()) }
-			if modelform_instance.instance.pk:
-				# Update error list with object primary key
-				errorlist.update({ self.data_objectid_fieldname : modelform_instance.instance.pk })
-			if getattr(modelform_instance, gapicodes.API_CLIENT_ID, None):
-				# Update error list with object client ID
-				errorlist.update({ gapicodes.API_CLIENT_ID : 
-					getattr(modelform_instance, gapicodes.API_CLIENT_ID, None) })
-			return errorlist
+		if value is not None:
+			
+			def validate_related_modeldata(modelform_instance):
+				'''	Validate instances of the related models
+				'''
+				if modelform_instance.is_valid(): return None
+				# Compile error list
+				errorlist =  { gapicodes.API_ERRORS : json.loads(modelform_instance.errors.as_json()) }
+				if modelform_instance.instance.pk:
+					# Update error list with object primary key
+					errorlist.update({ self.data_objectid_fieldname : modelform_instance.instance.pk })
+				if getattr(modelform_instance, gapicodes.API_CLIENT_ID, None):
+					# Update error list with object client ID
+					errorlist.update({ gapicodes.API_CLIENT_ID : 
+						getattr(modelform_instance, gapicodes.API_CLIENT_ID, None) })
+				return errorlist
 
-		try: vdata = filter(lambda v: v is not None, map(validate_related_modeldata, value))
-		except Exception as err:
-			# Raise validation error
-			raise forms.ValidationError('Unable to validate form data', code='invalid')
+			try: vdata = filter(lambda v: v is not None, map(validate_related_modeldata, value))
+			except Exception as err:
+				# Raise validation error
+				raise forms.ValidationError('Unable to validate form data', code='invalid')
 
-		if vdata: raise GuruValidationError('Unable to validate form data', code='invalid', details=vdata)
+			if vdata: raise GuruValidationError('Unable to validate form data', code='invalid', details=vdata)
 
 	def relatedModelLinkField(self, rmodelclass):
 		raise NotImplementedError('relatedModelLinkField has not yet been implemented')
