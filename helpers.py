@@ -182,6 +182,7 @@ def str2datetime(datestr, datetime_format=None):
 			else gapicodes.DATESTRING_FORMAT
 	return datetime.strptime(datestr, datetime_format)
 
+
 def hex2rgb(hexvalue):
 	'''	Convert hexadecimal encoded color string to RGB. Accounts for CSS RGB values such as 0, #999, and #fff;
 		which would be rendered as black, medium gray, and white.
@@ -198,6 +199,18 @@ def hex2rgb(hexvalue):
 	if hexlen == 3:
 		return tuple(int(hexvalue[i:i+1], 16)*17 for i in range(0, hexlen))
 	return tuple(int(hexvalue[i:i + hexlen // 3], 16) for i in range(0, hexlen, hexlen // 3))
+
+
+def rgb2hex(rgbvalue):
+	'''	Convert RGB encoded tuple to hex encoded string.
+		@input rgbvalue (tuple rgb triplet, example: (75, 25, 30)): RGB values as a tuple
+		@returns hex encoded string
+	'''
+
+	if not isinstance(rgbvalue, tuple) or not len(rgbvalue) == 3:
+		raise ValueError('Unable to convert rgb value %r to hex, must be a RGB triplet encoded as a tuple' 
+			% (rgbvalue if not isinstance(rgbvalue, tuple) else (rgbvalue,)))
+	return '#%02x%02x%02x' % rgbvalue
 
 
 def file_identifer(filename, length=10, gprefix='guru'):
