@@ -161,12 +161,12 @@ class GuruApiBaseView(View):
 		'''
 		return model_to_dict(instance) if instance else {}
 
-	def prepareModelData(self, instance, request_data, request):
+	def prepareModelData(self, instance, request_data, request=None):
 		'''	Convert model instance data to a form which can be validated by a view form
 
 			@input instance (model instance or None): Model instance for which the data should be prepared.
 			@input request_data (dict): Dictionary of values which are to be updated on the model instance
-			@input request (Django request): Request associated with the mdoel isntance and request data
+			@input request (Django request, default=None): Request associated with the mdoel isntance and request data
 			returns dict
 		'''
 		# Convert model data to dictionary
