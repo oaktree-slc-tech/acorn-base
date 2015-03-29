@@ -21,7 +21,7 @@ from ..errors import GuruValidationError, OperationError
 from ..widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
 	AutocompleteSearch, AutocompleteSearchAdmin, GuruCalendarWidget
 
-from .base import GuruCoreForm, GuruCoreErrorList
+from .base import GuruCoreForm, GuruCoreErrorList, GuruCoreInlineFormset
 from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldnames, apply_object_operation
 from .jstemplates import JavaScriptMicroTemplateBoundField
 
