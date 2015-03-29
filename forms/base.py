@@ -146,7 +146,7 @@ class GuruCoreForm(forms.ModelForm):
 				rfield.saveRelatedModelData(gobject, self.related_model_instances.get(rfieldname, []))
 
 
-class GuruCoreInlineFormset(BaseInlineFormset):
+class GuruCoreInlineFormset(BaseInlineFormSet):
 	'''	BaseInlineFormset subclass that can be used with frontend Backbone.js or Angular applications.
 		Provides validation methods which can be used with JSON data.
 	'''
