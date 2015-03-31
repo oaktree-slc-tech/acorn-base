@@ -183,6 +183,30 @@ class GuruCoreErrorList(ErrorList):
 		return errors
 
 
+# Fields designed for working with built-in models
+
+class UserModelChoiceField(forms.ModelChoiceField):
+	'''	Custom ModelChoiceField designed to work with the built-in Django user model which allows
+		for the field value to either be the model primary key (ModelChoiceField default) or 
+		a secondary field. By default the username is used for secondary field lookup. It is possible
+		to alter the field by modifying the user_field_lookup property of the class (or by )
+	'''
+
+	user_field_lookup = 'username'
+
+	def __init__(self, *args, **kwargs):
+		self.user_field_lookup = kwargs.pop('user_field_lookup', self.user_field_lookup)
+		super(UserModelChoiceField, self).__init__(*args, **kwargs)
+
+	def to_python(self, value):
+		'''	Attempt to retrieve the user model using the username (first) or primary key (second)
+		'''
+		try: return self.queryset.get(**{self.user_field_lookup or 'pk': value})
+		except (ValueError, TypeError, self.queryset.model.DoesNotExist): pass
+		except Exception as err: raise err
+		return super(UserModelChoiceField, self).to_python(value)
+
+
 # Guru Labs Related Model Fields
 
 class RelatedModelBaseField(forms.Field):
