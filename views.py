@@ -216,12 +216,24 @@ class GuruApiBaseView(View):
 		
 		# Validate data
 		if forminstance.is_valid():
-			gobject = forminstance.save()
+			gobject = self.saveObjectData(request, forminstance, vargs, vkwargs)
 			opdetails = getattr(forminstance, 'opdetails', {})
 			return gobject, gapicodes.API_SUCCESS, opdetails
 
 		raise OperationError('Unable to validate data', 
 			details=json.loads(forminstance.errors.as_json()))
+
+	def saveObjectData(self, request, forminstance, vargs=None, vkwargs=None):
+		'''	Save object data (via form instance) and perform any additional processing
+			
+			@input request (WSGI request object)
+			@input forminstance (Django form): Django form instance to be saved
+			@input vargs (tuple): Tuple of the view arguments
+			@input vkwargs (kwargs): Tuple of the view keyword arguments
+			
+			@returns model instance
+		'''
+		return forminstance.save()
 
 
 class GuruApiCreateView(GuruApiBaseView):
