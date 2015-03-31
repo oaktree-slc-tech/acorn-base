@@ -305,7 +305,7 @@ class GuruLabsJsonEncoder(json.JSONEncoder):
 
 # Helper methods for testing
 
-def create_testuser(username, password=create_token(20), 
+def create_testuser(username, password=None, 
 		fname='Guru', lname='Admin', email='admin@gurulabs.com',
 		staff=False, suser=False, dbcommit=True):
 	''' Create a user which appropriate for using in Django automated testing
@@ -323,6 +323,7 @@ def create_testuser(username, password=create_token(20),
 
 		@returns : user_object, password
 	'''
+	if password is None: password = create_token(20)
 	testuser = User.objects.create(username=username, first_name=fname, last_name=lname,
 		is_staff=staff, is_superuser=suser, email=email)
 	testuser.set_password(password)

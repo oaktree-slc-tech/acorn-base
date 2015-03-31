@@ -64,8 +64,7 @@ class GuruCoreForm(forms.ModelForm):
 			self.cid = args[0].get(gapicodes.API_CLIENT_ID)
 		
 		# Determine if there are any related model fields associated with form
-		related_model_fields = filter(lambda fieldname: fieldname != '',
-			form_fieldnames(self.fields, RelatedModelBaseField).split(' '))
+		related_model_fields = self.related_model_field_names
 		
 		# Related form fields
 		if len(related_model_fields) > 0:
@@ -92,6 +91,11 @@ class GuruCoreForm(forms.ModelForm):
 			self.related_model_fields = False
 			self.related_model_data = None
 			self.related_model_instances = None
+
+	@property
+	def related_model_field_names(self):
+		return filter(lambda fieldname: fieldname != '',
+			form_fieldnames(self.fields, RelatedModelBaseField).split(' '))
 
 	def save(self, *args, **kwargs):
 		'''	Save the data associated with the form. For forms without related model fields, works the same
