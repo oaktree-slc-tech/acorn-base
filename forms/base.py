@@ -101,6 +101,11 @@ class GuruCoreForm(forms.ModelForm):
 		'''	Save the data associated with the form. For forms without related model fields, works the same
 			as a Django form. For forms with related model forms, first generates and saves the parent model
 			and then saves related model instances.
+
+			@kwinput commit (bool, default=True): Commits the model to the database. When false, an instantiated
+				model version is returned which has not yet been saved. Data will not yet be persisted in the user
+				database. To save the model data, the save method must be called on the model instance manually. In cases
+				where there is related model data, related instances also must be resolved manually.
 		'''
 		
 		# Filter related model field data
@@ -110,7 +115,8 @@ class GuruCoreForm(forms.ModelForm):
 		gobject = super(GuruCoreForm, self).save(*args, **kwargs)
 
 		# Save related model fields
-		if self.related_model_data: self.saveRelatedModelData(gobject)
+		if self.related_model_data:
+			if kwargs.get('commit', True): self.saveRelatedModelData(gobject)
 
 		return gobject
 
@@ -202,10 +208,13 @@ class RelatedModelBaseField(forms.Field):
 
 			@input kw='modelform': Modelform instance which should be used to validate the related model data.
 			@input kw='modelclass': Model class which should be used to validate related model data.
+			@input kw='modelfield_name': Field name on the model which should be used to retrieve the related
+				field manager. When not present, defaults to the form field name ('formfield_name').
 		'''
 		# Model and form class
 		self._modelclass = kwargs.pop('modelclass', None)
 		self.modelform = kwargs.pop('modelform', self.modelform)
+		self.modelfield_name = kwargs.pop('modelfield_name', None)
 		# Data and model primary key fields
 		self.data_objectid_fieldname = kwargs.pop('data_objectid_fieldname', self.data_objectid_fieldname)
 		self.model_objectid_fieldname = kwargs.pop('model_objectid_fieldname', self.model_objectid_fieldname)
@@ -216,6 +225,14 @@ class RelatedModelBaseField(forms.Field):
 			raise ValueError('Unable to initialize the related model form, either a ' + 
 				'model class or model form instance is required')
 		self.formset = None
+
+	def _get_modelfield_name(self):
+		return self._modelfield_name or getattr(self, 'formfield_name', None)
+
+	def _set_modelfield_name(self, value):
+		self._modelfield_name = value
+
+	modelfield_name = property(_get_modelfield_name, _set_modelfield_name)
 
 	@property
 	def modelclass(self):
@@ -329,14 +346,15 @@ class RelatedModelField(RelatedModelBaseField):
 			
 			# Retrieve related field manager from parent model class
 			try:
-				related_field_data = parent_modelclass._meta.get_field_by_name(getattr(self, 'formfield_name', ''))
+				related_field_data = parent_modelclass._meta.get_field_by_name(getattr(self, 'modelfield_name', ''))
 				related_manager = related_field_data[0]
 			except: related_manager = None
 
 			# Retrieve related_manager field name
 			if related_manager: return related_manager.field.name
 
-		raise OperationError('Unable to retrieve related model link field name')
+		raise OperationError('Unable to retrieve related model link field name. Please provide a valid modelfield_name: %s'
+			% getattr(self, 'modelfield_name', ''))
 
 	def prepareRelatedModelData(self, parent, formdata):
 		'''	Process form instances to model instances
