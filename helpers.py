@@ -1,5 +1,6 @@
 #! Guru Labs Helper Methods and Decorators
-import os, random, re, string, datetime, json, calendar, traceback, urlparse, logging, json
+import os, random, re, string, datetime, json, calendar, \
+	traceback, urlparse, logging, json, codecs
 from functools import wraps
 from decimal import Decimal
 
@@ -211,6 +212,32 @@ def rgb2hex(rgbvalue):
 		raise ValueError('Unable to convert rgb value %r to hex, must be a RGB triplet encoded as a tuple' 
 			% (rgbvalue if not isinstance(rgbvalue, tuple) else (rgbvalue,)))
 	return '#%02x%02x%02x' % rgbvalue
+
+
+def detect_encoding_by_bom(path, default='utf-8'):
+	'''	Attempt to detect the file encoding based on the byte order mark (BOM).
+		@input path (path to the file)
+	'''
+	if not os.path.exists(path):
+		raise ValueError('Unable to open file, invalid path: %r' % path)
+	with open(path, 'rb') as f:
+		raw = f.read(4)
+	for enc, boms in \
+		('utf-8-sig',(codecs.BOM_UTF8,)),\
+		('utf-16',(codecs.BOM_UTF16_LE,codecs.BOM_UTF16_BE)),\
+		('utf-32',(codecs.BOM_UTF32_LE,codecs.BOM_UTF32_BE)):
+		if any(raw.startswith(bom) for bom in boms): return enc
+	return default
+
+
+def open_unicode_file(path, mode='r', encoding='utf-8'):
+	'''	Open a unicode file with proper data encoding. Checks to see if the file includes
+		a byte-order-mark, and opens the file with a the proper encoding.
+		@input filename (str): 
+	'''
+	if not os.path.exists(path):
+		raise ValueError('Unable to open file, invalid path: %r' % path)
+	return codecs.open(path, mode, encoding=detect_encoding_by_bom(path, default=encoding))
 
 
 def file_identifer(filename, length=10, gprefix='guru'):
