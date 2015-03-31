@@ -189,17 +189,22 @@ class GuruApiBaseView(View):
 		return self.getFormClass(request)(
 			self.prepareModelData(instance, request_data, request), instance=instance)
 
-	def validateData(self, request, object_data, objectid=None):
+	def validateData(self, request, object_data, objectid=None, vargs=None, vkwargs=None):
 		''' Validate the data from a REST request
 
 			@input request : WSGI request instance
 			@input object_data : Request data to be validated
 			@input objectid (default=None) : ID of the object which should be retrieved.
 				If no ID is provided, a new instance of the object will be created
+			@input vargs (tuple, default=None): List of arguments provided to the view processing method
+				(get, put, post, delete).
+			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
+				method (get, put, post, delete).
 
-			@returns
+			@returns tuple
 				gobject : Object instance
 				status (str): Status code describing the result of the operation
+				opdetails (dict): Details about the operation 
 
 		'''
 		# Retrieve object from database
@@ -230,10 +235,13 @@ class GuruApiCreateView(GuruApiBaseView):
 	property_url_apiupdate = 'url_apiupdate'
 	property_url_admin_apiupdate = 'url_admin_apiupdate'
 
-	def get(self, request): return bad_request(request)
-	def put(self, request): return bad_request(request)
+	def get(self, request, *args, **kwargs): return bad_request(request)
+	def put(self, request, *args, **kwargs): return bad_request(request)
 
-	def post(self, request):
+	def post(self, request, *args, **kwargs):
+		'''	Process a POST request
+			@input request (WSGI request instance)
+		'''
 
 		response = {}
 
@@ -243,7 +251,7 @@ class GuruApiCreateView(GuruApiBaseView):
 
 		try:
 			# Validate request data
-			gobject, opcode, opdetails = self.validateData(request, odata)
+			gobject, opcode, opdetails = self.validateData(request, odata, vargs=args, vkwargs=kwargs)
 			
 			# Update client with object UID
 			gobject_id = getattr(gobject, self.response_objectid_fieldname, None)
@@ -296,20 +304,18 @@ class GuruApiRestView(GuruApiBaseView):
 		DELETE : Remove the object from the database
 	'''
 
-	def get(self, request, objectid):
+	def get(self, request, objectid, *args, **kwargs):
 		''' Retrieve a model instance encoded as JSON
 		'''
-
 		try: gobject = self.getObject(objectid, request)
 		except self.model.DoesNotExist as err: return page_not_found(request)
 
 		return HttpResponse(json.dumps(self.getModelJsonData(gobject, request), cls=GuruLabsJsonEncoder))
 
-	def put(self, request, objectid):
+	def put(self, request, objectid, *args, **kwargs):
 		''' Update model instance attribute. Model data should be sent as JSON
 			encoded key-value pairs.
 		'''
-
 		response = {}
 
 		# Parse request, retrieve parameters
@@ -325,7 +331,7 @@ class GuruApiRestView(GuruApiBaseView):
 				% errorstring_keylist, http_code=400)
 
 		try:
-			gobject, opcode, opdetails = self.validateData(request, udata, objectid)
+			gobject, opcode, opdetails = self.validateData(request, udata, objectid, vargs=args, vkwargs=kwargs)
 			if opdetails: response.update(opdetails)
 			if callable(self.response_message):
 				response.update(self.response_message(gobject, True))
@@ -343,12 +349,12 @@ class GuruApiRestView(GuruApiBaseView):
 
 		return operation_results(response, badrequest=True)
 
-	def patch(self, request, objectid):
+	def patch(self, request, objectid, *args, **kwargs):
 		'''	Update an existing model definition
 		'''
-		return self.put(request, objectid)
+		return self.put(request, objectid, *args, **kwargs)
 
-	def delete(self, request, objectid):
+	def delete(self, request, objectid, *args, **kwargs):
 
 		# Retrieve object
 		try: gobject = self.getObject(objectid)
