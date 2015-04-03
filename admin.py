@@ -27,35 +27,6 @@ import guru.apisettings
 logger = logging.getLogger(__name__)
 
 
-# Helper methods
-
-def update_data(data, robject, object_message=None, response={}, **kwargs):
-
-	try:
-		# Update multiple fields
-		if 'updates' in data.keys():
-			for update in data.get('updates', []):
-				robject.updateData(
-					update.get('field'), update.get('value'), **kwargs)
-				robject.save()
-
-		# Update single field
-		else:
-			robject.updateData(data.get('field'), data.get('value'), **kwargs)
-			robject.save()
-
-		if object_message: object_message(response)
-
-		# Save changes, report status back to client
-		response[guru.apisettings.API_STATUS] = guru.apisettings.API_SUCCESS
-		return HttpResponse(json.dumps(response))
-
-	except OperationError as err: return operation_error(err, response)
-	except: response['error'] = 'Unable to update the specified field'
-	
-	return HttpResponseBadRequest(json.dumps(response))
-
-
 # Custom Model Admins - SearchModelAdmin, RestModelAdmin
 
 class GuruModelAdmin(admin.ModelAdmin):
@@ -206,9 +177,7 @@ class SearchModelAdmin(GuruModelAdmin):
 		return object_lookup(request, lookupQuery, objectData)
 
 	def get_urls(self):
-		urls = super(SearchModelAdmin, self).get_urls()
-		search_urls = self.searchUrls()
-		return search_urls + urls
+		return self.searchUrls() + super(SearchModelAdmin, self).get_urls()
 
 
 class RestModelAdmin(GuruModelAdmin):
