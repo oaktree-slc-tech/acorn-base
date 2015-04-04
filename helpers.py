@@ -57,6 +57,17 @@ def pick(gobject, gkeys):
 		else (lambda gkey: getattr(gobject, gkey, None))
 	gobjectvalues = map(pickattr, gkeys)
 	return dict((gkey, gobjectvalues[i]) for i, gkey in enumerate(gkeys) if gobjectvalues[i] is not None)
+
+
+def omit(gobject, gkeys):
+	'''	Return a dictionary which includes the property values from the object. Omits the keys in gkeys.
+		(Unlike pick, omit only works on dictionaries.)
+		@input gobject (dict)
+		@input gkeys (list): List of property values to be retrieved from the object
+	'''
+	allkeys = set(gobject.keys())
+	blacklistkeys = set(gkeys or [])
+	return pick(gobject, tuple(allkeys.difference(blacklistkeys)))
 	
 
 POSITIVE = ('true', 'yes', 'affirmative', 'yup', '1', 'y', 't')

@@ -1,4 +1,4 @@
-import six, logging, json, traceback
+import six, logging, json, traceback, copy
 
 from django.db.models import Model
 from django import forms
@@ -15,7 +15,7 @@ from django.utils.html import mark_safe
 from django.utils.html import escape
 
 from .. import apisettings as gapicodes
-from ..helpers import gsetting, each
+from ..helpers import gsetting, each, pick, omit
 from ..errors import GuruValidationError, OperationError
 
 from ..widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
@@ -236,13 +236,49 @@ def create_modelform_class(modelclass, exclude_fields=[], base_formclass=GuruCor
 
 
 # Related Field Object Mixins
+def init_related_model_field_properties(gobject, modelclass=None, modelform=None, modelfield_name=None,
+		data_objectid_fieldname=None, model_objectid_fieldname=None):
+	'''	Initialize related model field properties
+	'''
+
+	# Model and form class
+	gobject.modelclass = modelclass
+	gobject.modelform = modelform
+	gobject.modelfield_name = modelfield_name
+	
+	# Data and model primary key fields
+	if data_objectid_fieldname is None:
+		data_objectid_fieldname = getattr(gobject, 'data_objectid_fieldname', None)
+	if model_objectid_fieldname is None:
+		model_objectid_fieldname = getattr(gobject, 'model_objectid_fieldname', None)
+	
+	gobject.data_objectid_fieldname = data_objectid_fieldname
+	gobject.model_objectid_fieldname = model_objectid_fieldname
+	
+	# Verify field compoennts
+	if not gobject._modelclass and not gobject._modelform:
+		raise ValueError('Unable to initialize the related model form, either a ' + 
+			'model class or model form instance is required')
+
+
 class RelatedModelFieldPropertiesMixin(object):
 	'''	Mixin providing a set of properties that are useful when working related models
+
+		@property data_objectid_fieldname (str, default='id'): Primary key of the related object in
+			the related model data. Used to retrieve the primary key value.
+		@property data_objectid_fieldname (str, default='pk'): Primary key field of the related model.
+			Used to retrieve the related model from the database.
 
 		@property modelfield_name ('str'): Name of the model field associated with the field.
 			If no value is provided, defaults to the field's form name (formfield_name)
 		@property modelclass (Django model class): The model class associated with the related model.
+		@property modelform (Django model form class): The model form class associated with the related
+			model. Used for form validation. If a model form class is not provided, one will be 
+			generated from the model class associated with the field.
 	'''
+
+	data_objectid_fieldname = 'id'
+	model_objectid_fieldname = 'pk'		
 
 	def _get_modelfield_name(self):
 		return self._modelfield_name or getattr(self, 'formfield_name', None)
@@ -259,6 +295,14 @@ class RelatedModelFieldPropertiesMixin(object):
 		self._modelclass = value
 
 	modelclass = property(_get_modelclass, _set_modelclass)
+
+	def _get_modelform(self):
+		return self._modelform or self.createModelFormClass(self.modelclass)
+
+	def _set_modelform(self, value):
+		self._modelform = value
+
+	modelform = property(_get_modelform, _set_modelform)
 
 	def createModelFormClass(self, modelclass, exclude_fields):
 		'''	Create a model form from the model class
@@ -283,7 +327,11 @@ class ModelChoiceCreateUpdateField(forms.ModelChoiceField, RelatedModelFieldProp
 			@input kw='modelfield_name': Field name on the model to which the related model should be assigned
 				as a value. When not present, defaults to the form field name ('formfield_name').
 		'''
-		super(ModelChoiceCreateField, self).__init__(*args, **kwargs)
+		# Initialize field
+		super(ModelChoiceCreateField, self).__init__(*args, 
+			**omit(kwargs, ('modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 'data_objectid_fieldname')))
+		init_related_model_field_properties(
+			self, **pick(kwargs, ('modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 'data_objectid_fieldname')))
 
 	def to_python(self, value):
 		'''	Attempt to retrieve a valid model using the primary key
@@ -291,7 +339,6 @@ class ModelChoiceCreateUpdateField(forms.ModelChoiceField, RelatedModelFieldProp
 		if isinstance(value, dict):
 			raise NotImplementedError('Implement logic to validate the model choice field')
 		return super(ModelChoiceCreateUpdateField, self).to_python(value)
-
 
 
 # Guru Labs Related Model Fields
@@ -305,13 +352,11 @@ class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 			omitted as a required field in generated form classes.
 		@virtual saveRelatedModelData: Accept input data (as a form or list of forms), and save the form data
 			to a model instance.
+
+		@property modelform (Django model form class): The model form class associated with the related model
 	'''
 
 	pre_save = None
-	modelform = None
-
-	data_objectid_fieldname = 'id'
-	model_objectid_fieldname = 'pk'
 
 	def __init__(self, *args, **kwargs):
 		'''	Initialize the form class. Should include either a modelform instance or a model class that can 
@@ -322,26 +367,19 @@ class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 			@input kw='modelfield_name': Field name on the model which should be used to retrieve the related
 				field manager. When not present, defaults to the form field name ('formfield_name').
 		'''
-		# Model and form class
-		self.modelclass = kwargs.pop('modelclass', None)
-		self.modelform = kwargs.pop('modelform', self.modelform)
-		self.modelfield_name = kwargs.pop('modelfield_name', None)
-		# Data and model primary key fields
-		self.data_objectid_fieldname = kwargs.pop('data_objectid_fieldname', self.data_objectid_fieldname)
-		self.model_objectid_fieldname = kwargs.pop('model_objectid_fieldname', self.model_objectid_fieldname)
 		# Initialize field
-		super(RelatedModelBaseField, self).__init__(*args, **kwargs)
-		# Verify field compoennts
-		if not self.modelclass and not self.modelform:
-			raise ValueError('Unable to initialize the related model form, either a ' + 
-				'model class or model form instance is required')
+		super(RelatedModelBaseField, self).__init__(*args, 
+			**omit(kwargs, ('modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 'data_objectid_fieldname')))
+		init_related_model_field_properties(
+			self, **pick(kwargs, ('modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 'data_objectid_fieldname')))
+		
 		self.formset = None
 
 	def getFieldModelClassAndModelFormClass(self):
 		''' Retrieve the model class and form for the field
 			@returns tuple with the model class (first entry) and the model form class (second entry)
 		'''
-		modelclass, modelform_class = self.modelclass, self.modelform
+		modelclass, modelform_class = getattr(self, '_modelclass', None), getattr(self, '_modelform', None)
 		if modelclass and not modelform_class:	# Generate form from model class
 			try: related_link_field = self.relatedModelLinkField(modelclass)
 			except: related_link_field = None
@@ -430,13 +468,16 @@ class RelatedModelField(RelatedModelBaseField):
 			@input rmodelclass: Related model for which the link fieldname should be retrieved
 		'''
 		parent_modelclass = getattr(getattr(self.parentform, 'Meta', None), 'model', None)
+		
 		if parent_modelclass:
 			
 			# Retrieve related field manager from parent model class
 			try:
 				related_field_data = parent_modelclass._meta.get_field_by_name(getattr(self, 'modelfield_name', ''))
 				related_manager = related_field_data[0]
-			except: related_manager = None
+			except Exception as err:
+				raise err
+				related_manager = None
 
 			# Retrieve related_manager field name
 			if related_manager: return related_manager.field.name
