@@ -93,19 +93,30 @@ class GuruCoreForm(forms.ModelForm):
 			self.related_model_instances = None
 
 	@property
+	def model_choice_create_fields(self):
+		return filter(lambda fieldname: fieldname != '',
+			form_fieldnames(self.fields, ModelChoiceCreateUpdateField).split(' '))
+
+	@property
 	def related_model_field_names(self):
 		return filter(lambda fieldname: fieldname != '',
 			form_fieldnames(self.fields, RelatedModelBaseField).split(' '))
 
 	def save(self, *args, **kwargs):
-		'''	Save the data associated with the form. For forms without related model fields, works the same
-			as a Django form. For forms with related model forms, first generates and saves the parent model
-			and then saves related model instances.
+		'''	Save the data associated with the form. Capable of processing standard Django form fields, 
+			ModelChoiceCreateUpdateFields, and related model fields.
+
+			For forms without related model fields or ModelChoiceCreateFIelds, works the same
+			as a Django form. For forms with ModelChoiceCreateFields, the model choice fields will be generated
+			first and then the master field will be generated. For forms with related model forms, it first generates 
+			and saves the parent model and then saves related model instances.
 
 			@kwinput commit (bool, default=True): Commits the model to the database. When false, an instantiated
 				model version is returned which has not yet been saved. Data will not yet be persisted in the user
 				database. To save the model data, the save method must be called on the model instance manually. In cases
-				where there is related model data, related instances also must be resolved manually.
+				where there is related model data or modified/unsaved ModelChoiceCreateUpdateFields,
+				those model instances must also be resolved manually by calling saveModelChoiceCreateUpdateData and
+				saveRelatedModelData.
 		'''
 		
 		# Filter related model field data
@@ -189,7 +200,7 @@ class UserModelChoiceField(forms.ModelChoiceField):
 	'''	Custom ModelChoiceField designed to work with the built-in Django user model which allows
 		for the field value to either be the model primary key (ModelChoiceField default) or 
 		a secondary field. By default the username is used for secondary field lookup. It is possible
-		to alter the field by modifying the user_field_lookup property of the class (or by )
+		to alter the field by modifying the user_field_lookup property of the class.
 	'''
 
 	user_field_lookup = 'username'
@@ -207,9 +218,85 @@ class UserModelChoiceField(forms.ModelChoiceField):
 		return super(UserModelChoiceField, self).to_python(value)
 
 
+# Guru Labs Related Model Helper Methods
+def create_modelform_class(modelclass, exclude_fields=[], base_formclass=GuruCoreForm):
+	'''	Create a form class that can be used to validate model data
+		@input modelclass: Model class for which the form should be created
+		@input exclude_fields (list, default=[]): Fields which should be excluded from validation
+		@input base_formclass (default=GuruCoreForm): Form class which should be used as the 
+			base for initializing the form
+		@returns model form class
+	'''
+	classattrs = { 'model' : modelclass }
+	# Attributes to include in model
+	if not exclude_fields: classattrs.update({ 'exclude' : exclude_fields })
+	else: classattrs.update({ 'include' : '__all__' })
+	modelform_class = type('ModelForm', (base_formclass, ), {'Meta' : meta})
+	return modelform_class
+
+
+# Related Field Object Mixins
+class RelatedModelFieldPropertiesMixin(object):
+	'''	Mixin providing a set of properties that are useful when working related models
+
+		@property modelfield_name ('str'): Name of the model field associated with the field.
+			If no value is provided, defaults to the field's form name (formfield_name)
+		@property modelclass (Django model class): The model class associated with the related model.
+	'''
+
+	def _get_modelfield_name(self):
+		return self._modelfield_name or getattr(self, 'formfield_name', None)
+
+	def _set_modelfield_name(self, value):
+		self._modelfield_name = value
+
+	modelfield_name = property(_get_modelfield_name, _set_modelfield_name)
+
+	def _get_modelclass(self):
+		return self._modelclass or getattr(getattr(self.modelform, 'Meta', None), 'model', None)
+
+	def _set_modelclass(self, value):
+		self._modelclass = value
+
+	modelclass = property(_get_modelclass, _set_modelclass)
+
+	def createModelFormClass(self, modelclass, exclude_fields):
+		'''	Create a model form from the model class
+		'''
+		return create_modelform_class(modelclass, exclude_fields=exclude_fields)
+
+
+# Guru Labs ModelChoiceCreateUpdate Fields
+
+class ModelChoiceCreateUpdateField(forms.ModelChoiceField, RelatedModelFieldPropertiesMixin):
+	'''	Custom ModelChoiceField which can be used to attach one model to another via its foreign key,
+		create a new model and attach (after data validation), or update model attributes and attach 
+		(after data validation).
+	'''
+
+	def __init__(self, *args, **kwargs):
+		'''	Initialize the form class. Should include either a modelform instance or a model class
+			that can be used to validate related model instances.
+
+			@input kw='modelform': Modelform instance which should be used to validate the related model data.
+			@input kw='modelclass': Model class which should be used to validate related model data.
+			@input kw='modelfield_name': Field name on the model to which the related model should be assigned
+				as a value. When not present, defaults to the form field name ('formfield_name').
+		'''
+		super(ModelChoiceCreateField, self).__init__(*args, **kwargs)
+
+	def to_python(self, value):
+		'''	Attempt to retrieve a valid model using the primary key
+		'''
+		if isinstance(value, dict):
+			raise NotImplementedError('Implement logic to validate the model choice field')
+		return super(ModelChoiceCreateUpdateField, self).to_python(value)
+
+
+
 # Guru Labs Related Model Fields
 
-class RelatedModelBaseField(forms.Field):
+class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 	'''	Form field used as base for related fields. Provides methods for creating form classes from models
 		validating data, and converting data that has been submitted to Python. Additionally includes 
 		virtual methods which need to be implemented in child classes in order for the field to be active.
@@ -236,7 +323,7 @@ class RelatedModelBaseField(forms.Field):
 				field manager. When not present, defaults to the form field name ('formfield_name').
 		'''
 		# Model and form class
-		self._modelclass = kwargs.pop('modelclass', None)
+		self.modelclass = kwargs.pop('modelclass', None)
 		self.modelform = kwargs.pop('modelform', self.modelform)
 		self.modelfield_name = kwargs.pop('modelfield_name', None)
 		# Data and model primary key fields
@@ -249,29 +336,6 @@ class RelatedModelBaseField(forms.Field):
 			raise ValueError('Unable to initialize the related model form, either a ' + 
 				'model class or model form instance is required')
 		self.formset = None
-
-	def _get_modelfield_name(self):
-		return self._modelfield_name or getattr(self, 'formfield_name', None)
-
-	def _set_modelfield_name(self, value):
-		self._modelfield_name = value
-
-	modelfield_name = property(_get_modelfield_name, _set_modelfield_name)
-
-	@property
-	def modelclass(self):
-		return self._modelclass or getattr(getattr(self.modelform, 'Meta', None), 'model', None)
-
-	def createModelFormClass(self, modelclass, exclude_fields=[]):
-		''' Create a model form the model class
-			@input modelclass: Model class for which the form should be created
-		'''
-		classattrs = { 'model' : modelclass }
-		# Attributes to include in model
-		if not exclude_fields: classattrs.update({ 'exclude' : exclude_fields })
-		else: classattrs.update({ 'include' : '__all__' })
-		modelform_class = type('ModelForm', (GuruCoreForm, ), {'Meta' : meta})
-		return modelform_class
 
 	def getFieldModelClassAndModelFormClass(self):
 		''' Retrieve the model class and form for the field
