@@ -16,7 +16,7 @@ from django.utils.html import escape
 
 from .. import apisettings as gapicodes
 from ..helpers import gsetting, each, pick, omit, gextend
-from ..errors import GuruValidationError, OperationError
+from ..errors import GuruValidationError, OperationError, ConfigurationError
 
 from ..widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
 	AutocompleteSearch, AutocompleteSearchAdmin, GuruCalendarWidget
@@ -93,7 +93,7 @@ class GuruCoreForm(forms.ModelForm):
 			self.related_model_instances = None
 
 	@property
-	def model_choice_create_fields(self):
+	def model_choice_update_create_fields(self):
 		return filter(lambda fieldname: fieldname != '',
 			form_fieldnames(self.fields, ModelChoiceCreateUpdateField).split(' '))
 
@@ -258,6 +258,12 @@ def validate_related_modeldata(modelform_instance, data_objectid_fieldname,
 	return errorlist
 
 
+def modelform_model_class(modelform):
+	'''	Return the model class associated with the model form
+	'''
+	return getattr(getattr(modelform, 'Meta', None), 'model', None)
+
+
 # Related Field Object Mixins
 def init_related_model_field_properties(gobject, modelclass=None, modelform=None, modelfield_name=None,
 		data_objectid_fieldname=None, model_objectid_fieldname=None):
@@ -282,6 +288,10 @@ def init_related_model_field_properties(gobject, modelclass=None, modelform=None
 	if not gobject._modelclass and not gobject._modelform:
 		raise ValueError('Unable to initialize the related model form, either a ' + 
 			'model class or model form instance is required')
+
+
+def modelform_model_class(modelform):
+	return getattr(getattr(modelform, 'Meta', None), 'model', None)
 
 
 class RelatedModelFieldPropertiesMixin(object):
@@ -312,7 +322,7 @@ class RelatedModelFieldPropertiesMixin(object):
 	modelfield_name = property(_get_modelfield_name, _set_modelfield_name)
 
 	def _get_modelclass(self):
-		return self._modelclass or getattr(getattr(self.modelform, 'Meta', None), 'model', None)
+		return self._modelclass or modelform_model_class(self.modelform)
 
 	def _set_modelclass(self, value):
 		self._modelclass = value
@@ -344,7 +354,7 @@ class ModelChoiceCreateUpdateField(forms.ModelChoiceField, RelatedModelFieldProp
 		'invalid_related_model_data' : 'Unable to validate related model data',
 	})
 
-	def __init__(self, *args, **kwargs):
+	def __init__(self, queryset=None, *args, **kwargs):
 		'''	Initialize the form class. Should include either a modelform instance or a model class
 			that can be used to validate related model instances.
 
@@ -353,8 +363,16 @@ class ModelChoiceCreateUpdateField(forms.ModelChoiceField, RelatedModelFieldProp
 			@input kw='modelfield_name': Field name on the model to which the related model should be assigned
 				as a value. When not present, defaults to the form field name ('formfield_name').
 		'''
+		# Initialize queryset from modelclass or modelform
+		if queryset is None:
+			modelclass = kwargs.get('modelclass') or modelform_model_class(kwargs.get('modelform'))
+			if modelclass: queryset = modelclass.objects.all()
+
+		if not queryset:
+			raise ConfigurationError('Unable to initialize model choice create/update field, no queryset provided')
+
 		# Initialize field
-		super(ModelChoiceCreateField, self).__init__(*args, 
+		super(ModelChoiceCreateUpdateField, self).__init__(queryset, *args, 
 			**omit(kwargs, ('modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 'data_objectid_fieldname')))
 		init_related_model_field_properties(
 			self, **pick(kwargs, ('modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 'data_objectid_fieldname')))
