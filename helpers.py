@@ -20,6 +20,15 @@ import guru.apisettings as gapicodes
 logger = logging.getLogger(__name__)
 
 
+def gextend(destination, *sources):
+	'''	Create a copy of the destination, and copy the keys/values in the source objects
+		to the destination.
+	'''
+	dcopy = destination.copy()
+	for s in sources: dcopy.update(s)
+	return dcopy
+
+
 def assignproperty(gobject, propname, propval):
 	'''	Assign the property name to the property value if the property value is a non-null value
 		@input gobject (object): Object to which the property should be assigned

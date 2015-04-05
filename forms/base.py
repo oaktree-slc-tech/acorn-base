@@ -15,7 +15,7 @@ from django.utils.html import mark_safe
 from django.utils.html import escape
 
 from .. import apisettings as gapicodes
-from ..helpers import gsetting, each, pick, omit
+from ..helpers import gsetting, each, pick, omit, gextend
 from ..errors import GuruValidationError, OperationError
 
 from ..widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
@@ -235,6 +235,29 @@ def create_modelform_class(modelclass, exclude_fields=[], base_formclass=GuruCor
 	return modelform_class
 
 
+def validate_related_modeldata(modelform_instance, data_objectid_fieldname, 
+		data_clientid_fieldname=gapicodes.API_CLIENT_ID):
+	''' Validate instances of related models
+		@input modelform_instance (ModelForm instance): Model form instance to be validated
+		@input data_objectid_fieldname (str): Field name to which the data primary key is attached
+		@Input data_clientid_fieldname (str, default=gapicodes.API_CLIENT_ID):
+			Field name to which the client ID is attached. (Included in error responses.)
+
+		@returns None (if no errors) or dictionary of errors indexed to field name
+	'''
+	if modelform_instance.is_valid(): return None
+	# Compile error list
+	errorlist =  { gapicodes.API_ERRORS : json.loads(modelform_instance.errors.as_json()) }
+	if modelform_instance.instance.pk:
+		# Update error list with object primary key
+		errorlist.update({ data_objectid_fieldname : modelform_instance.instance.pk })
+	if getattr(modelform_instance, data_clientid_fieldname, None):
+		# Update error list with object client ID
+		errorlist.update({ data_clientid_fieldname : 
+			getattr(modelform_instance, data_clientid_fieldname, None) })
+	return errorlist
+
+
 # Related Field Object Mixins
 def init_related_model_field_properties(gobject, modelclass=None, modelform=None, modelfield_name=None,
 		data_objectid_fieldname=None, model_objectid_fieldname=None):
@@ -317,6 +340,9 @@ class ModelChoiceCreateUpdateField(forms.ModelChoiceField, RelatedModelFieldProp
 		create a new model and attach (after data validation), or update model attributes and attach 
 		(after data validation).
 	'''
+	default_error_messages = gextend(forms.ModelChoiceField.default_error_messages, {
+		'invalid_related_model_data' : 'Unable to validate related model data',
+	})
 
 	def __init__(self, *args, **kwargs):
 		'''	Initialize the form class. Should include either a modelform instance or a model class
@@ -333,11 +359,36 @@ class ModelChoiceCreateUpdateField(forms.ModelChoiceField, RelatedModelFieldProp
 		init_related_model_field_properties(
 			self, **pick(kwargs, ('modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 'data_objectid_fieldname')))
 
+		# Form instance used for validating related model data
+		self.forminstance = None
+
 	def to_python(self, value):
 		'''	Attempt to retrieve a valid model using the primary key
 		'''
+		# Update (or create) a new instance of the related model
 		if isinstance(value, dict):
-			raise NotImplementedError('Implement logic to validate the model choice field')
+
+			# Attempt to update an existing model instance
+			if value.get(self.data_objectid_fieldname):
+				try: relatedmodel = self.queryset.get(pk=value.get(self.data_objectid_fieldname))
+				except self.queryset.model.DoesNotExist:
+					raise GuruValidationError(self.error_messages.get('invalid_choice'), code='invalid')
+
+			# Create new model instance
+			else: relatedmodel = None
+
+			# Create a form instance for model validation
+			self.forminstance = self.modelform(value, instance=relatedmodel)
+			errors = validate_related_modeldata(self.forminstance, self.data_objectid_fieldname)
+
+			if errors:
+				raise GuruValidationError(self.error_messages.get('invalid_related_model_data'), 
+					code='invalid', details=errors)
+
+			# Return an uncommitted copy of the model (committing the model happens on parent form save)
+			return self.forminstance.save(commit=False)
+
+		# Retrieve model instance via foreign key
 		return super(ModelChoiceCreateUpdateField, self).to_python(value)
 
 
@@ -357,6 +408,10 @@ class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 	'''
 
 	pre_save = None
+
+	default_error_messages = gextend(forms.Field.default_error_messages or {}, {
+		'invalid_related_model_data': 'Unable to validate form data'
+	})
 
 	def __init__(self, *args, **kwargs):
 		'''	Initialize the form class. Should include either a modelform instance or a model class that can 
@@ -422,28 +477,15 @@ class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 		'''	Validate related model instances
 		'''
 		if value is not None:
-			
-			def validate_related_modeldata(modelform_instance):
-				'''	Validate instances of the related models
-				'''
-				if modelform_instance.is_valid(): return None
-				# Compile error list
-				errorlist =  { gapicodes.API_ERRORS : json.loads(modelform_instance.errors.as_json()) }
-				if modelform_instance.instance.pk:
-					# Update error list with object primary key
-					errorlist.update({ self.data_objectid_fieldname : modelform_instance.instance.pk })
-				if getattr(modelform_instance, gapicodes.API_CLIENT_ID, None):
-					# Update error list with object client ID
-					errorlist.update({ gapicodes.API_CLIENT_ID : 
-						getattr(modelform_instance, gapicodes.API_CLIENT_ID, None) })
-				return errorlist
 
-			try: vdata = filter(lambda v: v is not None, map(validate_related_modeldata, value))
+			try:
+				vdata = filter(lambda v: v is not None, 
+					map(lambda formval: validate_related_modeldata(formval, self.data_objectid_fieldname), value))
 			except Exception as err:
 				# Raise validation error
-				raise forms.ValidationError('Unable to validate form data', code='invalid')
+				raise forms.ValidationError(self.error_messages.get('invalid_related_model_data'), code='invalid')
 
-			if vdata: raise GuruValidationError('Unable to validate form data', code='invalid', details=vdata)
+			if vdata: raise GuruValidationError(self.error_messages.get('invalid_related_model_data'), code='invalid', details=vdata)
 
 	def relatedModelLinkField(self, rmodelclass):
 		raise NotImplementedError('relatedModelLinkField has not yet been implemented')
