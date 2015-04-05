@@ -359,7 +359,7 @@ class ModelChoiceCreateUpdateField(forms.ModelChoiceField, RelatedModelFieldProp
 		init_related_model_field_properties(
 			self, **pick(kwargs, ('modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 'data_objectid_fieldname')))
 
-		# Form instance used for validating related model data
+		# Form instance used for validating and saving related model data
 		self.forminstance = None
 
 	def to_python(self, value):
