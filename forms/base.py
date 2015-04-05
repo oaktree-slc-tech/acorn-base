@@ -219,7 +219,7 @@ class UserModelChoiceField(forms.ModelChoiceField):
 
 
 # Guru Labs Related Model Helper Methods
-def create_modelform_class(modelclass, exclude_fields=[], base_formclass=GuruCoreForm):
+def create_modelform_class(modelclass, exclude_fields=None, base_formclass=GuruCoreForm):
 	'''	Create a form class that can be used to validate model data
 		@input modelclass: Model class for which the form should be created
 		@input exclude_fields (list, default=[]): Fields which should be excluded from validation
@@ -227,6 +227,7 @@ def create_modelform_class(modelclass, exclude_fields=[], base_formclass=GuruCor
 			base for initializing the form
 		@returns model form class
 	'''
+	exclude_fields = exclude_fields or []
 	classattrs = { 'model' : modelclass }
 	# Attributes to include in model
 	if not exclude_fields: classattrs.update({ 'exclude' : exclude_fields })
@@ -368,7 +369,7 @@ class ModelChoiceCreateUpdateField(forms.ModelChoiceField, RelatedModelFieldProp
 			modelclass = kwargs.get('modelclass') or modelform_model_class(kwargs.get('modelform'))
 			if modelclass: queryset = modelclass.objects.all()
 
-		if not queryset:
+		if queryset is None:
 			raise ConfigurationError('Unable to initialize model choice create/update field, no queryset provided')
 
 		# Initialize field
