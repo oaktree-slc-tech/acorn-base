@@ -15,7 +15,7 @@ from django.utils.html import mark_safe
 from django.utils.html import escape
 
 from .. import apisettings as gapicodes
-from ..helpers import gsetting, each, pick, omit, gextend
+from ..helpers import gsetting, each, pick, omit, gextend, create_token
 from ..errors import GuruValidationError, OperationError, ConfigurationError
 
 from ..widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
@@ -93,18 +93,12 @@ class GuruCoreForm(forms.ModelForm):
 			self.related_model_instances = None
 
 	@property
-	def model_choice_update_create_fields(self):
-		return filter(lambda fieldname: fieldname != '',
-			form_fieldnames(self.fields, ModelChoiceCreateUpdateField).split(' '))
-
-	@property
 	def related_model_field_names(self):
 		return filter(lambda fieldname: fieldname != '',
 			form_fieldnames(self.fields, RelatedModelBaseField).split(' '))
 
 	def save(self, *args, **kwargs):
-		'''	Save the data associated with the form. Capable of processing standard Django form fields, 
-			ModelChoiceCreateUpdateFields, and related model fields.
+		'''	Save the data associated with the form. Capable of processing standard Django form fields and related model fields.
 
 			For forms without related model fields or ModelChoiceCreateFIelds, works the same
 			as a Django form. For forms with ModelChoiceCreateFields, the model choice fields will be generated
@@ -291,10 +285,6 @@ def init_related_model_field_properties(gobject, modelclass=None, modelform=None
 			'model class or model form instance is required')
 
 
-def modelform_model_class(modelform):
-	return getattr(getattr(modelform, 'Meta', None), 'model', None)
-
-
 class RelatedModelFieldPropertiesMixin(object):
 	'''	Mixin providing a set of properties that are useful when working related models
 
@@ -342,73 +332,6 @@ class RelatedModelFieldPropertiesMixin(object):
 		'''	Create a model form from the model class
 		'''
 		return create_modelform_class(modelclass, exclude_fields=exclude_fields)
-
-
-# Guru Labs ModelChoiceCreateUpdate Fields
-
-class ModelChoiceCreateUpdateField(forms.ModelChoiceField, RelatedModelFieldPropertiesMixin):
-	'''	Custom ModelChoiceField which can be used to attach one model to another via its foreign key,
-		create a new model and attach (after data validation), or update model attributes and attach 
-		(after data validation).
-	'''
-	default_error_messages = gextend(forms.ModelChoiceField.default_error_messages, {
-		'invalid_related_model_data' : 'Unable to validate related model data',
-	})
-
-	def __init__(self, queryset=None, *args, **kwargs):
-		'''	Initialize the form class. Should include either a modelform instance or a model class
-			that can be used to validate related model instances.
-
-			@input kw='modelform': Modelform instance which should be used to validate the related model data.
-			@input kw='modelclass': Model class which should be used to validate related model data.
-			@input kw='modelfield_name': Field name on the model to which the related model should be assigned
-				as a value. When not present, defaults to the form field name ('formfield_name').
-		'''
-		# Initialize queryset from modelclass or modelform
-		if queryset is None:
-			modelclass = kwargs.get('modelclass') or modelform_model_class(kwargs.get('modelform'))
-			if modelclass: queryset = modelclass.objects.all()
-
-		if queryset is None:
-			raise ConfigurationError('Unable to initialize model choice create/update field, no queryset provided')
-
-		# Initialize field
-		super(ModelChoiceCreateUpdateField, self).__init__(queryset, *args, 
-			**omit(kwargs, ('modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 'data_objectid_fieldname')))
-		init_related_model_field_properties(
-			self, **pick(kwargs, ('modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 'data_objectid_fieldname')))
-
-		# Form instance used for validating and saving related model data
-		self.forminstance = None
-
-	def to_python(self, value):
-		'''	Attempt to retrieve a valid model using the primary key
-		'''
-		# Update (or create) a new instance of the related model
-		if isinstance(value, dict):
-
-			# Attempt to update an existing model instance
-			if value.get(self.data_objectid_fieldname):
-				try: relatedmodel = self.queryset.get(pk=value.get(self.data_objectid_fieldname))
-				except self.queryset.model.DoesNotExist:
-					raise GuruValidationError(self.error_messages.get('invalid_choice'), code='invalid')
-
-			# Create new model instance
-			else: relatedmodel = None
-
-			# Create a form instance for model validation
-			self.forminstance = self.modelform(value, instance=relatedmodel)
-			errors = validate_related_modeldata(self.forminstance, self.data_objectid_fieldname)
-
-			if errors:
-				raise GuruValidationError(self.error_messages.get('invalid_related_model_data'), 
-					code='invalid', details=errors)
-
-			# Return an uncommitted copy of the model (committing the model happens on parent form save)
-			return self.forminstance.save(commit=False)
-
-		# Retrieve model instance via foreign key
-		return super(ModelChoiceCreateUpdateField, self).to_python(value)
 
 
 # Guru Labs Related Model Fields
