@@ -264,23 +264,16 @@ def init_related_model_field_properties(gobject, modelclass=None, modelform=None
 		data_objectid_fieldname=None, model_objectid_fieldname=None):
 	'''	Initialize related model field properties
 	'''
-
 	# Model and form class
 	gobject.modelclass = modelclass
 	gobject.modelform = modelform
 	gobject.modelfield_name = modelfield_name
 	
-	# Data and model primary key fields
-	if data_objectid_fieldname is None:
-		data_objectid_fieldname = getattr(gobject, 'data_objectid_fieldname', None)
-	if model_objectid_fieldname is None:
-		model_objectid_fieldname = getattr(gobject, 'model_objectid_fieldname', None)
-	
-	gobject.data_objectid_fieldname = data_objectid_fieldname
-	gobject.model_objectid_fieldname = model_objectid_fieldname
+	gobject.data_objectid_fieldname = data_objectid_fieldname or getattr(gobject, 'data_objectid_fieldname', None)
+	gobject.model_objectid_fieldname = model_objectid_fieldname or getattr(gobject, 'model_objectid_fieldname', None)
 	
 	# Verify field compoennts
-	if not gobject._modelclass and not gobject._modelform:
+	if not getattr(gobject, '_modelclass', None) and not getattr(gobject, '_modelform', None):
 		raise ValueError('Unable to initialize the related model form, either a ' + 
 			'model class or model form instance is required')
 
@@ -313,7 +306,7 @@ class RelatedModelFieldPropertiesMixin(object):
 	modelfield_name = property(_get_modelfield_name, _set_modelfield_name)
 
 	def _get_modelclass(self):
-		return self._modelclass or modelform_model_class(self.modelform)
+		return self._modelclass or modelform_model_class(getattr(self, '_modelform', None))
 
 	def _set_modelclass(self, value):
 		self._modelclass = value
@@ -321,7 +314,7 @@ class RelatedModelFieldPropertiesMixin(object):
 	modelclass = property(_get_modelclass, _set_modelclass)
 
 	def _get_modelform(self):
-		return self._modelform or self.createModelFormClass(self.modelclass)
+		return self._modelform or self.createModelFormClass(self.modelclass) if self.modelclass else None
 
 	def _set_modelform(self, value):
 		self._modelform = value
