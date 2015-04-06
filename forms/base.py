@@ -1,4 +1,4 @@
-import six, logging, json, traceback
+import six, logging, json, traceback, copy
 
 from django.db.models import Model
 from django import forms
@@ -15,8 +15,8 @@ from django.utils.html import mark_safe
 from django.utils.html import escape
 
 from .. import apisettings as gapicodes
-from ..helpers import gsetting, each
-from ..errors import GuruValidationError, OperationError
+from ..helpers import gsetting, each, pick, omit, gextend, create_token
+from ..errors import GuruValidationError, OperationError, ConfigurationError
 
 from ..widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
 	AutocompleteSearch, AutocompleteSearchAdmin, GuruCalendarWidget
@@ -98,14 +98,19 @@ class GuruCoreForm(forms.ModelForm):
 			form_fieldnames(self.fields, RelatedModelBaseField).split(' '))
 
 	def save(self, *args, **kwargs):
-		'''	Save the data associated with the form. For forms without related model fields, works the same
-			as a Django form. For forms with related model forms, first generates and saves the parent model
-			and then saves related model instances.
+		'''	Save the data associated with the form. Capable of processing standard Django form fields and related model fields.
+
+			For forms without related model fields or ModelChoiceCreateFIelds, works the same
+			as a Django form. For forms with ModelChoiceCreateFields, the model choice fields will be generated
+			first and then the master field will be generated. For forms with related model forms, it first generates 
+			and saves the parent model and then saves related model instances.
 
 			@kwinput commit (bool, default=True): Commits the model to the database. When false, an instantiated
 				model version is returned which has not yet been saved. Data will not yet be persisted in the user
 				database. To save the model data, the save method must be called on the model instance manually. In cases
-				where there is related model data, related instances also must be resolved manually.
+				where there is related model data or modified/unsaved ModelChoiceCreateUpdateFields,
+				those model instances must also be resolved manually by calling saveModelChoiceCreateUpdateData and
+				saveRelatedModelData.
 		'''
 		
 		# Filter related model field data
@@ -189,7 +194,7 @@ class UserModelChoiceField(forms.ModelChoiceField):
 	'''	Custom ModelChoiceField designed to work with the built-in Django user model which allows
 		for the field value to either be the model primary key (ModelChoiceField default) or 
 		a secondary field. By default the username is used for secondary field lookup. It is possible
-		to alter the field by modifying the user_field_lookup property of the class (or by )
+		to alter the field by modifying the user_field_lookup property of the class.
 	'''
 
 	user_field_lookup = 'username'
@@ -207,9 +212,131 @@ class UserModelChoiceField(forms.ModelChoiceField):
 		return super(UserModelChoiceField, self).to_python(value)
 
 
+# Guru Labs Related Model Helper Methods
+def create_modelform_class(modelclass, exclude_fields=None, base_formclass=GuruCoreForm):
+	'''	Create a form class that can be used to validate model data
+		@input modelclass: Model class for which the form should be created
+		@input exclude_fields (list, default=[]): Fields which should be excluded from validation
+		@input base_formclass (default=GuruCoreForm): Form class which should be used as the 
+			base for initializing the form
+		@returns model form class
+	'''
+	exclude_fields = exclude_fields or []
+	classattrs = { 'model' : modelclass }
+	# Attributes to include in model
+	if not exclude_fields: classattrs.update({ 'exclude' : exclude_fields })
+	else: classattrs.update({ 'include' : '__all__' })
+	modelform_class = type('ModelForm', (base_formclass, ), {'Meta' : meta})
+	return modelform_class
+
+
+def validate_related_modeldata(modelform_instance, data_objectid_fieldname, 
+		data_clientid_fieldname=gapicodes.API_CLIENT_ID):
+	''' Validate instances of related models
+		@input modelform_instance (ModelForm instance): Model form instance to be validated
+		@input data_objectid_fieldname (str): Field name to which the data primary key is attached
+		@Input data_clientid_fieldname (str, default=gapicodes.API_CLIENT_ID):
+			Field name to which the client ID is attached. (Included in error responses.)
+
+		@returns None (if no errors) or dictionary of errors indexed to field name
+	'''
+	if modelform_instance.is_valid(): return None
+	# Compile error list
+	errorlist =  { gapicodes.API_ERRORS : json.loads(modelform_instance.errors.as_json()) }
+	if modelform_instance.instance.pk:
+		# Update error list with object primary key
+		errorlist.update({ data_objectid_fieldname : modelform_instance.instance.pk })
+	if getattr(modelform_instance, data_clientid_fieldname, None):
+		# Update error list with object client ID
+		errorlist.update({ data_clientid_fieldname : 
+			getattr(modelform_instance, data_clientid_fieldname, None) })
+	return errorlist
+
+
+def modelform_model_class(modelform):
+	'''	Return the model class associated with the model form
+	'''
+	return getattr(getattr(modelform, 'Meta', None), 'model', None)
+
+
+# Related Field Object Mixins
+def init_related_model_field_properties(gobject, modelclass=None, modelform=None, modelfield_name=None,
+		data_objectid_fieldname=None, model_objectid_fieldname=None):
+	'''	Initialize related model field properties
+	'''
+
+	# Model and form class
+	gobject.modelclass = modelclass
+	gobject.modelform = modelform
+	gobject.modelfield_name = modelfield_name
+	
+	# Data and model primary key fields
+	if data_objectid_fieldname is None:
+		data_objectid_fieldname = getattr(gobject, 'data_objectid_fieldname', None)
+	if model_objectid_fieldname is None:
+		model_objectid_fieldname = getattr(gobject, 'model_objectid_fieldname', None)
+	
+	gobject.data_objectid_fieldname = data_objectid_fieldname
+	gobject.model_objectid_fieldname = model_objectid_fieldname
+	
+	# Verify field compoennts
+	if not gobject._modelclass and not gobject._modelform:
+		raise ValueError('Unable to initialize the related model form, either a ' + 
+			'model class or model form instance is required')
+
+
+class RelatedModelFieldPropertiesMixin(object):
+	'''	Mixin providing a set of properties that are useful when working related models
+
+		@property data_objectid_fieldname (str, default='id'): Primary key of the related object in
+			the related model data. Used to retrieve the primary key value.
+		@property data_objectid_fieldname (str, default='pk'): Primary key field of the related model.
+			Used to retrieve the related model from the database.
+
+		@property modelfield_name ('str'): Name of the model field associated with the field.
+			If no value is provided, defaults to the field's form name (formfield_name)
+		@property modelclass (Django model class): The model class associated with the related model.
+		@property modelform (Django model form class): The model form class associated with the related
+			model. Used for form validation. If a model form class is not provided, one will be 
+			generated from the model class associated with the field.
+	'''
+
+	data_objectid_fieldname = 'id'
+	model_objectid_fieldname = 'pk'		
+
+	def _get_modelfield_name(self):
+		return self._modelfield_name or getattr(self, 'formfield_name', None)
+
+	def _set_modelfield_name(self, value):
+		self._modelfield_name = value
+
+	modelfield_name = property(_get_modelfield_name, _set_modelfield_name)
+
+	def _get_modelclass(self):
+		return self._modelclass or modelform_model_class(self.modelform)
+
+	def _set_modelclass(self, value):
+		self._modelclass = value
+
+	modelclass = property(_get_modelclass, _set_modelclass)
+
+	def _get_modelform(self):
+		return self._modelform or self.createModelFormClass(self.modelclass)
+
+	def _set_modelform(self, value):
+		self._modelform = value
+
+	modelform = property(_get_modelform, _set_modelform)
+
+	def createModelFormClass(self, modelclass, exclude_fields):
+		'''	Create a model form from the model class
+		'''
+		return create_modelform_class(modelclass, exclude_fields=exclude_fields)
+
+
 # Guru Labs Related Model Fields
 
-class RelatedModelBaseField(forms.Field):
+class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 	'''	Form field used as base for related fields. Provides methods for creating form classes from models
 		validating data, and converting data that has been submitted to Python. Additionally includes 
 		virtual methods which need to be implemented in child classes in order for the field to be active.
@@ -218,13 +345,15 @@ class RelatedModelBaseField(forms.Field):
 			omitted as a required field in generated form classes.
 		@virtual saveRelatedModelData: Accept input data (as a form or list of forms), and save the form data
 			to a model instance.
+
+		@property modelform (Django model form class): The model form class associated with the related model
 	'''
 
 	pre_save = None
-	modelform = None
 
-	data_objectid_fieldname = 'id'
-	model_objectid_fieldname = 'pk'
+	default_error_messages = gextend(forms.Field.default_error_messages or {}, {
+		'invalid_related_model_data': 'Unable to validate form data'
+	})
 
 	def __init__(self, *args, **kwargs):
 		'''	Initialize the form class. Should include either a modelform instance or a model class that can 
@@ -235,49 +364,19 @@ class RelatedModelBaseField(forms.Field):
 			@input kw='modelfield_name': Field name on the model which should be used to retrieve the related
 				field manager. When not present, defaults to the form field name ('formfield_name').
 		'''
-		# Model and form class
-		self._modelclass = kwargs.pop('modelclass', None)
-		self.modelform = kwargs.pop('modelform', self.modelform)
-		self.modelfield_name = kwargs.pop('modelfield_name', None)
-		# Data and model primary key fields
-		self.data_objectid_fieldname = kwargs.pop('data_objectid_fieldname', self.data_objectid_fieldname)
-		self.model_objectid_fieldname = kwargs.pop('model_objectid_fieldname', self.model_objectid_fieldname)
 		# Initialize field
-		super(RelatedModelBaseField, self).__init__(*args, **kwargs)
-		# Verify field compoennts
-		if not self.modelclass and not self.modelform:
-			raise ValueError('Unable to initialize the related model form, either a ' + 
-				'model class or model form instance is required')
+		super(RelatedModelBaseField, self).__init__(*args, 
+			**omit(kwargs, ('modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 'data_objectid_fieldname')))
+		init_related_model_field_properties(
+			self, **pick(kwargs, ('modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 'data_objectid_fieldname')))
+		
 		self.formset = None
-
-	def _get_modelfield_name(self):
-		return self._modelfield_name or getattr(self, 'formfield_name', None)
-
-	def _set_modelfield_name(self, value):
-		self._modelfield_name = value
-
-	modelfield_name = property(_get_modelfield_name, _set_modelfield_name)
-
-	@property
-	def modelclass(self):
-		return self._modelclass or getattr(getattr(self.modelform, 'Meta', None), 'model', None)
-
-	def createModelFormClass(self, modelclass, exclude_fields=[]):
-		''' Create a model form the model class
-			@input modelclass: Model class for which the form should be created
-		'''
-		classattrs = { 'model' : modelclass }
-		# Attributes to include in model
-		if not exclude_fields: classattrs.update({ 'exclude' : exclude_fields })
-		else: classattrs.update({ 'include' : '__all__' })
-		modelform_class = type('ModelForm', (GuruCoreForm, ), {'Meta' : meta})
-		return modelform_class
 
 	def getFieldModelClassAndModelFormClass(self):
 		''' Retrieve the model class and form for the field
 			@returns tuple with the model class (first entry) and the model form class (second entry)
 		'''
-		modelclass, modelform_class = self.modelclass, self.modelform
+		modelclass, modelform_class = getattr(self, '_modelclass', None), getattr(self, '_modelform', None)
 		if modelclass and not modelform_class:	# Generate form from model class
 			try: related_link_field = self.relatedModelLinkField(modelclass)
 			except: related_link_field = None
@@ -320,28 +419,15 @@ class RelatedModelBaseField(forms.Field):
 		'''	Validate related model instances
 		'''
 		if value is not None:
-			
-			def validate_related_modeldata(modelform_instance):
-				'''	Validate instances of the related models
-				'''
-				if modelform_instance.is_valid(): return None
-				# Compile error list
-				errorlist =  { gapicodes.API_ERRORS : json.loads(modelform_instance.errors.as_json()) }
-				if modelform_instance.instance.pk:
-					# Update error list with object primary key
-					errorlist.update({ self.data_objectid_fieldname : modelform_instance.instance.pk })
-				if getattr(modelform_instance, gapicodes.API_CLIENT_ID, None):
-					# Update error list with object client ID
-					errorlist.update({ gapicodes.API_CLIENT_ID : 
-						getattr(modelform_instance, gapicodes.API_CLIENT_ID, None) })
-				return errorlist
 
-			try: vdata = filter(lambda v: v is not None, map(validate_related_modeldata, value))
+			try:
+				vdata = filter(lambda v: v is not None, 
+					map(lambda formval: validate_related_modeldata(formval, self.data_objectid_fieldname), value))
 			except Exception as err:
 				# Raise validation error
-				raise forms.ValidationError('Unable to validate form data', code='invalid')
+				raise forms.ValidationError(self.error_messages.get('invalid_related_model_data'), code='invalid')
 
-			if vdata: raise GuruValidationError('Unable to validate form data', code='invalid', details=vdata)
+			if vdata: raise GuruValidationError(self.error_messages.get('invalid_related_model_data'), code='invalid', details=vdata)
 
 	def relatedModelLinkField(self, rmodelclass):
 		raise NotImplementedError('relatedModelLinkField has not yet been implemented')
@@ -366,13 +452,16 @@ class RelatedModelField(RelatedModelBaseField):
 			@input rmodelclass: Related model for which the link fieldname should be retrieved
 		'''
 		parent_modelclass = getattr(getattr(self.parentform, 'Meta', None), 'model', None)
+		
 		if parent_modelclass:
 			
 			# Retrieve related field manager from parent model class
 			try:
 				related_field_data = parent_modelclass._meta.get_field_by_name(getattr(self, 'modelfield_name', ''))
 				related_manager = related_field_data[0]
-			except: related_manager = None
+			except Exception as err:
+				raise err
+				related_manager = None
 
 			# Retrieve related_manager field name
 			if related_manager: return related_manager.field.name
