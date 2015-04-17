@@ -75,3 +75,8 @@ API_AUTOCOMPLETE_RESULTS = 'results'
 API_AUTOCOMPLETE_RESULT_VALUE = 'value'
 API_AUTOCOMPLETE_RESULT_LABEL = 'label'
 API_AUTOCOMPLETE_RESULT_DESCRIPTION = 'description'
+
+
+# Management Command Logging
+MANAGEMENT_LOG_FORMAT = '%(levelname)s %(asctime)s: %(message)s'
+MANAGEMENT_LOG_LEVEL = 'INFO'
