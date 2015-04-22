@@ -347,7 +347,7 @@ class GuruLabsJsonEncoder(json.JSONEncoder):
 			return datetime2str(obj, self.datetime_format)
 		elif isinstance(obj, Decimal): return float(obj)
 
-		return super(GuruLabsJsonEncoder, self).default(self, obj)
+		return super(GuruLabsJsonEncoder, self).default(obj)
 
 
 # Helper methods for testing
