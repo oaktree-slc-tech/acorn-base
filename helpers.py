@@ -242,12 +242,21 @@ def detect_encoding_by_bom(path, default='utf-8'):
 		raise ValueError('Unable to open file, invalid path: %r' % path)
 	with open(path, 'rb') as f:
 		raw = f.read(4)
+
+	return detect_str_encoding_by_bom(raw) or default
+
+
+def detect_str_encoding_by_bom(contentstr):
+	'''	Attempt to detect the file encoding based on the byte order mark (BOM).
+		@input contentstr (str): Content string to check for BOM
+	'''
 	for enc, boms in \
 		('utf-8-sig',(codecs.BOM_UTF8,)),\
 		('utf-16',(codecs.BOM_UTF16_LE,codecs.BOM_UTF16_BE)),\
 		('utf-32',(codecs.BOM_UTF32_LE,codecs.BOM_UTF32_BE)):
-		if any(raw.startswith(bom) for bom in boms): return enc
-	return default
+		if any(contentstr.startswith(bom) for bom in boms): return enc
+
+	return None
 
 
 def open_unicode_file(path, mode='r', encoding='utf-8'):
