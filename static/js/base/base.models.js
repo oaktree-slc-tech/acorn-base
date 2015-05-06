@@ -549,12 +549,22 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 	save: function() {
 		this.trigger('save:prep');
 		GuruLabs.Models.GuruCoreModel.prototype.save.apply(this, arguments);
-	}
+	},
 
 });
 
 
 // Collections
+
+GuruLabs.defaultRelatedCollection = function(modelclass, options) {
+	options = options || {};
+	_.defaults(options, { json_output_type: 'full', json_full_changed_models: true });
+	return new GuruLabs.Collections.BaseModelCollection([], {
+		model: modelclass,
+		json_output_type: options.json_output_type,
+		json_full_changed_models: options.json_full_changed_models,
+	});
+}
 
 GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 	//  Collection which serves as the foundation for the BaseModel and ApplicationModel
@@ -646,6 +656,7 @@ GuruLabs.Collections.BaseModelCollection = GuruLabs.Collections.GuruCoreModelCol
 		});
 		this.model = options.model;
 		this.modelname = options.modelname;
+		this.collectionurl = options.collectionurl;
 		this.json_output_type = options.json_output_type;		// Default toJSON output type
 		this.json_full_changed_models = options.json_full_changed_models;
 
