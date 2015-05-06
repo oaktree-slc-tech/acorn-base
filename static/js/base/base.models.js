@@ -574,9 +574,11 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 	json_full_changed_models: false,
 
 	clear: function() {
-		// Remove all models from the collection after calling retire on all of the models
-		this.invoke('retire');
-		this.reset();
+		// Remove all models from the collection after calling retire
+		this.each(function(lmodel) {
+			if (!_.isUndefined(lmodel)) lmodel.retire();
+		});
+		if (this.length > 0) this.reset();
 	},
 
 	toJSON: function(options) {
