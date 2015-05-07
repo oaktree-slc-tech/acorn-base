@@ -118,11 +118,17 @@ GuruLabs.hasObjectPath = function(gobject, gobject_path) {
 	return true;
 }
 
+
 GuruLabs.getObjectPath = function(gobject, gobject_path) {
 	// Return the object property specified by the given object path
 	//	@input gobject (object): object for which the path should be retrieved
 	//	@input gobject_path (str in dot notation): Property to retrieve
-	return _.chain(GuruLabs.preparePathArray(gobject_path)).reduce(function(obj, key){ return obj[key]; }, gobject).value();
+	try { 
+		return _.chain(GuruLabs.preparePathArray(gobject_path)).reduce(function(obj, key){ return obj[key]; }, gobject).value();
+	} catch(e) {
+		if (e instanceof TypeError) return undefined;
+		else throw e;
+	}
 }
 
 
@@ -138,6 +144,7 @@ GuruLabs.str2bool = function(istring) {
 	if (_.isBoolean(istring)) return istring;
 	return _.contains(GuruLabs._positive, istring.toLowerCase());
 }
+
 
 GuruLabs.str2array = function(istr, options) {
 	// Convert a string to an array, remove blank strings
@@ -201,6 +208,7 @@ GuruLabs.createToken = function(length, options) {
 	});
 	return token;
 }
+
 
 GuruLabs.serverResponseErrorJSON = function(jsoncallback) {
 	//	Translate a jQuery XMLHttpRequest error callback (with signature [jqxhr, textstatus, errorthrown])
