@@ -80,3 +80,16 @@ API_AUTOCOMPLETE_RESULT_DESCRIPTION = 'description'
 # Management Command Logging
 MANAGEMENT_LOG_FORMAT = '%(levelname)s %(asctime)s: %(message)s'
 MANAGEMENT_LOG_LEVEL = 'INFO'
+
+
+# API - Pagination Codes
+API_PAGINATION_HEADER = 'X-Pagination'
+API_PAGINATION_PAGE = 'page'
+API_PAGINATION_PAGE_NUM_RESULTS = 'page-num-results'
+API_PAGINATION_PAGE_FIRST = 'page-first'
+API_PAGINATION_PAGE_LAST = 'page-last'
+API_PAGINATION_PAGE_PREVIOUS = 'page-previous'
+API_PAGINATION_PAGE_NEXT = 'page-next'
+API_PAGINATION_RESULT_RANGE_START = 'result-range-start'
+API_PAGINATION_RESULT_RANGE_STOP = 'result-range-stop'
+API_PAGINATION_RESULT_TOTAL = 'result-total'

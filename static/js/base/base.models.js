@@ -62,6 +62,18 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	updateurl: 'href-update',
 	createurl: 'href-create',
 	attr_model_fieldname: 'model-fieldname',
+	pagination: {
+		header: 'X-Pagination',
+		page: 'page',
+		page_num_results: 'page-num-results',
+		page_first: 'page-first',
+		page_last: 'page-last',
+		page_previous: 'page-previous',
+		page_next: 'page-next',
+		result_range_start: 'result-range-start',
+		result_range_stop: 'result-range-stop',
+		result_total: 'result-total'
+	}
 });
 
 
@@ -661,11 +673,84 @@ GuruLabs.Collections.BaseModelCollection = GuruLabs.Collections.GuruCoreModelCol
 		this.collectionurl = options.collectionurl;
 		this.json_output_type = options.json_output_type;		// Default toJSON output type
 		this.json_full_changed_models = options.json_full_changed_models;
-
 	},
 
 	url: function() { return this.collectionurl },	
 
+});
+
+
+GuruLabs.Collections.PaginatedBaseModelCollection = GuruLabs.Collections.BaseModelCollection.extend({
+	//	A collection class which can be used to work with paginated sets of server results (which
+	//	ahere to the Guru Labs conventions for paginated results). Upon "fetch" of a collection,
+	//	the AJAX response headers are checked for pagination data. If pagination data is found in
+	//	the response, a set of signals are triggered with copies of the pagination parameters and
+	//	data attached.
+
+	//	@signal 'fetch:paginated' collection (Backbone.js Collection), response (response data), pagedata (JSON object):
+	//		Signal triggered upon receipt of a response with pagination data included in the headers.
+	//		`pagedata` is a JSON object including information about the items included in the response. Example:
+	
+	//		{
+	//			'page': 6,
+	//			'page-num-results': 100,
+	//			'page-first': 1,
+	//			'page-last': 15,
+	//			'page-previous': 5,
+	//			'page-next': 7,
+	//			'result-range-start': 600,
+	//			'result-range-stop': 699,
+	//			'result-total': 1500,
+	//		}
+
+	//	@signal 'fetch:paginated:first': Triggered when there is pagination data in the jQuery response
+	//		headers for 'fetch' and the `X-Pagination` header indicates that the results are the first page of data.
+	//		(Triggered when 'page' is equal to 'page-first'.)
+	//	@signal 'fetch:paginated:more': Triggered when there is pagination data in the jQuery response
+	//		headers for 'fetch' and the `X-Pagination` header indicates that there are additional pages of data 
+	//		which can be retrieved. (Triggered when 'page' is not equal to 'page-last'.)
+	//	@signal 'fetch:paginated:last': Triggered when there is pagination data in the jQuery response
+	//		headers for 'fetch' and the `X-Pagination` header indicates that the results are the last page of data.
+	//		(Triggered when 'page' is equal to 'page-last'.)
+
+	fetch: function(options) {
+		//	Fetch the default set of models for the collection. Attach success event handler
+		//	which scans the response for pagination data (located in the headers) and triggers
+		//	pagination events if the headers are present.
+
+		// 	If the page is the first in the collection (where 'page' is equal to 'page-first'),
+		//	a 'fetch:paginated:first' signal is triggered. If the page is the last in the collection
+		//	where ('page' is equal to 'page-last'), a 'fetch:paginated:last' signal is triggered,
+		//	If there are additional pages in the collection (where 'page' is not equal to `page-last`),
+		//	a 'fetch:paginated:more' signal will be triggered.
+		var pcollection = this;
+		var fetchjqxhr = GuruLabs.Collections.BaseModelCollection.prototype.fetch.apply(this, arguments);
+		fetchjqxhr.done(function(data, textstatus, jqxhr) {
+			
+			// Check for pagination response header, convert to JSON, trigger signals
+			if (jqxhr.getResponseHeader(GuruLabs.api.pagination.header)) {
+				var pagedata;
+				// Parse pagination data as JSON object
+				if (_.isString(jqxhr.getResponseHeader(GuruLabs.api.pagination.header))) {
+					pagedata = JSON.parse(jqxhr.getResponseHeader(GuruLabs.api.pagination.header));
+				}
+				// Trigger 'fetch:paginated' and 'first', 'more', and 'last' pagination signals
+				if (pagedata) {
+					pcollection.trigger('fetch:paginated', pcollection, data, pagedata);
+					if (_.has(pagedata, GuruLabs.api.pagination.page)) {
+						var cpagenum = parseInt(pagedata[GuruLabs.api.pagination.page]);
+						var totalpagenum = parseInt(pagedata[GuruLabs.api.pagination.page_last] || 0);
+						// Check if first page of results
+						if (cpagenum == pagedata[GuruLabs.api.pagination.page_first]) pcollection.trigger('fetch:paginated:first');
+						// Check if additional results
+						if (cpagenum < totalpagenum) pcollection.trigger('fetch:paginated:more');
+						//	Check if last page of results
+						if (cpagenum == totalpagenum) pcollection.trigger('fetch:paginated:last');
+					}
+				} 
+			}
+		});
+	}
 });
 
 

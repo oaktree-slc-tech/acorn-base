@@ -296,11 +296,18 @@ def parse_request(request_content):
 
 
 def operation_results(response, status=None, operation=None, badrequest=False):
-	'''Return operation status'''
+	'''	Return operation status
+		@input response (dict): response data to be serialized to JSON
+		@input status (str, default=None): Response to be returned with response
+		@input operation (str, default=None): Operation code to be added to response
+		@input badrequest (bool, default=False): Toggles the response error code to
+			be returned. When true, a 400 status error code is included. When false,
+			a 200 status error code is returned.
+	'''
 	if operation: response[gapicodes.API_OPRESULT] = operation
 	if status: response[gapicodes.API_STATUS] = status
 	if badrequest: return HttpResponseBadRequest(json.dumps(response))
-	return HttpResponse(json.dumps(response))
+	return HttpResponse(json.dumps(response, cls=GuruLabsJsonEncoder))
 
 
 def modeladmin_readonly_fields(modeladmin, request):
