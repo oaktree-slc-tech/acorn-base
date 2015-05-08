@@ -1,6 +1,6 @@
 #! Guru Labs Helper Methods and Decorators
 import os, random, re, string, datetime, json, calendar, \
-	traceback, urlparse, logging, json, codecs
+	traceback, urlparse, logging, json, codecs, pprint, six
 from functools import wraps
 from decimal import Decimal
 
@@ -18,6 +18,21 @@ from .errors import OperationError, AuthError, ConfigurationError, \
 import guru.apisettings as gapicodes
 
 logger = logging.getLogger(__name__)
+
+
+def pformat(gobject, template_dict='{\n\t%s\n}', template_list='[\n\t%s\n]', template_tuple='(\n\t%s\n)',
+		template_separator='\n\t', template_keval='%s: %s,'):
+	'''	Create a "pretty" string representation of an object. Works with dictionaries, tuples, and lists.
+	'''
+	if not isinstance(gobject, (list, tuple, dict)):
+		raise OperationError('Unable to create pretty string representation of object, invalid type: %r' % type(gobject))
+	# Format dictionary
+	if isinstance(gobject, dict):
+		return template_dict % template_separator.join(
+			template_keval % (pprint.pformat(key), pprint.pformat(val)) for key, val in six.iteritems(gobject))
+	if isinstance(gobject, (tuple, list)):
+		template_out = template_list if isinstance(gobject, list) else template_tuple
+		return template_out % template_separator.join(pprint.pformat(val) for val in gobject)
 
 
 def gextend(destination, *sources):
