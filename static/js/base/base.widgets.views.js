@@ -256,6 +256,9 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	//	@option template_fieldvalue_item (_.template function, optional): Template used for rendering autocomplete
 	//		field values
 
+	// @option autocomplete_minLength (int, default=2): Minimum number of characters a user must type before search is triggered
+	// @option autocomplete_maxLength (int, default=5):	Maximum number of characters a user will type before search is triggered
+
 	//	@option form_loaddata (bool, default=true): Controls whether data should be added to the model from the 
 	//		view as part of initialization. (Passed to child views.)
 
@@ -274,6 +277,9 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 
 	autocomplete_fieldnames: [],	// Fieldnames used to instantiate autosearch widgets
 
+	autocomplete_minLength: 2,
+	autocomplete_maxLength: 5,
+
 	template_searchitem: undefined,
 	template_fiedvalue_item: undefined,
 
@@ -289,6 +295,7 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 		_.defaults(options, _.extend({}, 
 			_.pick(autofieldmanager, 'init_autocomplete_fields', 'form_loaddata',
 				'autocomplete_fieldnames', 'autocomplete_container_selector',
+				'autocomplete_minLength', 'autocomplete_maxLength',
 				'autocomplete_control_selector', 'fieldvalue_searchresult_allfields')));
 		this.init_autocomplete_fields = options.init_autocomplete_fields;
 		this.form_loaddata = options.form_loaddata;
@@ -299,6 +306,8 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 		this.autocomplete_container_selector = options.autocomplete_container_selector;
 		this.autocomplete_control_selector = options.autocomplete_control_selector;
 		this.fieldvalue_searchresult_allfields = options.fieldvalue_searchresult_allfields;
+		this.autocomplete_minLength = options.autocomplete_minLength;
+		this.autocomplete_maxLength = options.autocomplete_maxLength;
 
 		// Verify that all view components are available
 		if (!_.isFunction(this.template_searchitem)) {
@@ -342,6 +351,8 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 					template_searchitem: this.template_searchitem,
 					template_fieldvalue_item: this.template_fieldvalue_item,
 					fieldvalue_searchresult_allfields: this.fieldvalue_searchresult_allfields,
+					autocomplete_minLength: this.autocomplete_minLength,
+					autocomplete_maxLength: this.autocomplete_maxLength,
 				});
 				// Listen for signals for child views
 				this.listenTo(autocomplete_search_view, 'notification:error', this.errorMessage.bind(this));
@@ -380,6 +391,9 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	// @option fieldvalue_searchresult_allfields (bool, default=false): Toggles whether all search result fields should
 	//		be used for initializing field value models
 
+	// @option autocomplete_minLength (int, default=2): Minimum number of characters a user must type before search is triggered
+	// @option autocomplete_maxLength (int, default=5):	Maximum number of characters a user will type before search is triggered
+
 	//	@option template_searchitem (_.template function, required): Template used for rendering autocomplete
 	//		search results
 	//	@option template_fieldvalue_item (_.template function, optional): Template used for rendering autocomplete
@@ -387,6 +401,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 
 	//	@signal 'autocomplete:search:result:select', result: Triggered when an autocomplete search result
 	//		is selected from the list. First argument is the jQuery UI result object.
+	//	@signal 'autocomplete:focus': Triggered when the autocomplete widget receives focus
 
 	fieldname: undefined,	// Field name for the widget
 	model_fieldname: undefined, //	Field name to be used in model updates, defaults to fieldname if not provided
@@ -410,6 +425,10 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	fieldvalue_selector: '.field-value',	// Class name for individual field values
 	fieldvalue_newitem_selector: '.new-value.empty-form', // Class name 
 
+	// Autocomplete options: number of characters a user must type before the search is performed
+	autocomplete_minLength: 2,	// Minimum number of characters a user must type before search is triggered
+	autocomplete_maxLength: 5,	// Maximum number of characters a user will type before search is triggered
+
 	// UI References
 	$autocomplete_control: undefined, // Autocomplete input widget
 	$search_resultslist: undefined, // Autocomplete search results list
@@ -428,6 +447,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 			_.pick(this, 'init_autocomplete', 'form_loaddata',
 				'render_fieldvalue_items_template',
 				'autocomplete_selector', 'autocomplete_results_selector',
+				'autocomplete_minLength', 'autocomplete_maxLength',
 				'fieldvalue_list_selector', 'fieldvalue_selector', 'fieldvalue_newitem_selector',
 				'fieldvalue_searchresult_allfields')));
 
@@ -451,6 +471,8 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		this.fieldvalue_newitem_selector = options.fieldvalue_newitem_selector;
 		this.render_fieldvalue_items_template = options.render_fieldvalue_items_template;
 		this.fieldvalue_searchresult_allfields = options.fieldvalue_searchresult_allfields;
+		this.autocomplete_minLength = options.autocomplete_minLength;
+		this.autocomplete_maxLength = options.autocomplete_maxLength;
 
 		// Compile default error templates
 		if (!_.isFunction(this.errortemplate_alreadyselected))
@@ -488,8 +510,8 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		// Initialize jQuery autocomplete widget
 		if (this.$autocomplete_control.length > 0) {
 			this.$autocomplete_control.autocomplete({
-			 	minLength: 2,
-				maxLength: 5,
+			 	minLength: this.autocomplete_minLength,
+				maxLength: this.autocomplete_maxLength,
 				source: function(term, response) {
 					GuruLabs.postJSON({
 						url: searchmanager.searchurl,
@@ -506,6 +528,8 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 					searchmanager.$autocomplete_control.val(''); return false;
 				},
 				appendTo: searchmanager.$search_resultslist,
+			}).focus(function(){
+				searchmanager.trigger('autocomplete:focus');
 			}).data("ui-autocomplete")._renderItem = function( ul, item) {
 				return $(searchmanager.template_searchitem(item)).prependTo(ul);
 			};
@@ -605,7 +629,19 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		if (options.render_append_fieldvalue_list)
 			fieldvalue_view.render().$el.prependTo(this.$fieldvalue_list);
 		return fieldvalue_view;
-	}
+	}, 
+
+	search: function(options) {
+		// Sends search text to the server (triggers 'search' method on Autocomplete jQuery UI widget)
+		//	@option method (str, default='search'): Autocomplete jQuery UI method name
+		//	@option value (str, default=text of autocomplete control): Search text to be sent to server
+		options = options || {};
+		_.defaults(options, {
+			method: 'search',
+			value: this.$autocomplete_control.val() || '',
+		});
+		this.$autocomplete_control.autocomplete(options.method, options.value)
+	},
 
 });
 
