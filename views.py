@@ -347,6 +347,11 @@ class GuruApiRestView(GuruApiBaseView):
 		try:
 			gobject, opcode, opdetails = self.validateData(request, udata, objectid, vargs=args, vkwargs=kwargs)
 			if opdetails: response.update(opdetails)
+
+			# Add additional data properties to response
+			if callable(self.response_object_data):
+				response[gapicodes.API_OBJECT_DATA].update(self.response_object_data(gobject))
+
 			if callable(self.response_message):
 				response.update(self.response_message(gobject, True))
 			return operation_results(response, opcode, gapicodes.API_OBJECT_UPDATE)
