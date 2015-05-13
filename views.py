@@ -163,6 +163,8 @@ class GuruApiBaseView(View):
 
 	response_message = None
 	response_object_data = None
+	def get_response_objectid(self, gobject):
+		return getattr(gobject, self.response_objectid_fieldname, None)
 
 	modelform = None
 	get_modelform = None
@@ -320,7 +322,7 @@ class GuruApiCreateView(GuruApiBaseView):
 			gobject, opcode, opdetails = self.validateData(request, odata, vargs=args, vkwargs=kwargs)
 			
 			# Update client with object UID
-			gobject_id = getattr(gobject, self.response_objectid_fieldname, None)
+			gobject_id = self.get_response_objectid(gobject)
 			if gobject_id:
 				response[gapicodes.API_OBJECT_DATA] = {
 					# Add database ID to response
@@ -399,6 +401,11 @@ class GuruApiRestView(GuruApiBaseView):
 		try:
 			gobject, opcode, opdetails = self.validateData(request, udata, objectid, vargs=args, vkwargs=kwargs)
 			if opdetails: response.update(opdetails)
+
+			# Add additional data properties to response
+			if callable(self.response_object_data):
+				response[gapicodes.API_OBJECT_DATA] = self.response_object_data(gobject)
+
 			if callable(self.response_message):
 				response.update(self.response_message(gobject, True))
 			return operation_results(response, opcode, gapicodes.API_OBJECT_UPDATE)
