@@ -350,7 +350,7 @@ class GuruApiRestView(GuruApiBaseView):
 
 			# Add additional data properties to response
 			if callable(self.response_object_data):
-				response[gapicodes.API_OBJECT_DATA].update(self.response_object_data(gobject))
+				response[gapicodes.API_OBJECT_DATA] = self.response_object_data(gobject)
 
 			if callable(self.response_message):
 				response.update(self.response_message(gobject, True))
