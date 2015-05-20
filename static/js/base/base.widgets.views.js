@@ -280,6 +280,9 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	fieldvalue_searchresult_allfields: false,	
 	
 	$apiref: undefined,
+	
+	autocomplete_minLength: 2,
+	autocomplete_maxLength: 5,
 
 	initialize: function(options) {
 		options = options || {};
@@ -299,6 +302,8 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 		this.autocomplete_container_selector = options.autocomplete_container_selector;
 		this.autocomplete_control_selector = options.autocomplete_control_selector;
 		this.fieldvalue_searchresult_allfields = options.fieldvalue_searchresult_allfields;
+		this.autocomplete_minLength = options.autocomplete_minLength;
+		this.autocomplete_maxLength = options.autocomplete_maxLength;
 
 		// Verify that all view components are available
 		if (!_.isFunction(this.template_searchitem)) {
@@ -419,6 +424,8 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	// Error messages and templates
 	errormessage_alreadyselected: '<%= value %> has already been selected',	// Default template to use for error messages
 	errortemplate_alreadyselected: undefined, // User defined template to use for error messages
+	autocomplete_minLength: 2,
+	autocomplete_maxLength: 5,
 
 	fieldvalue_model: GuruLabs.Models.BaseModel,
 	
@@ -451,6 +458,8 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		this.fieldvalue_newitem_selector = options.fieldvalue_newitem_selector;
 		this.render_fieldvalue_items_template = options.render_fieldvalue_items_template;
 		this.fieldvalue_searchresult_allfields = options.fieldvalue_searchresult_allfields;
+		this.autocomplete_minLength = options.autocomplete_minLength;
+		this.autocomplete_maxLength = options.autocomplete_maxLength;
 
 		// Compile default error templates
 		if (!_.isFunction(this.errortemplate_alreadyselected))
@@ -488,8 +497,8 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		// Initialize jQuery autocomplete widget
 		if (this.$autocomplete_control.length > 0) {
 			this.$autocomplete_control.autocomplete({
-			 	minLength: 2,
-				maxLength: 5,
+			 	minLength: this.autocomplete_minLength,  //Changed by me from two to zero
+				maxLength: this.autocomplete_maxLength,
 				source: function(term, response) {
 					GuruLabs.postJSON({
 						url: searchmanager.searchurl,
@@ -506,7 +515,11 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 					searchmanager.$autocomplete_control.val(''); return false;
 				},
 				appendTo: searchmanager.$search_resultslist,
-			}).data("ui-autocomplete")._renderItem = function( ul, item) {
+			}).focus(function(){            
+				if(this.autocomplete_minLength == 0){
+					$(this).data("ui-autocomplete").search($(this).val());
+				}
+	        	}).data("ui-autocomplete")._renderItem = function( ul, item) {
 				return $(searchmanager.template_searchitem(item)).prependTo(ul);
 			};
 		}
