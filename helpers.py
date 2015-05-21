@@ -20,6 +20,9 @@ import guru.apisettings as gapicodes
 logger = logging.getLogger(__name__)
 
 
+def gsetting(name, default=None): return getattr(settings, name, default)
+
+
 def pformat(gobject, template_dict='{\n\t%s\n}', template_list='[\n\t%s\n]', template_tuple='(\n\t%s\n)',
 		template_separator='\n\t', template_keval='%s: %s,'):
 	'''	Create a "pretty" string representation of an object. Works with dictionaries, tuples, and lists.
@@ -95,9 +98,6 @@ def omit(gobject, gkeys):
 	
 
 POSITIVE = ('true', 'yes', 'affirmative', 'yup', '1', 'y', 't')
-
-
-def gsetting(name, default=None): return getattr(settings, name, default)
 
 
 def unixtimestamp(dateobj): return calendar.timegm(dateobj.utctimetuple())
@@ -284,7 +284,8 @@ def open_unicode_file(path, mode='r', encoding='utf-8'):
 	return codecs.open(path, mode, encoding=detect_encoding_by_bom(path, default=encoding))
 
 
-def file_identifer(filename, length=10, gprefix='guru'):
+def file_identifier(filename, length=10, gprefix='guru',
+		dateformat=gsetting('FILE_IDENTIFIER_DATETIME_FORMAT') or gapicodes.FILE_IDENTIFIER_DATETIME_FORMAT):
 	''' Creates a semi-randomized filename that can be used when uploading files
 		to prevent over-writing files uploaded by different users.
 		Returns both the random file identifier and the modified filename.
@@ -293,7 +294,7 @@ def file_identifer(filename, length=10, gprefix='guru'):
 	prefix = ''.join(random.choice(string.ascii_letters) for i in range(length))
 	fext = os.path.splitext(filename)
 	return prefix, '.'.join((gprefix,
-		datetime.datetime.utcnow().strftime(settings.UPLOADS_DATETIME),
+		datetime.datetime.utcnow().strftime(dateformat),
 		prefix, fext[1].strip('.')))
 
 

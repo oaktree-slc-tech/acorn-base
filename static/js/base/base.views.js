@@ -70,7 +70,7 @@ GuruLabs.css3AnimationCallback = function(el, callback) {
 	// 	Attach a callback to a CSS3 animation event
 	//	@input el (jQuery element reference, required): Element to which the callback should be applied
 	//	@input callback (function): Callback to be attached to the animation
-	el.one('animationend webkitAnimationEnd mozAnimationEnd MSAnimationEnd oAnimationEnd '
+	return el.one('animationend webkitAnimationEnd mozAnimationEnd MSAnimationEnd oAnimationEnd '
 		+ 'webkitTransitionEnd otransitionend oTransitionEnd msTransitionEnd transitionend', callback);
 }
 
