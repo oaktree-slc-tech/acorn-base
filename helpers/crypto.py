@@ -1,9 +1,9 @@
-import hmac, hashlib, logging
+import hmac, base64, hashlib, logging
 
 from ..errors import OperationError
 
 
-SUPPORTED_DIGEST_METHODS = ('hex',)
+SUPPORTED_DIGEST_METHODS = ('hex', 'base64')
 
 
 def hmac_signature(secret_key, sig_string, sigmethod=hashlib.sha1, digestmethod='hex'):
@@ -20,4 +20,6 @@ def hmac_signature(secret_key, sig_string, sigmethod=hashlib.sha1, digestmethod=
 	if not digestmethod	in SUPPORTED_DIGEST_METHODS:
 		raise OperationError('Unable to generate signature digest, %s not supported. Supported methods: '
 			% (str(digestmethod), ', '.join(SUPPORTED_DIGEST_METHODS)))
-	return sig.hexdigest() if digestmethod == 'hex' else None
+	return sig.hexdigest() if digestmethod == 'hex' \
+		else base64.b64encode(sig.digest()) if digestmethod == 'base64' \
+		else None
