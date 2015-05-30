@@ -20,4 +20,4 @@ def hmac_signature(secret_key, sig_string, sigmethod=hashlib.sha1, digestmethod=
 	if not digestmethod	in SUPPORTED_DIGEST_METHODS:
 		raise OperationError('Unable to generate signature digest, %s not supported. Supported methods: '
 			% (str(digestmethod), ', '.join(SUPPORTED_DIGEST_METHODS)))
-	return sig.hexdigest() if digestmethod == 'hex'
+	return sig.hexdigest() if digestmethod == 'hex' else None
