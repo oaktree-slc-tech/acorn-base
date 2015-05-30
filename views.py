@@ -413,7 +413,7 @@ class GuruApiRestView(GuruApiBaseView):
 		response = {}
 
 		# Parse request, retrieve parameters
-		udata = self.getRequestJsonData(request.body)
+		udata = self.getRequestJsonData(request)
 		secure_signature_cleanup(udata, allkeys=True)
 
 		# Prevent overwriting a readonly field
