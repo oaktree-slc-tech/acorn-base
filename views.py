@@ -102,26 +102,80 @@ def object_lookup(request, lookupQuery=None, objectData=None, response=None, **k
 
 # REST Views - Guru API
 
-class GuruApiBaseView(View):
-	'''	Base class used for RLabs API views. The Guru Labs API loosely follows REST
-		where GET requests can be used to retrieve a JSON encoded version of a model,
-		PUT requests can be used to update an existing model instance, POST requests
-		can be used to create new instances, and DELETE requests can be used to remove
-		model instances.
+class GuruApiCoreView(View):
+	'''	Core class used for RLabs API views. Provides convenience methods for retrieving
+		objects and serializing data in a uniform fashion. The core class is the ancestor
+		for all Guru Labs API views.
 
-		In general, one view is used for creating an instance, and a second form is used
-		for modifying/updating, retrieving details, and removing it.
+		For views which will validate data using Guru model forms use the GuruApiBaseView
+		as a parent class.
 
-		This class provides convenience methods and properties that are common to all 
-		views and make it easier to retrieve model instances and validate form data.
-
-		@property mode: Model class associated with the view
+		@property model: Model class associated with the view
 
 		@model_objectid_fieldname (str, default='pk'): Field name which should be used to
 			when retrieving a model instance. The field name should be able to resolve
 			instances of the model uniquely. Used by getObject.
 		@model_objectid_fieldname (str, default='id'): Field name which should be used
 			when serializing objects to JSON.
+	'''
+
+	model = None
+	model_objectid_fieldname = 'pk'
+	response_objectid_fieldname = 'id'
+
+	def __init__(self, *args, **kwargs):
+		super(GuruApiCoreView, self).__init__(*args, **kwargs)
+		if not self.model:
+			raise ValueError('Unable to initialize GuruApiCoreView: invalid model class %r' % self.model)
+
+	def getObjectManager(self, request=None):
+		'''	Retrieve the object manager for the model managed by the view
+			@input request (Django request, default=None): View request
+			@returns Django model object manager
+		'''
+		return self.model.objects
+
+	def getObject(self, objectid, request=None):
+		'''	Retrieve a specific instance of the model
+			@input objectid (str): Object ID/primary key
+			@input request (Django request, default=None): View request
+			@returns Django model instance
+		'''
+		return self.getObjectManager(request).get(**{ self.model_objectid_fieldname : objectid })
+
+	def getModelJsonData(self, instance, request):
+		'''	Convert model instance data to JSON (dictionary)
+
+			@input instance (model instance or None): Model instance for which the data should be converted.
+			@input request (Django requst): Request object
+		'''
+		return model_to_dict(instance) if instance else {}
+
+	def getRequestJsonData(self, request):
+		''' Retrieve JSON API data from an HTTP request body
+			@input request (WSGI request instance): Request instance from which the data should be retrieved
+		'''
+		return parse_request(request.body)
+
+	def getRequestFileData(self, request):
+		'''	Retrieve the FILES object from an HTTP request
+			@input request (WSGI request instance): Request instance from which the data should be retrieved
+		'''
+		return request.FILES
+
+
+class GuruApiBaseView(GuruApiCoreView):
+	'''	Base class used for RLabs API views. The Guru Labs API loosely follows REST
+		where GET requests can be used to retrieve a JSON encoded version of a model,
+		PUT requests can be used to update an existing model instance, POST requests
+		can be used to create new instances, and DELETE requests can be used to remove
+		model instances. (Inherits from GuruApiCoreView.)
+
+		In general, one view is used for creating an instance, and a second view is used
+		for modifying/updating, retrieving details, and removing it.
+
+		This class provides convenience methods and properties that are common to all 
+		views and make it easier to retrieve model instances and validate form data.
 
 		@modelform (ModelForm class): Django ModelForm class which should be used
 			for validating form data, prior to creating or modifying a model instance.
@@ -157,10 +211,6 @@ class GuruApiBaseView(View):
 					dictionary will be added to an 'object-data' key of the dictionary.
 	'''
 
-	model = None
-	model_objectid_fieldname = 'pk'
-	response_objectid_fieldname = 'id'
-
 	response_message = None
 	response_object_data = None
 	def get_response_objectid(self, gobject):
@@ -170,26 +220,6 @@ class GuruApiBaseView(View):
 	get_modelform = None
 
 	rest_readonly_fields = tuple()
-
-	def __init__(self, *args, **kwargs):
-		super(GuruApiBaseView, self).__init__(*args, **kwargs)
-		if not self.model:
-			raise ValueError('Unable to initialize GuruApiBaseView: invalid model class %r' % self.model)
-
-	def getObjectManager(self, request=None):
-		'''	Retrieve the object manager for the model managed by the view
-			@input request (Django request, default=None): View request
-			@returns Django model object manager
-		'''
-		return self.model.objects
-
-	def getObject(self, objectid, request=None):
-		'''	Retrieve a specific instance of the model
-			@input objectid (str): Object ID/primary key
-			@input request (Django request, default=None): View request
-			@returns Django model instance
-		'''
-		return self.getObjectManager(request).get(**{ self.model_objectid_fieldname : objectid })
 
 	def getFormClass(self, request):
 		'''	Retrieve the form class for the view
@@ -208,26 +238,6 @@ class GuruApiBaseView(View):
 			formclass = self.get_modelform(request)
 
 		return formclass
-
-	def getModelJsonData(self, instance, request):
-		'''	Convert model instance data to JSON (dictionary)
-
-			@input instance (model instance or None): Model instance for which the data should be converted.
-			@input request (Django requst): Request object
-		'''
-		return model_to_dict(instance) if instance else {}
-
-	def getRequestJsonData(self, request):
-		''' Retrieve JSON API data from an HTTP request body
-			@input request (WSGI request instance): Request instance from which the data should be retrieved
-		'''
-		return parse_request(request.body)
-
-	def getRequestFileData(self, request):
-		'''	Retrieve the FILES object from an HTTP request
-			@input request (WSGI request instance): Request instance from which the data should be retrieved
-		'''
-		return request.FILES
 
 	def prepareModelData(self, instance, request_data, request=None):
 		'''	Convert model instance data to a form which can be validated by a view form
