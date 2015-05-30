@@ -217,6 +217,18 @@ class GuruApiBaseView(View):
 		'''
 		return model_to_dict(instance) if instance else {}
 
+	def getRequestJsonData(self, request):
+		''' Retrieve JSON API data from a HTTP request.
+			@input request (WSGI request instance): Request instance from which the data should be retrieved
+		'''
+		return parse_request(request.body)
+
+	def getRequestFileData(self, request):
+		'''	Retrieve the FILES object from an HTTP request
+			@input request (WSGI request instance): Request instance from which the data should be retrieved
+		'''
+		return request.FILES
+
 	def prepareModelData(self, instance, request_data, request=None):
 		'''	Convert model instance data to a form which can be validated by a view form
 
@@ -232,7 +244,9 @@ class GuruApiBaseView(View):
 		return odata
 
 	def getObjectForm(self, request, request_data, instance=None):
-		''' Retrieve the form instance which should be used for data validation
+		''' Retrieve the form instance which should be used for data validation.
+			A full set of the object model data and files associated with the request 
+			are added to the form instance as part of initialization.
 
 			@input request : WSGI request instance
 			@input request_data : Dictionary or dictionary like object that should be 
@@ -243,7 +257,9 @@ class GuruApiBaseView(View):
 		'''
 		# Return an instantiated form class to verify the data
 		return self.getFormClass(request)(
-			self.prepareModelData(instance, request_data, request), instance=instance)
+			self.prepareModelData(instance, request_data, request),		# Model data to be validated
+			self.getRequestFileData(request),							# Files associated with model
+			instance=instance)											# Model instance
 
 	def validateData(self, request, object_data, objectid=None, vargs=None, vkwargs=None):
 		''' Validate the data from a REST request
@@ -314,7 +330,7 @@ class GuruApiCreateView(GuruApiBaseView):
 		response = {}
 
 		# Parse request, retrieve parameters
-		odata = parse_request(request.body)
+		odata = self.getRequestJsonData(request)
 		secure_signature_cleanup(odata, allkeys=True)
 
 		try:
@@ -387,7 +403,7 @@ class GuruApiRestView(GuruApiBaseView):
 		response = {}
 
 		# Parse request, retrieve parameters
-		udata = parse_request(request.body)
+		udata = self.getRequestJsonData(request.body)
 		secure_signature_cleanup(udata, allkeys=True)
 
 		# Prevent overwriting a readonly field
