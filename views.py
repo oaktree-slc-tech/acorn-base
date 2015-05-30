@@ -218,7 +218,7 @@ class GuruApiBaseView(View):
 		return model_to_dict(instance) if instance else {}
 
 	def getRequestJsonData(self, request):
-		''' Retrieve JSON API data from a HTTP request.
+		''' Retrieve JSON API data from an HTTP request body
 			@input request (WSGI request instance): Request instance from which the data should be retrieved
 		'''
 		return parse_request(request.body)
