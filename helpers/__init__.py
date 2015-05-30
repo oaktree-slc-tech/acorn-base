@@ -12,16 +12,16 @@ from django.http import HttpResponse, HttpResponseBadRequest
 
 from django.utils.decorators import method_decorator
 
-from .errors import OperationError, AuthError, ConfigurationError, \
+from ..errors import OperationError, AuthError, ConfigurationError, \
 	ConnectionError, ParseError, operation_error
+from .. import apisettings as gapicodes
+from .. import auth as guru_auth
 
-from . import apisettings as gapicodes
-from . import auth as guru_auth
+from .base import gsetting, gextend, assignproperty, assignkey, each, pick, omit
+from .siteapi import guruapi_site_credentials, guruapi_data_signature
 
 logger = logging.getLogger(__name__)
 
-
-def gsetting(name, default=None): return getattr(settings, name, default)
 
 
 def pformat(gobject, template_dict='{\n\t%s\n}', template_list='[\n\t%s\n]', template_tuple='(\n\t%s\n)',
@@ -37,65 +37,6 @@ def pformat(gobject, template_dict='{\n\t%s\n}', template_list='[\n\t%s\n]', tem
 	if isinstance(gobject, (tuple, list)):
 		template_out = template_list if isinstance(gobject, list) else template_tuple
 		return template_out % template_separator.join(pprint.pformat(val) for val in gobject)
-
-
-def gextend(destination, *sources):
-	'''	Create a copy of the destination, and copy the keys/values in the source objects
-		to the destination.
-	'''
-	dcopy = destination.copy()
-	for s in sources: dcopy.update(s)
-	return dcopy
-
-
-def assignproperty(gobject, propname, propval):
-	'''	Assign the property name to the property value if the property value is a non-null value
-		@input gobject (object): Object to which the property should be assigned
-		@input propname (str): Property name
-		@input property value: Property value
-	'''
-	if propval is not None: setattr(gobject, propname, propval)
-
-
-def assignkey(dictobject, keyname, keyval):
-	''' Assign a value to a keyname in the specified dictionary object
-		@input dictobject (dictionary like object): Object to which the key/value should be assigned
-		@input keyname (str): Key name to which the value should be assigned
-		@input keyname (object): Value to be assigned to the keyname
-	'''
-	dictobject[keyname] = keyval
-
-
-def each(fn, items):
-	'''	Execute function on each of the items in items
-		@input fn (callable): Function to be executed
-		@input items (iterable): 
-	'''
-	if not callable(fn): raise ValueError('Fn must be a callable function')
-	for item in items: fn(item)
-
-
-def pick(gobject, gkeys):
-	'''	Return a dictionary which includes the property values from the object listed in gkeys
-		@input gobject (Python object or dictionary)
-		@input gkeys (list): List of property values to be retrieved from the object
-		@returns dict: property names, values
-	'''
-	pickattr = (lambda gkey: gobject.get(gkey)) if isinstance(gobject, dict) \
-		else (lambda gkey: getattr(gobject, gkey, None))
-	gobjectvalues = map(pickattr, gkeys)
-	return dict((gkey, gobjectvalues[i]) for i, gkey in enumerate(gkeys) if gobjectvalues[i] is not None)
-
-
-def omit(gobject, gkeys):
-	'''	Return a dictionary which includes the property values from the object. Omits the keys in gkeys.
-		(Unlike pick, omit only works on dictionaries.)
-		@input gobject (dict)
-		@input gkeys (list): List of property values to be retrieved from the object
-	'''
-	allkeys = set(gobject.keys())
-	blacklistkeys = set(gkeys or [])
-	return pick(gobject, tuple(allkeys.difference(blacklistkeys)))
 	
 
 POSITIVE = ('true', 'yes', 'affirmative', 'yup', '1', 'y', 't')
@@ -335,20 +276,6 @@ def modeladmin_readonly_fields(modeladmin, request):
 		return getattr(modeladmin, 'rest_readonly_fields', modeladmin.readonly_fields)
 	return modeladmin.readonly_fields
 
-
-def guruapi_site_credentials():
-	''' Return the site API crednetials defined in GURU_SITE_ID and GURU_SITE_SECRET_KEy
-	'''
-	return gsetting('GURU_SITE_ID'), gsetting('GURU_SITE_SECRET_KEY')
-
-
-def guruapi_data_signature(accessid, secretkey, data):
-	'''	Create a secure signature for the provided data
-		@input accessid (str): Access ID for which the signature should be created
-		@input secretkey (str): Secret key to be used for signing the signature
-		@input data (dict): Dictionary of data to be signed
-	'''
-	return guru_auth.create_signature(accessid, secretkey, data, sigdata_only=True)
 
 
 def user_displayname(user):
