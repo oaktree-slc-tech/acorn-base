@@ -55,6 +55,7 @@ API_OBJECT_CREATE = 'object-create'
 API_OBJECT_UPDATE = 'object-update'
 API_OBJECT_DELETE = 'object-delete'
 API_OBJECT_DATA_HEADER = 'X-Object-Data'
+API_META_OBJECT_DATA_HEADER = 'HTTP_X_OBJECT_DATA'
 API_OBJECT_DATA = 'object-data'
 API_OBJECT_TYPE = 'object-type'
 
