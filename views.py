@@ -128,22 +128,22 @@ class GuruApiCoreView(View):
 		if not self.model:
 			raise ValueError('Unable to initialize GuruApiCoreView: invalid model class %r' % self.model)
 
-	def getObjectManager(self, request=None):
+	def getObjectManager(self, request=None, vargs=None, vkwargs=None):
 		'''	Retrieve the object manager for the model managed by the view
 			@input request (Django request, default=None): View request
 			@returns Django model object manager
 		'''
 		return self.model.objects
 
-	def getObject(self, objectid, request=None):
+	def getObject(self, objectid, request=None, vargs=None, vkwargs=None):
 		'''	Retrieve a specific instance of the model
 			@input objectid (str): Object ID/primary key
 			@input request (Django request, default=None): View request
 			@returns Django model instance
 		'''
-		return self.getObjectManager(request).get(**{ self.model_objectid_fieldname : objectid })
+		return self.getObjectManager(request, vargs=vargs, vkwargs=None).get(**{ self.model_objectid_fieldname : objectid })
 
-	def getModelJsonData(self, instance, request):
+	def getModelJsonData(self, instance, request, vargs=None, vkwargs=None):
 		'''	Convert model instance data to JSON (dictionary)
 
 			@input instance (model instance or None): Model instance for which the data should be converted.
@@ -151,13 +151,13 @@ class GuruApiCoreView(View):
 		'''
 		return model_to_dict(instance) if instance else {}
 
-	def getRequestJsonData(self, request):
+	def getRequestJsonData(self, request, vargs=None, vkwargs=None):
 		''' Retrieve JSON API data from an HTTP request body
 			@input request (WSGI request instance): Request instance from which the data should be retrieved
 		'''
 		return parse_request(request.body)
 
-	def getRequestFileData(self, request):
+	def getRequestFileData(self, request, vargs=None, vkwargs=None):
 		'''	Retrieve the FILES object from an HTTP request
 			@input request (WSGI request instance): Request instance from which the data should be retrieved
 		'''
@@ -221,9 +221,14 @@ class GuruApiBaseView(GuruApiCoreView):
 
 	rest_readonly_fields = tuple()
 
-	def getFormClass(self, request):
+	def getFormClass(self, request, vargs=None, vkargs=None):
 		'''	Retrieve the form class for the view
+
 			@input request: WSGI request instance
+			@input vargs (tuple, default=None): List of arguments provided to the view processing method
+				(get, put, post, delete).
+			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
+				method (get, put, post, delete).
 		'''
 		# Add REST API flag to request META
 		request.rest_api = True # Used to retrieve rest_readonly_fields
@@ -239,21 +244,26 @@ class GuruApiBaseView(GuruApiCoreView):
 
 		return formclass
 
-	def prepareModelData(self, instance, request_data, request=None):
+	def prepareModelData(self, instance, request_data, request=None, vargs=None, vkwargs=None):
 		'''	Convert model instance data to a form which can be validated by a view form
 
 			@input instance (model instance or None): Model instance for which the data should be prepared.
 			@input request_data (dict): Dictionary of values which are to be updated on the model instance
 			@input request (Django request, default=None): Request associated with the mdoel isntance and request data
-			returns dict
+			@input vargs (tuple, default=None): List of arguments provided to the view processing method
+				(get, put, post, delete).
+			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
+				method (get, put, post, delete).
+			
+			@returns dict
 		'''
 		# Convert model data to dictionary
-		odata = self.getModelJsonData(instance, request)
+		odata = self.getModelJsonData(instance, request, vargs, vkwargs)
 		# Add request data to object data
 		odata.update(request_data)
 		return odata
 
-	def getObjectForm(self, request, request_data, instance=None):
+	def getObjectForm(self, request, request_data, instance=None, vargs=None, vkwargs=None):
 		''' Retrieve the form instance which should be used for data validation.
 			A full set of the object model data and files associated with the request 
 			are added to the form instance as part of initialization.
@@ -263,12 +273,17 @@ class GuruApiBaseView(GuruApiCoreView):
 				used to instantiate the form instance
 			@input instance (default=None): A model instance that should be added to
 				the form instance
-			returns instantiated form object
+			@input vargs (tuple, default=None): List of arguments provided to the view processing method
+				(get, put, post, delete).
+			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
+				method (get, put, post, delete).
+			
+			@returns instantiated form object
 		'''
 		# Return an instantiated form class to verify the data
-		return self.getFormClass(request)(
-			self.prepareModelData(instance, request_data, request),		# Model data to be validated
-			self.getRequestFileData(request),							# Files associated with model
+		return self.getFormClass(request, vargs=vargs, vkwargs=vkwargs)(
+			self.prepareModelData(instance, request_data, request, vargs, vkwargs),		# Model data to be validated
+			self.getRequestFileData(request, vargs=vargs, vkwargs=vkwargs),				# Files associated with model
 			instance=instance)											# Model instance
 
 	def validateData(self, request, object_data, objectid=None, vargs=None, vkwargs=None):
@@ -290,11 +305,11 @@ class GuruApiBaseView(GuruApiCoreView):
 
 		'''
 		# Retrieve object from database
-		if objectid: gobject = self.getObject(objectid, request)
+		if objectid: gobject = self.getObject(objectid, request, vargs=vargs, vkwargs=vkwargs)
 		else: gobject = None
 		
 		# Create form instance to be validated
-		forminstance = self.getObjectForm(request, object_data, instance=gobject)
+		forminstance = self.getObjectForm(request, object_data, instance=gobject, vargs=vargs, vkwargs=vkwargs)
 		
 		# Validate data
 		if forminstance.is_valid():
@@ -401,10 +416,11 @@ class GuruApiRestView(GuruApiBaseView):
 	def get(self, request, objectid, *args, **kwargs):
 		''' Retrieve a model instance encoded as JSON
 		'''
-		try: gobject = self.getObject(objectid, request)
+		try: gobject = self.getObject(objectid, request, vargs=args, vkwargs=kwargs)
 		except self.model.DoesNotExist as err: return page_not_found(request)
 
-		return HttpResponse(json.dumps(self.getModelJsonData(gobject, request), cls=GuruLabsJsonEncoder))
+		return HttpResponse(json.dumps(self.getModelJsonData(gobject, request, vargs=args, vkwargs=kwargs),
+			cls=GuruLabsJsonEncoder))
 
 	def put(self, request, objectid, *args, **kwargs):
 		''' Update model instance attribute. Model data should be sent as JSON
@@ -456,7 +472,7 @@ class GuruApiRestView(GuruApiBaseView):
 	def delete(self, request, objectid, *args, **kwargs):
 
 		# Retrieve object
-		try: gobject = self.getObject(objectid)
+		try: gobject = self.getObject(objectid, request, vargs=args, vkwargs=kwargs)
 		except self.model.DoesNotExist: return page_not_found(request)
 
 		# Remove object
