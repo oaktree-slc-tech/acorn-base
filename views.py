@@ -369,7 +369,7 @@ class GuruApiCreateView(GuruApiBaseView):
 		response = {}
 
 		# Parse request, retrieve parameters
-		odata = self.getRequestJsonData(request)
+		odata = self.getRequestJsonData(request, args, kwargs)
 		secure_signature_cleanup(odata, allkeys=True)
 
 		try:
@@ -437,13 +437,13 @@ class GuruApiRestView(GuruApiBaseView):
 			cls=GuruLabsJsonEncoder))
 
 	def put(self, request, objectid, *args, **kwargs):
-		''' Update model instance attribute. Model data should be sent as JSON
+		''' Update model instance attribute. Model data should be sentf as JSON
 			encoded key-value pairs.
 		'''
 		response = {}
 
 		# Parse request, retrieve parameters
-		udata = self.getRequestJsonData(request)
+		udata = self.getRequestJsonData(request, args, kwargs)
 		secure_signature_cleanup(udata, allkeys=True)
 
 		# Prevent overwriting a readonly field
@@ -472,7 +472,7 @@ class GuruApiRestView(GuruApiBaseView):
 		
 		# Unable to validate form
 		except OperationError as err:
-			response['errors'] = err.details
+			response[gapicodes.API_ERRORS] = err.details
 			if callable(self.response_message):
 				response.update(self.response_message(None, False))
 
