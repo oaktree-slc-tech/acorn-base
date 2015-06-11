@@ -221,7 +221,7 @@ class GuruApiBaseView(GuruApiCoreView):
 
 	rest_readonly_fields = tuple()
 
-	def getFormClass(self, request, vargs=None, vkargs=None):
+	def getFormClass(self, request, vargs=None, vkwargs=None):
 		'''	Retrieve the form class for the view
 
 			@input request: WSGI request instance
