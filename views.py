@@ -141,25 +141,39 @@ class GuruApiCoreView(View):
 			@input request (Django request, default=None): View request
 			@returns Django model instance
 		'''
-		return self.getObjectManager(request, vargs=vargs, vkwargs=None).get(**{ self.model_objectid_fieldname : objectid })
+		return self.getObjectManager(request, vargs, vkwargs).get(**{ self.model_objectid_fieldname : objectid })
 
 	def getModelJsonData(self, instance, request, vargs=None, vkwargs=None):
 		'''	Convert model instance data to JSON (dictionary)
 
 			@input instance (model instance or None): Model instance for which the data should be converted.
 			@input request (Django requst): Request object
+			@input vargs (tuple, default=None): List of arguments provided to the view processing method
+				(get, put, post, delete).
+			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
+				method (get, put, post, delete).
 		'''
 		return model_to_dict(instance) if instance else {}
 
 	def getRequestJsonData(self, request, vargs=None, vkwargs=None):
 		''' Retrieve JSON API data from an HTTP request body
+			
 			@input request (WSGI request instance): Request instance from which the data should be retrieved
+			@input vargs (tuple, default=None): List of arguments provided to the view processing method
+				(get, put, post, delete).
+			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
+				method (get, put, post, delete).
 		'''
 		return parse_request(request.body)
 
 	def getRequestFileData(self, request, vargs=None, vkwargs=None):
 		'''	Retrieve the FILES object from an HTTP request
+			
 			@input request (WSGI request instance): Request instance from which the data should be retrieved
+			@input vargs (tuple, default=None): List of arguments provided to the view processing method
+				(get, put, post, delete).
+			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
+				method (get, put, post, delete).
 		'''
 		return request.FILES
 
