@@ -1,0 +1,6 @@
+// Create or Modify Drop Shadows
+@mixin css-box-shadows($shadowsettings) {
+	-webkit-box-shadow: $shadowsettings;
+	-moz-box-shadow: $shadowsettings;
+	box-shadow: $shadowsettings;
+}
