@@ -254,7 +254,7 @@ def parse_request(request_content):
 			details=request_content)
 
 
-def operation_results(response, status=None, operation=None, badrequest=False):
+def operation_results(response, status=None, operation=None, badrequest=False, content_type=None):
 	'''	Return operation status
 		@input response (dict): response data to be serialized to JSON
 		@input status (str, default=None): Response to be returned with response
@@ -266,7 +266,7 @@ def operation_results(response, status=None, operation=None, badrequest=False):
 	if operation: response[gapicodes.API_OPRESULT] = operation
 	if status: response[gapicodes.API_STATUS] = status
 	if badrequest: return HttpResponseBadRequest(json.dumps(response))
-	return HttpResponse(json.dumps(response, cls=GuruLabsJsonEncoder))
+	return HttpResponse(json.dumps(response, cls=GuruLabsJsonEncoder), content_type=content_type)
 
 
 def modeladmin_readonly_fields(modeladmin, request):
