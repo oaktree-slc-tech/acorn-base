@@ -164,7 +164,9 @@ class GuruApiCoreView(View):
 			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
 				method (get, put, post, delete).
 		'''
-		return parse_request(request.body)
+		odata = parse_request(request.body)
+		secure_signature_cleanup(odata, allkeys=True)
+		return odata
 
 	def getRequestFileData(self, request, vargs=None, vkwargs=None):
 		'''	Retrieve the FILES object from an HTTP request
@@ -259,7 +261,7 @@ class GuruApiBaseView(GuruApiCoreView):
 		return formclass
 
 	def prepareModelData(self, instance, request_data, request=None, vargs=None, vkwargs=None):
-		'''	Convert model instance data to a form which can be validated by a view form
+		'''	Convert model instance data and request data to a form which can be validated by a view form
 
 			@input instance (model instance or None): Model instance for which the data should be prepared.
 			@input request_data (dict): Dictionary of values which are to be updated on the model instance
@@ -370,7 +372,6 @@ class GuruApiCreateView(GuruApiBaseView):
 
 		# Parse request, retrieve parameters
 		odata = self.getRequestJsonData(request, args, kwargs)
-		secure_signature_cleanup(odata, allkeys=True)
 
 		try:
 			# Validate request data
@@ -444,7 +445,6 @@ class GuruApiRestView(GuruApiBaseView):
 
 		# Parse request, retrieve parameters
 		udata = self.getRequestJsonData(request, args, kwargs)
-		secure_signature_cleanup(udata, allkeys=True)
 
 		# Prevent overwriting a readonly field
 		invalid_keylist = set(udata.keys()).intersection(
