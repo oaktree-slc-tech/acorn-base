@@ -64,6 +64,7 @@ def decimal2hexstr(val, digits=0):
 def create_token(token_length=gapicodes.TOKEN_LENGTH,
 		token_chars=string.ascii_letters+string.digits, prefix=''):
 	'''Generate a random token of the specified length from the supplied characters'''
+	if not prefix: prefix = random.choice(tuple(set(string.ascii_letters).intersection(token_chars)))
 	return ''.join(str(p) for p in 
 		(prefix, ''.join(random.choice(token_chars) for x in range(token_length-len(prefix))))
 		if p)
