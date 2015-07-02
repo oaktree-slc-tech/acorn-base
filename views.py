@@ -363,6 +363,14 @@ class GuruApiCreateView(GuruApiBaseView):
 	property_url_apiupdate = 'url_apiupdate'
 	property_url_admin_apiupdate = 'url_admin_apiupdate'
 
+	def operationCode(self, request, request_data=None, vargs=None, vkwargs=None):
+		'''	Return the operation code for the view and the request
+		'''
+		if request.method == 'POST':
+			return gapicodes.API_OBJECT_CREATE
+		
+		raise OperationError('Unsupported request method: %r' % request.method)
+
 	def get(self, request, *args, **kwargs): return bad_request(request)
 	def put(self, request, *args, **kwargs): return bad_request(request)
 
@@ -407,7 +415,7 @@ class GuruApiCreateView(GuruApiBaseView):
 				or getattr(gobject, self.property_url_admin_apiupdate, None)
 			if updateurl: response[gapicodes.API_UPDATE_URL] = updateurl
 				
-			return operation_results(response, opcode, gapicodes.API_OBJECT_CREATE)
+			return operation_results(response, opcode, self.operationCode(request, odata, vargs=args, vkwargs=kwargs))
 
 		# Unable to validate data
 		except OperationError as err:
@@ -430,6 +438,16 @@ class GuruApiRestView(GuruApiBaseView):
 		GET : Retrieve a JSON encoded version of the model data
 		DELETE : Remove the object from the database
 	'''
+
+	def operationCode(self, request, request_data=None, vargs=None, vkwargs=None):
+		'''	Return the operation code for the view and the request
+		'''
+		if request.method.upper() in ('PUT', 'PATCH'):
+			return gapicodes.API_OBJECT_UPDATE
+		elif request.method.upper() == 'DELETE':
+			return gapicodes.API_OBJECT_DELETE
+
+		raise OperationError('Unsupported request method: %r' % request.method)
 
 	def get(self, request, objectid, *args, **kwargs):
 		''' Retrieve a model instance encoded as JSON
@@ -467,7 +485,7 @@ class GuruApiRestView(GuruApiBaseView):
 
 			if callable(self.response_message):
 				response.update(self.response_message(gobject, True, request, args, kwargs))
-			return operation_results(response, opcode, gapicodes.API_OBJECT_UPDATE)
+			return operation_results(response, opcode, self.operationCode(request, udata, vargs=args, vkwargs=kwargs))
 		
 		# Unable to retrieve object
 		except self.model.DoesNotExist as err:
@@ -494,4 +512,4 @@ class GuruApiRestView(GuruApiBaseView):
 
 		# Remove object
 		gobject.delete()
-		return operation_results({}, gapicodes.API_SUCCESS, gapicodes.API_OBJECT_DELETE)
+		return operation_results({}, gapicodes.API_SUCCESS, self.operationCode(request, vargs=args, vkwargs=kwargs))
