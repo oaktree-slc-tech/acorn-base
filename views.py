@@ -215,6 +215,9 @@ class GuruApiBaseView(GuruApiCoreView):
 				@input viewinstance (view instance): View instance to which the callback is attached
 				@input gobject (object instance): Object instance created by the view
 				@input success (bool): Whether the operation was successful. True if successful, False if not.
+				@input request (WSGI request object): Request object
+				@input vargs (view arguments, tuple): A tuple of the view arguments
+				@input vkwargs (view keyword arguments, dictionary): A dictionary of the view keyword arguments
 				@return dictionary: Dictionary of parameters to be added to the response. The callback response
 					dictionary will be added directly to the response dictionary.
 
@@ -394,7 +397,7 @@ class GuruApiCreateView(GuruApiBaseView):
 				response[gapicodes.API_OBJECT_DATA].update(self.response_object_data(gobject))
 			# Add message components to response
 			if callable(self.response_message):
-				response.update(self.response_message(gobject, True))
+				response.update(self.response_message(gobject, True, request, args, kwargs))
 			
 			# Additional details from operation
 			if opdetails: response.update(opdetails)
@@ -412,7 +415,7 @@ class GuruApiCreateView(GuruApiBaseView):
 			response[gapicodes.API_ERRORS] = err.details
 			# Add error message
 			if callable(self.response_message):
-				response.update(self.response_message(None, False))
+				response.update(self.response_message(None, False, request, args, kwargs))
 
 		return operation_results(response, badrequest=True)
 
@@ -463,7 +466,7 @@ class GuruApiRestView(GuruApiBaseView):
 				response[gapicodes.API_OBJECT_DATA] = self.response_object_data(gobject)
 
 			if callable(self.response_message):
-				response.update(self.response_message(gobject, True))
+				response.update(self.response_message(gobject, True, request, args, kwargs))
 			return operation_results(response, opcode, gapicodes.API_OBJECT_UPDATE)
 		
 		# Unable to retrieve object
@@ -474,7 +477,7 @@ class GuruApiRestView(GuruApiBaseView):
 		except OperationError as err:
 			response[gapicodes.API_ERRORS] = err.details
 			if callable(self.response_message):
-				response.update(self.response_message(None, False))
+				response.update(self.response_message(None, False, request, args, kwargs))
 
 		return operation_results(response, badrequest=True)
 
