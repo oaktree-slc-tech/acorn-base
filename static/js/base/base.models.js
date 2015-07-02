@@ -277,8 +277,41 @@ GuruLabs.modelCollectionEvents = function(model, collection, options) {
 }
 
 
+GuruLabs.serverDataExchange = function(options) {
+	//	Submit an AJAX request to the server. Wrapper function for jQuery.ajax
+	//	@input options (default={}): Option array. serverDataExchange accepts the same
+	//		input options as $.ajax. The options hash is filtered to exclude 'success', 'error', 
+	//		and 'always' before being passsed to $.ajax, however.
+
+	//	@option url (required): URL to which the request should be sent
+	//	@option data (required for POST and PUT requests, default={}): Option array
+	//	@option method (str, default='POST'): Method to be used for making the request
+
+	//	@callback success (response): Called after data has been submitted to the server
+	//	@callback error (jqxhr, textstatus, errorthrown): Called if there was an error submitting
+	//		data to the server
+	//	@callback always: Called after all submissions
+
+	options = options || {};
+	_.defaults(options, { method: 'POST' });
+	if (!options.url) throw new Error('Unable to make request, no URL specified');
+	if ((options.method == 'POST') || (options.method == 'PUT')) {
+		if (!options.data) throw new Error('Unable to send data to server, no data provided');
+	}
+	return $.ajax(_.omit(options, 'success', 'error', 'always')).done(function(rdata, textstatus, jqxhr) {
+		if (_.isFunction(options.success)) options.success(rdata, textstatus, jqxhr);
+	}).fail(function(jqxhr, textstatus, errorthrown){
+		if (_.isFunction(options.error)) options.error(jqxhr, textstatus, errorthrown);
+	}).always(function(){
+		if (_.isFunction(options.always)) options.always();
+	});
+}
+
+
 GuruLabs.postJSON = function(options) {
-	// 	Submit JSON data to the server. Wrapper function for jQuery.post.
+	// 	Submit JSON data to the server. Wrapper function for serverDataExchange, kept for source
+	//	API compatability. Delegates to GuruLabs.serverDataExchange.
+	
 	//	@input options (default={}): Option array
 
 	// 	@option url (required): The URL to which the data should be sent
@@ -290,15 +323,8 @@ GuruLabs.postJSON = function(options) {
 	//	@callback always: Called after all submissions
 	
 	options = options || {};
-	if (!options.url) throw new Error('Unable to send data to server, no URL specified');
-	if (!options.data) throw new Error('Unable to send data to server, no data provided');
-	return $.post(options.url, options.data, function(rdata, textstatus, jqxhr) {
-		if (_.isFunction(options.success)) options.success(rdata, textstatus, jqxhr);
-	}, 'json').fail(function(jqxhr, textstatus, errorthrown){
-		if (_.isFunction(options.error)) options.error(jqxhr, textstatus, errorthrown);
-	}).always(function(){
-		if (_.isFunction(options.always)) options.always();
-	});
+	_.defaults(options, { dataType: 'json' });
+	return GuruLabs.serverDataExchange(options);
 }
 
 
@@ -393,13 +419,13 @@ GuruLabs.Models.GuruCoreModel = Backbone.Model.extend({
 		var eoptions = _.pick(roptions, 'url');
 		GuruLabs.dataExchangeCallbacks(eoptions, roptions, this);
 		this.trigger(roptions+':'+roptions.signalname_prep);
-		GuruLabs.getJSON(eoptions);
+		return GuruLabs.getJSON(eoptions);
 	},
 
 	serverDataExchange: function(roptions) {
 		//	Send a JSON encoded POST request to the server. Useful for exchanging data
 		//	with a server that are associated with a model, but not direct attributes.
-		//	Delegates to GuruLabs.postJSON.
+		//	Delegates to GuruLabs.serverDataExchange.
 
 		//	@option url (str, required): URL to which the data should be sent
 		//	@option data (required): JSON to send to the server
@@ -427,12 +453,16 @@ GuruLabs.Models.GuruCoreModel = Backbone.Model.extend({
 		//	@callback always: Called after all submissions
 
 		roptions = roptions || {};
+		_.defaults(roptions, {
+			method: 'POST',
+			dataType: 'json',
+		});
 		var bmodel = this;
 		GuruLabs.dataExchangeDefaultOptions(roptions, this);
-		var eoptions = _.pick(roptions, 'url', 'data');
+		var eoptions = _.pick(roptions, 'url', 'data', 'method', 'dataType');
 		GuruLabs.dataExchangeCallbacks(eoptions, roptions, this);
 		this.trigger(roptions.signalname+':'+roptions.signalname_prep);
-		GuruLabs.postJSON(eoptions);
+		return GuruLabs.serverDataExchange(eoptions);
 	},
 
 	retire: function() {
