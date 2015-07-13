@@ -20,6 +20,7 @@ from .. import auth as guru_auth
 from .base import gsetting, gextend, assignproperty, assignkey, each, pick, omit
 from .siteapi import guruapi_site_credentials, guruapi_data_signature
 from .crypto import hmac_signature
+from .urls import required
 
 logger = logging.getLogger(__name__)
 
