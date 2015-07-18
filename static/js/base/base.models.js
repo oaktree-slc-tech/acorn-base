@@ -161,6 +161,31 @@ GuruLabs.bool2str_yes_no = function(bool) {
 }
 
 
+GuruLabs.object_date2str = function(attributes, attrnames) {
+	// Convert named date JavaScript objects to ISO8601 encoded strings
+	// 	@input attributes (object): Object for which date objects should be converted
+	//		to ISO8601 encoded strings
+	//	@input attrnames (array): Array of attribute names (as strings) to be converted
+	attributes = attributes || {};
+	attrnames = attrnames || [];
+	_.each(attrnames, function(attrname){
+		if (_.isDate(attributes[attrname]))
+			attributes[attrname] = attributes[attrname].toISOString();
+	});
+}
+
+
+GuruLabs.object_str2date = function(attributes, attrnames) {
+	// Convert named ISO8601 encoded strings to JavaScript date objects
+	attributes = attributes || {};
+	attrnames = attrnames || [];
+	_.each(attrnames, function(attrname){
+		if (_.isString(attributes[attrname]))
+			attributes[attrname] = new Date(attributes[attrname]);
+	});
+}
+
+
 GuruLabs.extend = function(protoProps, staticProps) {
 	// Helper function to correctly set up the prototype chain for subclasses.
 	// Similar to goog.inherits, but uses a hash of the prototype properties and
