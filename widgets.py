@@ -8,9 +8,10 @@ from django.utils.safestring import mark_safe
 # Asset Lists
 
 # Site Core JS - JavaScript assets used on all Guru Labs sites
-BASE_JS = (
+UNDERSCORE_JS = (settings.STATIC_URL + 'js/base/underscore-min.js',)
+
+BASE_JS = UNDERSCORE_JS + (
 		settings.STATIC_URL + 'js/base/jquery-min.js',
-		settings.STATIC_URL + 'js/base/underscore-min.js',
 		settings.STATIC_URL + 'js/base/backbone-min.js',
 		settings.STATIC_URL + 'js/base/jquery-ui.min.js',
 	)
