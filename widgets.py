@@ -9,10 +9,10 @@ from django.utils.safestring import mark_safe
 
 # Site Core JS - JavaScript assets used on all Guru Labs sites
 UNDERSCORE_JS = (settings.STATIC_URL + 'js/base/underscore-min.js',)
+JQUERY_JS = ( settings.STATIC_URL + 'js/base/jquery-min.js', )
+JQUERY_UI_JS = ( settings.STATIC_URL + 'js/base/backbone-min.js', )
 
-BASE_JS = UNDERSCORE_JS + (
-		settings.STATIC_URL + 'js/base/jquery-min.js',
-		settings.STATIC_URL + 'js/base/backbone-min.js',
+BASE_JS = UNDERSCORE_JS + JQUERY_JS + JQUERY_UI_JS + (
 		settings.STATIC_URL + 'js/base/jquery-ui.min.js',
 	)
 
