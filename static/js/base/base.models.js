@@ -808,3 +808,24 @@ GuruLabs.Collections.ApplicationModelCollection = GuruLabs.Collections.GuruCoreM
 
 	model: GuruLabs.Models.ApplicationModel,
 });
+
+
+GuruLabs.Models.ManagerBaseModel = GuruLabs.Models.ApplicationModel.extend({
+	//	Application base model which can be used to create event management models which are able to help
+	//	filter and coordinate with other application models, collections, and views.
+
+	initialize: function(attributes, options) {
+		options = options || {};
+	},
+
+	initManagedCollection: function(collection, options) {
+		options = options || {};
+		_.defaults(options, {
+			events: ['add', 'remove', 'change'],
+			model_event_prefix: 'collection',
+		});
+		GuruLabs.modelCollectionEvents(this, collection, options);
+		this.listenTo(this, 'destroy', collection.clear.bind(collection));	// Trigger collection reset on model retire
+	},
+
+})
