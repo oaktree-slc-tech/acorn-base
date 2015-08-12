@@ -267,7 +267,7 @@ def operation_results(response, status=None, operation=None, badrequest=False, c
 	'''
 	if operation: response[gapicodes.API_OPRESULT] = operation
 	if status: response[gapicodes.API_STATUS] = status
-	if badrequest: return HttpResponseBadRequest(json.dumps(response))
+	if badrequest: return HttpResponseBadRequest(json.dumps(response, cls=GuruLabsJsonEncoder))
 	return HttpResponse(json.dumps(response, cls=GuruLabsJsonEncoder), content_type=content_type)
 
 
