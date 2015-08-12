@@ -813,6 +813,7 @@ GuruLabs.Collections.PaginatedBaseModelCollection = GuruLabs.Collections.BaseMod
 				} 
 			}
 		});
+		return fetchjqxhr;
 	}
 });
 
