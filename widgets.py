@@ -229,7 +229,7 @@ class AutocompleteSearchAdmin(AutocompleteSearch):
 # Guru Labs Styled Switch
 
 
-GURU_LENGTH_OPTIONS = { 3 : 'switch-three', 4 : 'switch-four', 5 : 'switch-five' }
+GURU_LENGTH_OPTIONS = { 3 : 'switch-three', 4 : 'switch-four', 5 : 'switch-five', 6: 'switch-six' }
 GURU_SWITCH_BASE = '''<div %(switch_class_options)s >
 %(switch_options)s
 <span class="slide-button"></span>

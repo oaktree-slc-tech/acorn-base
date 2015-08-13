@@ -178,6 +178,31 @@ https://github.com/ghinda/css-toggle-switch
 		left: 80%;
 	}
 
+	/* Switch with 6 items */
+	.guru-switch.switch-six label,
+	.guru-switch.switch-six .slide-button {
+		width: 16.65%;
+	}
+
+	.guru-switch.switch-six input:checked:nth-of-type(2) ~ .slide-button {	
+		left: 16.67%;
+	}
+	
+	.guru-switch.switch-six input:checked:nth-of-type(3) ~ .slide-button {	
+		left: 33.33%;
+	}
+	
+	.guru-switch.switch-six input:checked:nth-of-type(4) ~ .slide-button {	
+		left: 50%;
+	}
+	.guru-switch.switch-six input:checked:nth-of-type(5) ~ .slide-button {	
+		left: 67.67%;
+	}
+
+	.guru-switch.switch-six input:checked:last-of-type ~ .slide-button {
+		left: 83.33%;
+	}
+
 	/* Shared */
 	.guru-toggle,
 	.guru-switch {
