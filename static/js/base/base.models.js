@@ -840,10 +840,6 @@ GuruLabs.Models.ManagerBaseModel = GuruLabs.Models.ApplicationModel.extend({
 	//	Application base model which can be used to create event management models which are able to help
 	//	filter and coordinate with other application models, collections, and views.
 
-	initialize: function(attributes, options) {
-		options = options || {};
-	},
-
 	initManagedCollection: function(collection, options) {
 		options = options || {};
 		_.defaults(options, {
