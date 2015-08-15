@@ -61,7 +61,7 @@ GuruLabs.forwardViewSignalsToContainer = function(view, container, signals) {
 	if (!_.isArray(signals))
 		throw new Error('forwardViewSignalsToContainer: signals must be an array of the signals to be forwarded');
 	_.each(signals, function(signalname){
-		container.listenTo(view, signalname, function(){ container.trigger(signalname, arguments); });
+		view.listenTo(view, signalname, function(){ container.trigger(signalname, arguments); });
 	});
 }
 
