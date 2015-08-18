@@ -789,33 +789,43 @@ GuruLabs.Collections.PaginatedBaseModelCollection = GuruLabs.Collections.BaseMod
 		var pcollection = this;
 		var fetchjqxhr = GuruLabs.Collections.BaseModelCollection.prototype.fetch.apply(this, arguments);
 		fetchjqxhr.done(function(data, textstatus, jqxhr) {
-			
-			// Check for pagination response header, convert to JSON, trigger signals
-			if (jqxhr.getResponseHeader(GuruLabs.api.pagination.header)) {
-				var pagedata;
-				// Parse pagination data as JSON object
-				if (_.isString(jqxhr.getResponseHeader(GuruLabs.api.pagination.header))) {
-					pagedata = JSON.parse(jqxhr.getResponseHeader(GuruLabs.api.pagination.header));
-				}
-				// Trigger 'fetch:paginated' and 'first', 'more', and 'last' pagination signals
-				if (pagedata) {
-					pcollection.trigger('fetch:paginated', pcollection, data, pagedata);
-					if (_.has(pagedata, GuruLabs.api.pagination.page)) {
-						var cpagenum = parseInt(pagedata[GuruLabs.api.pagination.page]);
-						var totalpagenum = parseInt(pagedata[GuruLabs.api.pagination.page_last] || 0);
-						// Check if first page of results
-						if (cpagenum == pagedata[GuruLabs.api.pagination.page_first]) pcollection.trigger('fetch:paginated:first');
-						// Check if additional results
-						if (cpagenum < totalpagenum) pcollection.trigger('fetch:paginated:more');
-						//	Check if last page of results
-						if (cpagenum == totalpagenum) pcollection.trigger('fetch:paginated:last');
-					}
-				} 
-			}
+			var pagedata = GuruLabs.getPaginationData(jqxhr);
+			GuruLabs.parsePaginationData(pcollection, data, pagedata)
 		});
 		return fetchjqxhr;
 	}
 });
+
+
+GuruLabs.getPaginationData = function(jqxhr) {
+	var pagedata = null;
+	// Check for pagination response header, convert to JSON, trigger signals
+	if (jqxhr.getResponseHeader(GuruLabs.api.pagination.header)) {
+		// Parse pagination data as JSON object
+		if (_.isString(jqxhr.getResponseHeader(GuruLabs.api.pagination.header))) {
+			pagedata = JSON.parse(jqxhr.getResponseHeader(GuruLabs.api.pagination.header));
+		}
+	}
+	return pagedata;
+}
+
+
+GuruLabs.parsePaginationData = function(pcollection, data, pagedata) {
+	if (pagedata) {
+		// Trigger 'fetch:paginated' and 'first', 'more', and 'last' pagination signals
+		pcollection.trigger('fetch:paginated', pcollection, data, pagedata);
+		if (_.has(pagedata, GuruLabs.api.pagination.page)) {
+			var cpagenum = parseInt(pagedata[GuruLabs.api.pagination.page]);
+			var totalpagenum = parseInt(pagedata[GuruLabs.api.pagination.page_last] || 0);
+			// Check if first page of results
+			if (cpagenum == pagedata[GuruLabs.api.pagination.page_first]) pcollection.trigger('fetch:paginated:first');
+			// Check if additional results
+			if (cpagenum < totalpagenum) pcollection.trigger('fetch:paginated:more');
+			//	Check if last page of results
+			if (cpagenum == totalpagenum) pcollection.trigger('fetch:paginated:last');
+		}
+	} 
+}
 
 
 // Application Models and Collections
