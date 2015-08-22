@@ -126,7 +126,8 @@ class GuruApiCoreView(View):
 	def __init__(self, *args, **kwargs):
 		super(GuruApiCoreView, self).__init__(*args, **kwargs)
 		if not self.model:
-			raise ValueError('Unable to initialize GuruApiCoreView: invalid model class %r' % self.model)
+			raise ValueError('Unable to initialize %s: invalid model class %r' 
+				% (str(type(self)), self.model))
 
 	def getObjectManager(self, request=None, vargs=None, vkwargs=None):
 		'''	Retrieve the object manager for the model managed by the view
@@ -371,8 +372,8 @@ class GuruApiCreateView(GuruApiBaseView):
 		
 		raise OperationError('Unsupported request method: %r' % request.method)
 
-	def get(self, request, *args, **kwargs): return bad_request(request)
-	def put(self, request, *args, **kwargs): return bad_request(request)
+	def get(self, request, *args, **kwargs): return self.http_method_not_allowed(request)
+	def put(self, request, *args, **kwargs): return self.http_method_not_allowed(request)
 
 	def post(self, request, *args, **kwargs):
 		'''	Process a POST request
@@ -448,6 +449,8 @@ class GuruApiRestView(GuruApiBaseView):
 			return gapicodes.API_OBJECT_DELETE
 
 		raise OperationError('Unsupported request method: %r' % request.method)
+
+	def post(self, request, objectid, *args, **kwargs): return self.http_method_not_allowed(request)
 
 	def get(self, request, objectid, *args, **kwargs):
 		''' Retrieve a model instance encoded as JSON
