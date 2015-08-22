@@ -415,6 +415,25 @@ GuruLabs.dataExchangeCallbacks = function(eoptions, roptions, modelref) {
 	});
 }
 
+
+GuruLabs.forwardSignalsToContainer = function(gobject, container, signals) {
+	//	Forward view signals to a container. View signals are forwarded by binding a listener
+	//	to the signal, which then triggers the same signal (with the same arguments) on the container.
+	
+	//	@input view (Backbone.object): Object from which the signals originate
+	//	@input container (Backbone.object): Object to where the signals should be forwarded
+	//	@input signals (array): Array of signals which should be forwarded
+
+	// Verify components
+	signals = signals || [];
+	if (!_.isArray(signals))
+		throw new Error('forwardViewSignalsToContainer: signals must be an array of the signals to be forwarded');
+	_.each(signals, function(signalname){
+		gobject.listenTo(gobject, signalname, function(){ container.trigger(signalname, arguments); });
+	});
+}
+
+
 GuruLabs.Models.GuruCoreModel = Backbone.Model.extend({
 	// 	Core model which serve as the foundation for BaseModel and ApplicationModel.
 	//	Child models should inherit from BaseModel or ApplicationModel.

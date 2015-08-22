@@ -48,21 +48,15 @@ GuruLabs.forwardViewNotificationsToContainer = function(view, container) {
 		function(errormessage, options){ container.errorMessage(errormessage, options); });
 }
 
-GuruLabs.forwardViewSignalsToContainer = function(view, container, signals) {
+GuruLabs.forwardViewSignalsToContainer = function(gobject, container, signals) {
 	//	Forward view signals to a container. View signals are forwarded by binding a listener
 	//	to the signal, which then triggers the same signal (with the same arguments) on the container.
+	//	Method kept in order to preserve backwards compatability, delegates to GuruLabs.forwardSignalsToContainer.
 	
-	//	@input view (Backbone.View): View from which the signals originate
+	//	@input gobject (Backbone.View): View from which the signals originate
 	//	@input container (Backbone.object): Object to where the signals should be forwarded
 	//	@input signals (array): Array of signals which should be forwarded
-
-	// Verify components
-	signals = signals || [];
-	if (!_.isArray(signals))
-		throw new Error('forwardViewSignalsToContainer: signals must be an array of the signals to be forwarded');
-	_.each(signals, function(signalname){
-		view.listenTo(view, signalname, function(){ container.trigger(signalname, arguments); });
-	});
+	GuruLabs.forwardSignalsToContainer(gobject, container, signals);
 }
 
 GuruLabs.model_toJSON = function(rmodel, rcallback, options) {
