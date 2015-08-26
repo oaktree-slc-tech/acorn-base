@@ -429,7 +429,11 @@ GuruLabs.forwardSignalsToContainer = function(gobject, container, signals) {
 	if (!_.isArray(signals))
 		throw new Error('forwardViewSignalsToContainer: signals must be an array of the signals to be forwarded');
 	_.each(signals, function(signalname){
-		gobject.listenTo(gobject, signalname, function(){ container.trigger(signalname, arguments); });
+		gobject.listenTo(gobject, signalname, function() {
+			var args = Array.prototype.slice.call(arguments);
+			args.unshift(signalname);
+			container.trigger.apply(container, args);
+		});
 	});
 }
 
