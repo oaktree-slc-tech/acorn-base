@@ -14,11 +14,23 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 
 // Helper functions
 
+GuruLabs.isDOM = function (obj) {
+	// Determines if the @obj parameter is a DOM element    
+    // DOM, Level2, determination of object type
+    if ("HTMLElement" in window) {
+        return (!!obj && obj instanceof HTMLElement);
+    }
+    // Older browsers
+    return (!!obj && typeof obj === "object" && obj.nodeType === 1 && !!obj.nodeName);
+}
+
+
 GuruLabs.modelFieldnames = function(imodel) {
 	// Returns an array of field names form the model instance
 	// @input imodel (Backbone.js model subclass): Model from which to retrieve the model fieldnames
 	return _.without(_.keys(imodel.toJSON()), 'id', 'cid');
 }
+
 
 GuruLabs.formFieldnames = function(mform) {
 	// 	Return an array of fieldnames from a form. Looks for inputs, text areas, and button elements
@@ -31,6 +43,7 @@ GuruLabs.formFieldnames = function(mform) {
 	});
 	return fnames;
 }
+
 
 GuruLabs.forwardViewNotificationsToContainer = function(view, container) {
 	// 	Forward view notifications from a view to a container view. Useful for dealing with
@@ -48,6 +61,7 @@ GuruLabs.forwardViewNotificationsToContainer = function(view, container) {
 		function(errormessage, options){ container.errorMessage(errormessage, options); });
 }
 
+
 GuruLabs.forwardViewSignalsToContainer = function(view, container, signals) {
 	//	Forward view signals to a container. View signals are forwarded by binding a listener
 	//	to the signal, which then triggers the same signal (with the same arguments) on the container.
@@ -58,6 +72,7 @@ GuruLabs.forwardViewSignalsToContainer = function(view, container, signals) {
 	//	@input signals (array): Array of signals which should be forwarded
 	GuruLabs.forwardSignalsToContainer(view, container, signals);
 }
+
 
 GuruLabs.model_toJSON = function(rmodel, rcallback, options) {
 	// 	Create a new function which calls rcallback with rmodel.toJSON() as its first argument.
@@ -77,6 +92,7 @@ GuruLabs.model_toJSON = function(rmodel, rcallback, options) {
 	return function() { rcallback(rmodel.toJSON({ jstypes: options.jstypes, })); }
 }
 
+
 GuruLabs.css3AnimationCallback = function(el, callback) {
 	// 	Attach a callback to a CSS3 animation event
 	//	@input el (jQuery element reference, required): Element to which the callback should be applied
@@ -84,6 +100,7 @@ GuruLabs.css3AnimationCallback = function(el, callback) {
 	return el.one('animationend webkitAnimationEnd mozAnimationEnd MSAnimationEnd oAnimationEnd '
 		+ 'webkitTransitionEnd otransitionend oTransitionEnd msTransitionEnd transitionend', callback);
 }
+
 
 GuruLabs.css3Animation = function(options) {
 	// 	Attach a CSS animation to an element
@@ -110,6 +127,7 @@ GuruLabs.css3Animation = function(options) {
 	options.el.addClass(options.animation_class).show();
 }
 
+
 GuruLabs.checkHtmlRenderComponents = function(el, templatefunc) {
 	// 	Check that the provide element and template function are able to properly rendered.
 	//	Element should be a valid jQuery reference with at least one member (el.length > 0)
@@ -123,6 +141,7 @@ GuruLabs.checkHtmlRenderComponents = function(el, templatefunc) {
 	}
 	return false;
 }
+
 
 GuruLabs.getHtmlForm = function(options) {
 	//	Retrieve HTML form from the server and initializes result to a jQuery element.
@@ -150,6 +169,7 @@ GuruLabs.getHtmlForm = function(options) {
 		if (_.isFunction(options.always)) options.always();
 	});
 }
+
 
 GuruLabs.contentWindow = function(options) {
 	// 	Display content in a new window. Uses window.open.
