@@ -1,6 +1,11 @@
 import six
+from django.forms import widgets as django_widgets
 
 from ..helpers import each
+
+DJANGO_TEXT_FIELDS = (django_widgets.TextInput, django_widgets.NumberInput,
+	django_widgets.EmailInput, django_widgets.URLInput, django_widgets.PasswordInput,
+	django_widgets.Textarea)
 
 
 # Helper methods for retrieving widgets and widget field names
@@ -55,6 +60,20 @@ def widget_fieldnames(fields, widgetclass, field_widget_property='widget', prefi
 			if typecheck(getattr(fields.get(fieldname), field_widget_property, None), widgetclass) ]
 	return ' '.join(widget_fieldnames)
 
+
+def form_widget_text_fieldnames(forminstance, textfield_classes=DJANGO_TEXT_FIELDS):
+	''' Space separated list of the form text input fields which match the classes included in textfield_classes.
+		
+		@input forminstance: Django form instance from which the fields should be retrieved. (Works with both forms.Form
+			and with forms.ModelForm instances.)
+		@input textfield_classes (tuple of list, default=(django.forms.widgets.TextInput, 
+			django.forms.widgets.NumberInput, django.forms.widgets.EmailInput, django.forms.widgets.URLInput, 
+			django.forms.widgets.PasswordInput, django.forms.widgets.Textarea)): A tuple or list of the text field classes
+
+		@returns str: Space separated list of the text input fields
+	'''
+	return widget_fieldnames(forminstance.fields, textfield_classes, 
+		prefix=(forminstance.prefix if forminstance.prefix else ''), inheritance=False)
 
 
 # Helper functions for working with form instances

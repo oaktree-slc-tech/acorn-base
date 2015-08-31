@@ -683,7 +683,7 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 		// Serialize the contents of the collection to JSON
 
 		//	@option output_type (default=collection.json_output_type), valid=['id', 'full', 'id-new-changed']
-		//		Determines how the contnets of the colleciton will be serialized to JSON.
+		//		Determines how the contents of the colleciton will be serialized to JSON.
 		//		When the output_type is 'id', only ID strings will be serialized. When output_type
 		//		is full, the full contents of the model will be serialized. 'id-new-changed' includes
 		//		the ID strings of models that have not been changed (and are defined on the server),

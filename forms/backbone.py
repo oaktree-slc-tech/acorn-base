@@ -22,7 +22,8 @@ from ..widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneG
 	AutocompleteSearch, AutocompleteSearchAdmin, GuruCalendarWidget
 
 from .base import GuruCoreForm, GuruCoreErrorList, GuruCoreInlineFormset
-from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldnames, apply_object_operation
+from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldnames, apply_object_operation, \
+	form_widget_text_fieldnames
 from .jstemplates import JavaScriptMicroTemplateBoundField
 
 
@@ -151,11 +152,7 @@ class BackboneModelForm(GuruCoreForm):
 		'''	Space separated list of all form compatible input fields associated with the form class
 			(TextInput, NumberInput, EmailInput, URLInput, PasswordInput, Textarea)
 		'''
-		form_fields = widget_fieldnames(self.fields, (django_widgets.TextInput, django_widgets.NumberInput,
-			django_widgets.EmailInput, django_widgets.URLInput, django_widgets.PasswordInput,
-			django_widgets.Textarea), prefix=(self.prefix if self.prefix else ''), inheritance=False)
-		return form_fields
-
+		return form_widget_text_fieldnames(self)
 
 class BackboneModelInlineFormset(GuruCoreInlineFormset):
 	'''	BaseInlineFormset subclass that can be used with frontend Backbone.js applications.
