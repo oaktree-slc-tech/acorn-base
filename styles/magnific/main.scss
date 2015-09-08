@@ -34,8 +34,8 @@
 $mfp-overlay-color:                   #0b0b0b !default;
 $mfp-overlay-opacity:                 0.8 !default;
 $mfp-shadow:                          0 0 8px rgba(0, 0, 0, 0.6) !default; // shadow on image or iframe
-$mfp-popup-padding-left:              8px !default; // Padding from left and from right side
-$mfp-popup-padding-left-mobile:       6px !default; // Same as above, but is applied when width of window is less than 800px
+$mfp-popup-padding-side:              8px !default; // Padding from left and from right side
+$mfp-popup-padding-side-mobile:       6px !default; // Same as above, but is applied when width of window is less than 800px
 
 $mfp-z-index-base:                    1040 !default; // Base z-index of popup
 $mfp-include-arrows:                  true !default; // include styles for nav arrows
@@ -60,6 +60,9 @@ $mfp-image-background:                #444 !default;
 $mfp-image-padding-top:               40px !default;
 $mfp-image-padding-bottom:            40px !default;
 $mfp-include-mobile-layout-for-image: true !default; // Removes paddings from top and bottom
+
+// Close Button Color
+$mfp-close-textcolor: white !default;
 
 // Image caption options
 $mfp-caption-title-color:             #F3F3F3 !default;
@@ -111,7 +114,7 @@ $mfp-use-visuallyhidden:              false !default; // Hide content from brows
   height: 100%;
   left: 0;
   top: 0;
-  padding: 0 $mfp-popup-padding-left;
+  padding: 0 $mfp-popup-padding-side;
   -webkit-box-sizing: border-box;
   -moz-box-sizing: border-box;
   box-sizing: border-box;
@@ -610,8 +613,8 @@ button {
     transform-origin: 100%;
   }
   .mfp-container {
-    padding-left: $mfp-popup-padding-left-mobile;
-    padding-right: $mfp-popup-padding-left-mobile;
+    padding-left: $mfp-popup-padding-side-mobile;
+    padding-right: $mfp-popup-padding-side-mobile;
   }
 }
 
