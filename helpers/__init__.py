@@ -161,7 +161,7 @@ def str2datetime(datestr, datetime_format=None):
 	if not datetime_format:
 		datetime_format = gsetting('DATESTRING_FORMAT', None) if gsetting('DATETIME_FORMAT', None) \
 			else gapicodes.DATESTRING_FORMAT
-	return datetime.strptime(datestr, datetime_format)
+	return datetime.datetime.strptime(datestr, datetime_format)
 
 
 def hex2rgb(hexvalue):
