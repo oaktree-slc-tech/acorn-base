@@ -261,13 +261,16 @@ def modelform_model_class(modelform):
 
 # Related Field Object Mixins
 def init_related_model_field_properties(gobject, modelclass=None, modelform=None, modelfield_name=None,
-		data_objectid_fieldname=None, model_objectid_fieldname=None):
+		data_objectid_fieldname=None, model_objectid_fieldname=None, modelform_kwargs=None):
 	'''	Initialize related model field properties
 	'''
 	# Model and form class
 	gobject.modelclass = modelclass
 	gobject.modelform = modelform
 	gobject.modelfield_name = modelfield_name
+
+	# Child form keyword arguments
+	gobject.modelform_kwargs = modelform_kwargs or {}
 	
 	gobject.data_objectid_fieldname = data_objectid_fieldname or getattr(gobject, 'data_objectid_fieldname', None)
 	gobject.model_objectid_fieldname = model_objectid_fieldname or getattr(gobject, 'model_objectid_fieldname', None)
@@ -356,12 +359,16 @@ class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 			@input kw='modelclass': Model class which should be used to validate related model data.
 			@input kw='modelfield_name': Field name on the model which should be used to retrieve the related
 				field manager. When not present, defaults to the form field name ('formfield_name').
+			@input kw='modelform_kwargs': Dictionary of keyword arguments which can be forwarded to related
+				model forms.
 		'''
 		# Initialize field
 		super(RelatedModelBaseField, self).__init__(*args, 
 			**omit(kwargs, ('modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 'data_objectid_fieldname')))
 		init_related_model_field_properties(
-			self, **pick(kwargs, ('modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 'data_objectid_fieldname')))
+			self, **pick(kwargs, (
+				'modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 
+				'data_objectid_fieldname', 'modelform_kwargs')))
 		
 		self.formset = None
 
@@ -399,7 +406,10 @@ class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 				# Combine form data with model instance data
 				vdata = model_to_dict(gobject) if gobject else {}
 				vdata.update(fdata)
-				modelform_instance = modelform_class(vdata, instance=gobject)
+				# Retrieve additional related form keyword arguments
+				modelform_kwargs = getattr(self, 'modelform_kwargs', None) or {}
+				modelform_kwargs.update({ 'instance': gobject })
+				modelform_instance = modelform_class(vdata, **modelform_kwargs)
 				return modelform_instance
 
 			try: return map(generate_forminstance, pvalue)
@@ -558,7 +568,7 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 	def saveRelatedModelData(self, parent, modelinstances):
 		''' Save related model data back to an object instance
 		'''
-		related_manager = getattr(parent, self.formfield_name, None)
+		related_manager = getattr(parent, self.modelfield_name, None)
 
 		if not related_manager:
 			raise OperationError('Field is not a many to many field. Unable to attach model instance')
