@@ -260,7 +260,7 @@ def modelform_model_class(modelform):
 
 
 # Related Field Object Mixins
-def init_related_model_field_properties(gobject, modelclass=None, modelform=None, modelfield_name=None,
+def init_related_model_field_properties(gobject, modelclass=None, modelform=None, modelfield_name=None, queryset=None,
 		data_objectid_fieldname=None, model_objectid_fieldname=None, modelform_kwargs=None):
 	'''	Initialize related model field properties
 	'''
@@ -268,6 +268,7 @@ def init_related_model_field_properties(gobject, modelclass=None, modelform=None
 	gobject.modelclass = modelclass
 	gobject.modelform = modelform
 	gobject.modelfield_name = modelfield_name
+	gobject.queryset = queryset or getattr(gobject, 'queryset', None) or gobject.modelclass.objects
 
 	# Child form keyword arguments
 	gobject.modelform_kwargs = modelform_kwargs or {}
@@ -364,10 +365,11 @@ class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 		'''
 		# Initialize field
 		super(RelatedModelBaseField, self).__init__(*args, 
-			**omit(kwargs, ('modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 'data_objectid_fieldname')))
+			**omit(kwargs, ('modelform', 'modelclass', 'queryset',
+				'modelfield_name', 'model_objectid_fieldname', 'data_objectid_fieldname')))
 		init_related_model_field_properties(
 			self, **pick(kwargs, (
-				'modelform', 'modelclass', 'modelfield_name', 'model_objectid_fieldname', 
+				'modelform', 'modelclass', 'queryset', 'modelfield_name', 'model_objectid_fieldname', 
 				'data_objectid_fieldname', 'modelform_kwargs')))
 		
 		self.formset = None
@@ -401,8 +403,16 @@ class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 				'''	Generate form instances that can be used to validate related models
 				'''
 				# Attempt to retrieve existing instance of object
-				try: gobject = modelclass.objects.get(pk=fdata.get(self.data_objectid_fieldname))
-				except modelclass.DoesNotExist: gobject = None
+				queryset = getattr(self, 'queryset', None) or modelclass.objects
+				if fdata.get(self.data_objectid_fieldname):
+					# Retrieve an existing model instance
+					try: gobject = queryset.get(pk=fdata.get(self.data_objectid_fieldname))
+					except modelclass.DoesNotExist:
+						raise forms.ValidationError('Unable to retrive a model instance for %s value %s'
+							% (self.data_objectid_fieldname, fdata.get(self.data_objectid_fieldname)), code='invalid')
+				else:
+					# Generate a new model instance
+					gobject = None
 				# Combine form data with model instance data
 				vdata = model_to_dict(gobject) if gobject else {}
 				vdata.update(fdata)
@@ -414,7 +424,7 @@ class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 
 			try: return map(generate_forminstance, pvalue)
 			except Exception as err:
-				raise forms.ValidationError('Invalid data format')
+				raise forms.ValidationError('Invalid data format', code='invalid')
 
 		return pvalue
 
