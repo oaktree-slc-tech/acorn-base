@@ -34,6 +34,13 @@ GuruLabs.toggleswitchFieldnames = function(mform, options) {
 	return fnames;
 }
 
+GuruLabs.toggleSwitchType = function(container) {
+	if (container.find('input[type=radio]').length > 0) return 'radio';
+	else if (container.find('input[type=checkbox]').length > 0) return 'checkbox';
+	else throw new Error('toggleSwitchType: Invalid checkbox widget target. This function may only be used '
+		+ 'with radio group and checkbox based CSS toggle buttons.');
+}
+
 
 // Toggle Switch Manager View Classes
 
@@ -97,12 +104,13 @@ GuruLabs.Views.ToggleSwitchManager = GuruLabs.Views.BaseView.extend({
 
 	initToggleSwitch: function(fieldname) {
 		// Toggle switch container
-		var taskswitch_container = this.$('[name='+fieldname+']')
-			.parents(this.toggleswitch_container_selector);
+		var taskswitch_control = this.$('[name='+fieldname+']');
+		var taskswitch_container = taskswitch_control.parents(this.toggleswitch_container_selector);
 		if (taskswitch_container.length > 0) {
 			var toggleswitch_view = new GuruLabs.Views.ToggleSwitchView({
 				fieldname: fieldname,
-				model_fieldname: taskswitch_container.attr(GuruLabs.widgets.api.attr_model_fieldname),
+				model_fieldname: taskswitch_container.attr(GuruLabs.widgets.api.attr_model_fieldname)
+					|| taskswitch_control.attr(GuruLabs.widgets.api.attr_model_fieldname),
 				model: this.model,
 				el: taskswitch_container,
 				form_loaddata: this.form_loaddata,
@@ -177,10 +185,7 @@ GuruLabs.Views.ToggleSwitchView = GuruLabs.Views.BaseView.extend({
 		//	3. Enable track changes (if form_trackchanges=true)
 
 		// Initialize view and determine type of switch
-		if (this.$('input[type=radio]').length > 0) this.button_type = 'radio';
-		else if (this.$('input[type=checkbox]').length > 0) this.button_type = 'checkbox';
-		else throw new Error('initView: Invalid checkbox widget. This view may only be used '
-			+ 'with radio group and checkbox based CSS toggle buttons.');
+		this.button_type = GuruLabs.toggleSwitchType(this.$el);
 
 		// Load form data and endable track changes
 		if (this.form_loaddata) this.loadFormData();
