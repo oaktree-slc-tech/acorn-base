@@ -548,7 +548,8 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 		# Create form instances for existing instances
 		def generate_existing_forminstance(pk):
 			# Retrieve model instance
-			try: return modelform_class(instance=modelclass.objects.get(pk=pk))
+			queryset = getattr(self, 'queryset', None) or modelclass.objects
+			try: return modelform_class(instance=queryset.get(pk=pk))
 			except modelclass.DoesNotExist:
 				raise forms.ValidationError(
 					'Unable to retrieve a model instance for primary key %r' % pk, code='invalid')
