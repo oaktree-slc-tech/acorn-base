@@ -536,7 +536,6 @@ class RelatedModelField(RelatedModelBaseField):
 				if callable(getattr(self, 'post_save', None)):
 					getattr(self, 'post_save')(parent, rmodelinstance)
 
-
 		# Generate related objects, attach related link field, save
 		apply_object_operation(modelinstances, 
 			lambda modelinstance: apply_object_operation(modelinstance, save_modelinstance))
