@@ -498,7 +498,6 @@ class RelatedModelField(RelatedModelBaseField):
 				related_field_data = parent_modelclass._meta.get_field_by_name(getattr(self, 'modelfield_name', ''))
 				related_manager = related_field_data[0]
 			except Exception as err:
-				raise err
 				related_manager = None
 
 			# Retrieve related_manager field name
