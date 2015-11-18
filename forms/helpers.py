@@ -5,7 +5,7 @@ from ..helpers import each
 
 DJANGO_TEXT_FIELDS = (django_widgets.TextInput, django_widgets.NumberInput,
 	django_widgets.EmailInput, django_widgets.URLInput, django_widgets.PasswordInput,
-	django_widgets.Textarea)
+	django_widgets.Textarea, django_widgets.Select)
 
 
 # Helper methods for retrieving widgets and widget field names
