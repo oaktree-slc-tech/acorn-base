@@ -52,6 +52,7 @@ API_SUCCESS = 'success'
 API_PENDING = 'pending'
 API_OP_CANCELED = 'canceled'
 API_OP_RETRY = 'retry'
+API_UNDEFINE = 'undefine'
 
 # API - Operation Codes
 API_CLIENT_ID = 'cid'
