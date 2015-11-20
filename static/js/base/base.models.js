@@ -318,7 +318,7 @@ GuruLabs.serverDataExchange = function(options) {
 	//	@callback always: Called after all submissions
 
 	options = options || {};
-	_.defaults(options, { method: 'POST' });
+	_.defaults(options, { method: 'POST', contentType: 'application/json; charset=utf-8' });
 	if (!options.url) throw new Error('Unable to make request, no URL specified');
 	if ((options.method == 'POST') || (options.method == 'PUT')) {
 		if (!options.data) throw new Error('Unable to send data to server, no data provided');
@@ -507,7 +507,7 @@ GuruLabs.Models.GuruCoreModel = Backbone.Model.extend({
 		});
 		var bmodel = this;
 		GuruLabs.dataExchangeDefaultOptions(roptions, this);
-		var eoptions = _.pick(roptions, 'url', 'data', 'method', 'dataType');
+		var eoptions = _.pick(roptions, 'url', 'data', 'method', 'dataType', 'contentType');
 		GuruLabs.dataExchangeCallbacks(eoptions, roptions, this);
 		this.trigger(roptions.signalname+':'+roptions.signalname_prep);
 		return GuruLabs.serverDataExchange(eoptions);
