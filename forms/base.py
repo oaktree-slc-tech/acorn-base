@@ -483,6 +483,9 @@ class RelatedModelField(RelatedModelBaseField):
 			related or parent properties after saving has occurred. Signature:
 				@input parent (Django model instance): Parent model
 				@input relatedmodel (Django model instance): Related model instance
+
+		@callback post_ops: Optional callback that is invoked after all field operations have been completed.
+			Provides access to the parent model and all model instances.
 	'''
 
 	def relatedModelLinkField(self, rmodelclass):
@@ -539,6 +542,10 @@ class RelatedModelField(RelatedModelBaseField):
 		# Generate related objects, attach related link field, save
 		apply_object_operation(modelinstances, 
 			lambda modelinstance: apply_object_operation(modelinstance, save_modelinstance))
+
+		# Invoke post_ops callback
+		if callable(getattr(self, 'post_ops', None)):
+			getattr(self, 'post_ops')(parent, modelinstances)
 
 
 class ManyToManyRelatedModelField(RelatedModelBaseField):
