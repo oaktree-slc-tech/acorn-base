@@ -280,11 +280,22 @@ def modeladmin_readonly_fields(modeladmin, request):
 	return modeladmin.readonly_fields
 
 
-
 def user_displayname(user):
-	'''	Return the user's full name or the displayname
+	'''	Return the user's full name or the displayname (User model)
 	'''
-	return user.get_full_name() or user.__unicode__()
+	# Return full name if method call is available
+	if callable(getattr(user, 'get_full_name', None)):
+		return user.get_full_name() or user.__unicode__()
+
+	# Inspect object properties and return the best displayname match
+	if getattr(user, 'name', None): return user.name
+	elif getattr(user, 'first_name', None) and getattr(user, 'last_name', None):
+		return '%s %s' % (user.first_name, user.last_name)
+	elif getattr(user, 'first_name', None): return user.first_name
+	elif getattr(user, 'last_name', None): return user.last_name
+
+	# Return username for users where no other properties are available
+	return user.username
 
 
 def encode_request_META_keyname(keyname, prefix='HTTP_'):
