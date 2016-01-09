@@ -62,6 +62,7 @@ def decimal2hexstr(val, digits=0):
 			hval = ('0'*(digits-len(hval)))+hval
 	return hval
 
+
 def create_token(token_length=gapicodes.TOKEN_LENGTH,
 		token_chars=string.ascii_letters+string.digits, prefix=''):
 	'''Generate a random token of the specified length from the supplied characters'''
@@ -109,6 +110,7 @@ def site_fullurl(resource_url=''):
 
 CONVERT2INT_EMSG = 'Unable to convert object to integer'
 
+
 def convert2int(value):
 	''' Convert value to an integer
 	'''
@@ -135,6 +137,17 @@ def str2bool(boolval):
 	if callable(getattr(boolval, 'lower', None)):
 		if boolval.lower() in POSITIVE: return True
 	return False
+
+
+def int2str(sint, digits=0):
+	'''	Convert an integer to a string
+		@input sint (int): Integer to convert to string
+		@input digits (int, defaul=0, no digit padding): Minimum number of digits for which 
+			the value should be padded. The default is 0 (no padding). Examples: 2 digits of
+			padding 01, three digits of padding 001, four digits of padding 0001.
+		@returns str
+	'''
+	return str(sint).zfill(digits)
 
 
 def datetime2str(dateobject, datetime_format=None):
