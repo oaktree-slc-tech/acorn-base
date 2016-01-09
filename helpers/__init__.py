@@ -404,7 +404,9 @@ def autocomplete_search_result_set(results, response=None):
 	return response
 
 
-# Convert between bytes and larger order units (MB, GB)
+# Convert between bytes and larger order units (KB, MB, GB)
+def kb2byte(size): return 1024*size
+def byte2kb(size): return size/1024
 def mb2byte(size): return 1048576*size
 def byte2mb(size): return size/1048579
 def gb2byte(size): return size*1073741824
