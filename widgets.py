@@ -1,8 +1,15 @@
 # Guru Labs Widget Sets
+import logging
 
 from django import forms
 from django.conf import settings
 from django.utils.safestring import mark_safe
+
+from django.core.urlresolvers import reverse, NoReverseMatch
+
+from .errors import ConfigurationError
+
+logger = logging.getLogger(__name__)
 
 
 # Asset Lists
@@ -107,6 +114,13 @@ AUTOCOMPLETE_FIELDVALUE_BASE = '''<li value=%(autocomplete_option_value)s class=
 
 
 class AutocompleteSearch(forms.CheckboxSelectMultiple):
+	'''	Widget which can be used to render an autocomplete search box and options
+
+		@attribute search_endpoint (str, default=None): Attribute of the field which can be used
+			to dynamically retrieve the search endpoint. Can be declared on the class or provided
+			as a constructor argument.
+	'''
+	search_endpoint = None
 
 	classtag = 'autocomplete-search'
 	item_classtag = 'field-value'
@@ -140,9 +154,18 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 
 		# AutocompleteSearch options
 		for optionname in ('classtag', 'item_classtag', 'searchresults_tag', 'fieldvalues_tag', 'removevalue_tag',
-			'autocomplete_search_template', 'autocomplete_fieldvalue_template', 'include_empty_option'):
+			'autocomplete_search_template', 'autocomplete_fieldvalue_template', 'include_empty_option', 'search_endpoint'):
 			if kwargs.get(optionname):
 				setattr(self, optionname, kwargs.get(optionname))
+
+	@property
+	def url_search(self):
+		'''	URL endpoint which the autocomplete search uses to retrieve matches to search queries. The default
+			implementation attempts to return the URL of the search endpoint. If the URL can't be retrieved, None
+			is returned.
+		'''
+		try: return reverse(self.search_endpoint)
+		except NoReverseMatch: return None
 
 	def autocomplete_fieldvalue_context(self, fieldvalue, fieldlabel='', item_classtag=None, removevalue_tag=None):
 		''' Generate a dictionary to be merged with the object autocomplete_fieldvalue_template. Provides a starting
@@ -163,7 +186,6 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 			'autocomplete_option_label' : fieldlabel,
 			'autocomplete_option_remove_class' : removevalue_tag,
 		}
-
 
 	def autocomplete_search_context(self, fieldname, attrs, fieldvalues='', autocomplete_id=None):
 		'''	Generate a dictionary which is merged with the object autocomplete_search_template. Provides a starting
