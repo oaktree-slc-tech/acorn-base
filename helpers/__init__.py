@@ -169,12 +169,33 @@ def str2datetime(datestr, datetime_format=None):
 	'''	Convert a date/time string to a datetime object. Uses the project DATETIME_FORMAT setting
 		by a default with a fallback to the ISO datetime string format specified in guru/apisettings
 		if the DATETIME_FORMAT global is not defined in the Django settings module.
+
+		@input datestr (str)
 	'''
 	# Date/time format
 	if not datetime_format:
-		datetime_format = gsetting('DATESTRING_FORMAT', None) if gsetting('DATETIME_FORMAT', None) \
-			else gapicodes.DATESTRING_FORMAT
-	return datetime.datetime.strptime(datestr, datetime_format)
+		datetime_format = gsetting('DATESTRING_FORMAT', gapicodes.DATESTRING_FORMAT)
+	
+	# Convert the object using the provided datetime
+	try: return datetime.datetime.strptime(datestr, datetime_format)
+
+	# Unable to convert with provided datetime, try other datetime formats
+	except ValueError:
+		datetime_formats = tuple(set(gapicodes.GURU_DATESTRING_FORMATS + (gsetting('DATETIME_FORMAT'),) \
+			+ gsetting('DATETIME_INPUT_FORMATS', tuple())))
+		for datetime_format in datetime_formats:
+			try: return datetime.datetime.strptime(datestr, datetime_format)
+			except ValueError: pass
+		
+		raise ValueError('Unable to convert time data %s to datetime object. Formats: %s'
+			% (datestr, ', '.join(datetime_formats)))
+
+
+def str2date(datestr, datetime_format=None):
+	'''	Convert a date string to a date object. For conversion to datetime objects use str2datetime.
+	'''
+	d = str2datetime(datestr, datetime_format)
+	return datetime.date(d.year, d.month, d.day)
 
 
 def hex2rgb(hexvalue):
