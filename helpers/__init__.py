@@ -105,7 +105,7 @@ def site_fullurl(resource_url=''):
 			netloc = ':'.join((netloc, getattr(settings, 'SITE_CONNECT_PORT')))
 	else: netloc = durl.netloc
 
-	return urlparse.urlunparse((scheme, netloc, durl.path, '', '', ''))
+	return urlparse.urlunparse((scheme, netloc, durl.path, durl.params, durl.query, durl.fragment))
 
 
 CONVERT2INT_EMSG = 'Unable to convert object to integer'
