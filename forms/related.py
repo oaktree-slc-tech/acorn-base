@@ -22,6 +22,7 @@ from ..errors import GuruValidationError, OperationError, ConfigurationError
 
 from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldnames, apply_object_operation
 from .base import GuruCoreErrorList, GuruCoreInlineFormset
+from .nested import validate_nested_formdata
 
 
 class GuruCoreForm(forms.ModelForm):
@@ -195,6 +196,7 @@ def create_modelform_class(modelclass, exclude_fields=None, base_formclass=GuruC
 def validate_related_modeldata(modelform_instance, data_objectid_fieldname, 
 		data_clientid_fieldname=gapicodes.API_CLIENT_ID):
 	''' Validate instances of related models
+
 		@input modelform_instance (ModelForm instance): Model form instance to be validated
 		@input data_objectid_fieldname (str): Field name to which the data primary key is attached
 		@Input data_clientid_fieldname (str, default=gapicodes.API_CLIENT_ID):
@@ -202,16 +204,13 @@ def validate_related_modeldata(modelform_instance, data_objectid_fieldname,
 
 		@returns None (if no errors) or dictionary of errors indexed to field name
 	'''
-	if modelform_instance.is_valid(): return None
-	# Compile error list
-	errorlist =  { gapicodes.API_ERRORS : json.loads(modelform_instance.errors.as_json()) }
+	# Validate the form data
+	errorlist = validate_nested_formdata(modelform_instance, data_clientid_fieldname)
+	
+	# Update error list with object primary key
 	if modelform_instance.instance.pk:
-		# Update error list with object primary key
 		errorlist.update({ data_objectid_fieldname : modelform_instance.instance.pk })
-	if getattr(modelform_instance, data_clientid_fieldname, None):
-		# Update error list with object client ID
-		errorlist.update({ data_clientid_fieldname : 
-			getattr(modelform_instance, data_clientid_fieldname, None) })
+	
 	return errorlist
 
 
@@ -297,7 +296,7 @@ class RelatedModelFieldPropertiesMixin(object):
 # Guru Labs Related Model Fields
 
 class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
-	'''	Form field used as base for related fields. Provides methods for creating form classes from models
+	'''	Form field used as base for related fields. Provides methods for creating form classes from models,
 		validating data, and converting data that has been submitted to Python. Additionally includes 
 		virtual methods which need to be implemented in child classes in order for the field to be active.
 
