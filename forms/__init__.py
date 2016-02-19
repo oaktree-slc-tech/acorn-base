@@ -1,6 +1,4 @@
 from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldnames, apply_object_operation
-from .base import GuruCoreForm, GuruCoreInlineFormset, \
-	UserModelChoiceField, \
-	RelatedModelField, ManyToManyRelatedModelField, \
-	DATETIME_INPUT_FORMATS
+from .base import GuruCoreInlineFormset, UserModelChoiceField, DATETIME_INPUT_FORMATS
+from .related import GuruCoreForm, RelatedModelField, ManyToManyRelatedModelField, create_modelform_class
 from .backbone import BackboneModelForm, BackboneModelInlineFormset

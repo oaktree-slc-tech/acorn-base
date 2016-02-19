@@ -405,7 +405,7 @@ class GuruApiCreateView(GuruApiBaseView):
 
 		try:
 			# Validate request data
-			gobject, opcode, opdetails = self.validateData(request, odata, vargs=args, vkwargs=kwargs)
+			gobject, opresult, opdetails = self.validateData(request, odata, vargs=args, vkwargs=kwargs)
 			
 			# Update client with object UID
 			gobject_id = self.get_response_objectid(gobject)
@@ -439,7 +439,8 @@ class GuruApiCreateView(GuruApiBaseView):
 			if callable(self.response_data):
 				response.update(self.response_data(gobject, True, request, args, kwargs))
 				
-			return operation_results(response, opcode, self.operationCode(request, odata, vargs=args, vkwargs=kwargs))
+			return operation_results(response, opresult, 
+				operation=self.operationCode(request, odata, vargs=args, vkwargs=kwargs))
 
 		# Unable to validate data
 		except OperationError as err:
@@ -455,7 +456,7 @@ class GuruApiCreateView(GuruApiBaseView):
 			if callable(self.response_data):
 				response.update(self.response_data(None, False, request, args, kwargs))
 
-		return operation_results(response, badrequest=True)
+		return operation_results(response, gapicodes.API_FAIL, badrequest=True)
 
 
 class GuruApiRestView(GuruApiBaseView):
@@ -491,7 +492,7 @@ class GuruApiRestView(GuruApiBaseView):
 			cls=GuruLabsJsonEncoder))
 
 	def put(self, request, objectid, *args, **kwargs):
-		''' Update model instance attribute. Model data should be sentf as JSON
+		''' Update model instance attribute. Model data should be sent as JSON
 			encoded key-value pairs.
 		'''
 		response = {}
@@ -508,7 +509,7 @@ class GuruApiRestView(GuruApiBaseView):
 				% errorstring_keylist, http_code=400)
 
 		try:
-			gobject, opcode, opdetails = self.validateData(request, udata, objectid, vargs=args, vkwargs=kwargs)
+			gobject, opresult, opdetails = self.validateData(request, udata, objectid, vargs=args, vkwargs=kwargs)
 			if opdetails: response.update(opdetails)
 
 			# Add object data properties to response
@@ -523,7 +524,7 @@ class GuruApiRestView(GuruApiBaseView):
 			if callable(self.response_data):
 				response.update(self.response_data(gobject, True, request, args, kwargs))
 
-			return operation_results(response, opcode, self.operationCode(request, udata, vargs=args, vkwargs=kwargs))
+			return operation_results(response, opresult, self.operationCode(request, udata, vargs=args, vkwargs=kwargs))
 		
 		# Unable to retrieve object
 		except self.model.DoesNotExist as err:
@@ -541,7 +542,7 @@ class GuruApiRestView(GuruApiBaseView):
 			if callable(self.response_data):
 				response.update(self.response_data(None, False, request, args, kwargs))
 
-		return operation_results(response, badrequest=True)
+		return operation_results(response, gapicodes.API_FAIL, badrequest=True)
 
 	def patch(self, request, objectid, *args, **kwargs):
 		'''	Update an existing model definition
