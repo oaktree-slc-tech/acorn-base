@@ -15,6 +15,7 @@ from .auth import secure_signature_cleanup
 from .helpers import each, assignkey, parse_request, operation_results, GuruLabsJsonEncoder
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
 from .errors import operation_error
+from .forms.helpers import validate_form_data
 
 import guru.apisettings as gapicodes
 
@@ -351,14 +352,11 @@ class GuruApiBaseView(GuruApiCoreView):
 		# Create form instance to be validated
 		forminstance = self.getObjectForm(request, object_data, instance=gobject, vargs=vargs, vkwargs=vkwargs)
 		
-		# Validate data
-		if forminstance.is_valid():
+		# Validate data, save form model/object instance
+		if validate_form_data(forminstance):
 			gobject = self.saveObjectData(request, forminstance, vargs, vkwargs)
 			opdetails = getattr(forminstance, 'opdetails', {})
 			return gobject, gapicodes.API_SUCCESS, opdetails
-
-		raise OperationError('Unable to validate data', 
-			details=json.loads(forminstance.errors.as_json()))
 
 	def saveObjectData(self, request, forminstance, vargs=None, vkwargs=None):
 		'''	Save object data (via form instance) and perform any additional processing

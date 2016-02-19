@@ -1,11 +1,31 @@
-import six
+import six, json
+
 from django.forms import widgets as django_widgets
 
+from ..errors import OperationError
 from ..helpers import each
 
 DJANGO_TEXT_FIELDS = (django_widgets.TextInput, django_widgets.NumberInput,
 	django_widgets.EmailInput, django_widgets.URLInput, django_widgets.PasswordInput,
 	django_widgets.Textarea, django_widgets.Select)
+
+# Validation helper methods
+
+def validate_form_data(forminstance):
+	'''	Validate the form data. Throws an operation error with the form errors attached 
+		if unable to validate the form data.
+
+		@input forminstance (django.forms.Form): Form instance to be validated
+
+		@returns bool (result of forminstance.is_valid()), throws operation error if the
+			form data is invalid. The form errors will be attached to the 
+			OperationError.details property.
+	'''
+	vresult = forminstance.is_valid()
+	if not vresult:
+		raise OperationError('Unable to validate form instance data',
+			details=json.loads(forminstance.errors.as_json()))
+	return vresult
 
 
 # Helper methods for retrieving widgets and widget field names
