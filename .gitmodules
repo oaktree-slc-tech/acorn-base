@@ -4,3 +4,6 @@
 [submodule "auth"]
 	path = auth
 	url = http://dev.oak-tree.us/guru-labs/guru.auth.git
+[submodule "helpers/utils"]
+	path = helpers/utils
+	url = http://dev.oak-tree.us/guru-labs/guru-utils.git

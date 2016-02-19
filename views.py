@@ -219,20 +219,40 @@ class GuruApiBaseView(GuruApiCoreView):
 				@input request (WSGI request object): Request object
 				@input vargs (view arguments, tuple): A tuple of the view arguments
 				@input vkwargs (view keyword arguments, dictionary): A dictionary of the view keyword arguments
+				
 				@return dictionary: Dictionary of parameters to be added to the response. The callback response
 					dictionary will be added directly to the response dictionary.
 
-		@property response_object_data (default=None): Callback which can be used to attach object data to
-			the view response. Signature:
+		@property response_data (default=None): Callback which can be used to attach data or properties to the
+			view response. (The data is placed at the root of the response.) Signature:
 
 				@input viewinstance (view instance): View instance to which the callback is attached
 				@input gobject (object instance): Object instance created by the view
+				@input success (bool): Whether the request was successful or not
+				@input request (WSGI request object): Request object
+				@input vargs (view arguments, tuple): A tuple of the view arguments
+				@input vkwargs (view keyword arguments, dictionary): A dictionary of the view keyword arguments
+				
+				@return dictionary: Dictionary of parameters to be added to the response.
+
+			response_data is invoked for both successful and unsuccessful requests and is the last set
+			of parameters added to the response.
+
+		@property response_object_data (default=None): Callback which can be used to attach object data to
+			the view response. (The data will be placed in the 'object-data' section of the response.) 
+			The callback is only invoked if the request is successful. Signature:
+
+				@input viewinstance (view instance): View instance to which the callback is attached
+				@input gobject (object instance): Object instance created by the view
+				
 				@return dictionary: Dictionary of parameters to be added to the response. The callback response
 					dictionary will be added to an 'object-data' key of the dictionary.
 	'''
 
 	response_message = None
 	response_object_data = None
+	response_data = None
+
 	def get_response_objectid(self, gobject):
 		return getattr(gobject, self.response_objectid_fieldname, None)
 
@@ -401,9 +421,10 @@ class GuruApiCreateView(GuruApiBaseView):
 			if odata.get(gapicodes.API_CLIENT_ID):
 				response[gapicodes.API_CLIENT_ID] = odata.get(gapicodes.API_CLIENT_ID)
 			
-			# Add additional data properties to response
+			# Add object data properties to response
 			if callable(self.response_object_data):
 				response[gapicodes.API_OBJECT_DATA].update(self.response_object_data(gobject))
+			
 			# Add message components to response
 			if callable(self.response_message):
 				response.update(self.response_message(gobject, True, request, args, kwargs))
@@ -415,16 +436,26 @@ class GuruApiCreateView(GuruApiBaseView):
 			updateurl = getattr(gobject, self.property_url_apiupdate , None) \
 				or getattr(gobject, self.property_url_admin_apiupdate, None)
 			if updateurl: response[gapicodes.API_UPDATE_URL] = updateurl
+
+			# Add other data properties to the response
+			if callable(self.response_data):
+				response.update(self.response_data(gobject, True, request, args, kwargs))
 				
 			return operation_results(response, opcode, self.operationCode(request, odata, vargs=args, vkwargs=kwargs))
 
 		# Unable to validate data
 		except OperationError as err:
+			
 			# Add error details
 			response[gapicodes.API_ERRORS] = err.details
+			
 			# Add error message
 			if callable(self.response_message):
 				response.update(self.response_message(None, False, request, args, kwargs))
+			
+			# Add other data properties to the error
+			if callable(self.response_data):
+				response.update(self.response_data(None, False, request, args, kwargs))
 
 		return operation_results(response, badrequest=True)
 
@@ -482,12 +513,18 @@ class GuruApiRestView(GuruApiBaseView):
 			gobject, opcode, opdetails = self.validateData(request, udata, objectid, vargs=args, vkwargs=kwargs)
 			if opdetails: response.update(opdetails)
 
-			# Add additional data properties to response
+			# Add object data properties to response
 			if callable(self.response_object_data):
 				response[gapicodes.API_OBJECT_DATA] = self.response_object_data(gobject)
 
+			# Add message components to response
 			if callable(self.response_message):
 				response.update(self.response_message(gobject, True, request, args, kwargs))
+
+			# Add other data properties to the response
+			if callable(self.response_data):
+				response.update(self.response_data(gobject, True, request, args, kwargs))
+
 			return operation_results(response, opcode, self.operationCode(request, udata, vargs=args, vkwargs=kwargs))
 		
 		# Unable to retrieve object
@@ -497,8 +534,14 @@ class GuruApiRestView(GuruApiBaseView):
 		# Unable to validate form
 		except OperationError as err:
 			response[gapicodes.API_ERRORS] = err.details
+			
+			# Add error message
 			if callable(self.response_message):
 				response.update(self.response_message(None, False, request, args, kwargs))
+			
+			# Add other data properties to the error
+			if callable(self.response_data):
+				response.update(self.response_data(None, False, request, args, kwargs))
 
 		return operation_results(response, badrequest=True)
 

@@ -22,6 +22,12 @@ from .siteapi import guruapi_site_credentials, guruapi_data_signature
 from .crypto import hmac_signature
 from .urls import required
 
+from .utils.conversion import str2bool
+from .utils.general import create_token, detect_str_encoding_by_bom, open_unicode_file, re_newlines_tabs
+from .utils.conversion import str2bool, decimal2hexstr, hex2rgb, rgb2hex, \
+	kb2byte, byte2kb, mb2byte, byte2mb, gb2byte, byte2gb
+from .utils.decorators import classproperty
+
 logger = logging.getLogger(__name__)
 
 
@@ -45,31 +51,6 @@ POSITIVE = ('true', 'yes', 'affirmative', 'yup', '1', 'y', 't')
 
 
 def unixtimestamp(dateobj): return calendar.timegm(dateobj.utctimetuple())
-
-
-def decimal2hexstr(val, digits=0):
-	'''	Create a hexadecimal encoded string from a decimal based integer value
-		@input value: Value from which the the hexadecimal string should be created
-		@input digits (int, defaul=0, no digit padding): Minimum number of digits for which 
-			the value should be padded. The default is 0 (no padding). Examples: 2 digits of
-			padding 01, three digits of padding 001, four digits of padding 0001.
-
-		@returns a hexadecimal encoded string of the value (with potential padding applied)
-	'''
-	hval = hex(val)[2:]
-	if digits:
-		if digits - len(hval) > 0:
-			hval = ('0'*(digits-len(hval)))+hval
-	return hval
-
-
-def create_token(token_length=gapicodes.TOKEN_LENGTH,
-		token_chars=string.ascii_letters+string.digits, prefix=''):
-	'''Generate a random token of the specified length from the supplied characters'''
-	if not prefix: prefix = random.choice(tuple(set(string.ascii_letters).intersection(token_chars)))
-	return ''.join(str(p) for p in 
-		(prefix, ''.join(random.choice(token_chars) for x in range(token_length-len(prefix))))
-		if p)
 
 
 def site_fullurl(resource_url=''):
@@ -131,14 +112,6 @@ def convert2int(value):
 	return value
 
 
-def str2bool(boolval):
-	'''Convert the string value to an boolean'''
-	if type(boolval) is bool: return boolval
-	if callable(getattr(boolval, 'lower', None)):
-		if boolval.lower() in POSITIVE: return True
-	return False
-
-
 def int2str(sint, digits=0):
 	'''	Convert an integer to a string
 		@input sint (int): Integer to convert to string
@@ -198,36 +171,6 @@ def str2date(datestr, datetime_format=None):
 	return datetime.date(d.year, d.month, d.day)
 
 
-def hex2rgb(hexvalue):
-	'''	Convert hexadecimal encoded color string to RGB. Accounts for CSS RGB values such as 0, #999, and #fff;
-		which would be rendered as black, medium gray, and white.
-
-		@input hexvalue (str, ex: '#ffffff'): hexadecimal encoded color string to convert to RGB
-		@returns tuple RGB encoded triplet (RGB)
-	'''
-	if '#' in hexvalue:
-		hexvalue = hexvalue.strip('#')
-	hexlen = len(hexvalue)
-	if hexlen == 1:
-		rgbval = int(hexvalue, 16)*17
-		return (rgbval, rgbval, rgbval)
-	if hexlen == 3:
-		return tuple(int(hexvalue[i:i+1], 16)*17 for i in range(0, hexlen))
-	return tuple(int(hexvalue[i:i + hexlen // 3], 16) for i in range(0, hexlen, hexlen // 3))
-
-
-def rgb2hex(rgbvalue):
-	'''	Convert RGB encoded tuple to hex encoded string.
-		@input rgbvalue (tuple rgb triplet, example: (75, 25, 30)): RGB values as a tuple
-		@returns hex encoded string
-	'''
-
-	if not isinstance(rgbvalue, tuple) or not len(rgbvalue) == 3:
-		raise ValueError('Unable to convert rgb value %r to hex, must be a RGB triplet encoded as a tuple' 
-			% (rgbvalue if not isinstance(rgbvalue, tuple) else (rgbvalue,)))
-	return '#%02x%02x%02x' % rgbvalue
-
-
 def detect_encoding_by_bom(path, default='utf-8'):
 	'''	Attempt to detect the file encoding based on the byte order mark (BOM).
 		@input path (path to the file)
@@ -238,29 +181,6 @@ def detect_encoding_by_bom(path, default='utf-8'):
 		raw = f.read(4)
 
 	return detect_str_encoding_by_bom(raw) or default
-
-
-def detect_str_encoding_by_bom(contentstr):
-	'''	Attempt to detect the file encoding based on the byte order mark (BOM).
-		@input contentstr (str): Content string to check for BOM
-	'''
-	for enc, boms in \
-		('utf-8-sig',(codecs.BOM_UTF8,)),\
-		('utf-16',(codecs.BOM_UTF16_LE,codecs.BOM_UTF16_BE)),\
-		('utf-32',(codecs.BOM_UTF32_LE,codecs.BOM_UTF32_BE)):
-		if any(contentstr.startswith(bom) for bom in boms): return enc
-
-	return None
-
-
-def open_unicode_file(path, mode='r', encoding='utf-8'):
-	'''	Open a unicode file with proper data encoding. Checks to see if the file includes
-		a byte-order-mark, and opens the file with a the proper encoding.
-		@input filename (str): 
-	'''
-	if not os.path.exists(path):
-		raise ValueError('Unable to open file, invalid path: %r' % path)
-	return codecs.open(path, mode, encoding=detect_encoding_by_bom(path, default=encoding))
 
 
 def file_identifier(filename, length=10, gprefix='guru',
@@ -346,9 +266,6 @@ def encode_request_META_keyname(keyname, prefix='HTTP_'):
 	return prefix+keyname.upper().replace('-', '_')
 
 
-re_newlines_tabs = re.compile(r'[\t\n\r]')
-
-
 # Helper methods for encoding JSON (encodes datetimes)
 class GuruLabsJsonEncoder(json.JSONEncoder):
 	'''	Expanded JSON encoder that offers support for both date time objects and decimal values.
@@ -395,15 +312,6 @@ def create_testuser(username, password=None,
 	return testuser, password
 
 
-# Class decorators
-
-class classproperty(object):
-	''' Decorator function which can be used to declare properties on a class,
-		rather than on specific instances of the class.
-	'''
-	def __init__(self, getter): self.getter = getter
-	def __get__(self, instance, owner): return self.getter(owner)
-
 
 # Autocomplete Search Helper Functions
 
@@ -436,12 +344,3 @@ def autocomplete_search_result_set(results, response=None):
 	if not response: response = {}
 	response[gapicodes.API_AUTOCOMPLETE_RESULTS] = results
 	return response
-
-
-# Convert between bytes and larger order units (KB, MB, GB)
-def kb2byte(size): return 1024*size
-def byte2kb(size): return size/1024
-def mb2byte(size): return 1048576*size
-def byte2mb(size): return size/1048579
-def gb2byte(size): return size*1073741824
-def byte2gb(size): return size/1073741824
