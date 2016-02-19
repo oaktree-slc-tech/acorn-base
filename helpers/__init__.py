@@ -24,7 +24,8 @@ from .urls import required
 
 from .utils.conversion import str2bool
 from .utils.general import create_token, detect_str_encoding_by_bom, open_unicode_file, re_newlines_tabs
-from .utils.conversion import str2bool, decimal2hexstr, hex2rgb, rgb2hex, \
+from .utils.conversion import POSITIVE, str2bool, decimal2hexstr, \
+	hex2rgb, rgb2hex, \
 	kb2byte, byte2kb, mb2byte, byte2mb, gb2byte, byte2gb
 from .utils.decorators import classproperty
 
@@ -45,9 +46,6 @@ def pformat(gobject, template_dict='{\n\t%s\n}', template_list='[\n\t%s\n]', tem
 	if isinstance(gobject, (tuple, list)):
 		template_out = template_list if isinstance(gobject, list) else template_tuple
 		return template_out % template_separator.join(pprint.pformat(val) for val in gobject)
-	
-
-POSITIVE = ('true', 'yes', 'affirmative', 'yup', '1', 'y', 't')
 
 
 def unixtimestamp(dateobj): return calendar.timegm(dateobj.utctimetuple())

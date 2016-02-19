@@ -24,7 +24,7 @@ GURU_DATESTRING_FORMATS = ( DATESTRING_FORMAT,) \
 FILE_IDENTIFIER_DATETIME_FORMAT = '%Y-%m%d'
 
 # Default token length
-TOKEN_LENGTH = 16	# Default token length
+TOKEN_LENGTH = 16       # Default token length 
 LOGIN_TOKEN_LENGTH = 8	# Default login token length
 LOGIN_TOKEN_CHARS = 'bcdfhjkmnqrstvwxyz25679'
 ACCESS_ID_LENGTH = 8	# Default login token length
