@@ -1,4 +1,4 @@
-import json, traceback, logging
+import json, traceback, logging, six
 
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.template import Context, RequestContext, loader, Template, TemplateDoesNotExist
@@ -444,8 +444,10 @@ class GuruApiCreateView(GuruApiBaseView):
 
 		# Unable to validate data
 		except OperationError as err:
-			
-			# Add error details
+
+			# Log error
+			logger.debug(six.u('GuruApiCreateView: Request processing error. %s. Details: %s')
+				% (str(err), str(getattr(err, 'details', ''))))
 			response[gapicodes.API_ERRORS] = err.details
 			
 			# Add error message
@@ -532,6 +534,9 @@ class GuruApiRestView(GuruApiBaseView):
 		
 		# Unable to validate form
 		except OperationError as err:
+			# Log error
+			logger.debug(six.u('GuruApiCreateView: Request processing error. %s. Details: %s')
+				% (str(err), str(getattr(err, 'details', ''))))
 			response[gapicodes.API_ERRORS] = err.details
 			
 			# Add error message

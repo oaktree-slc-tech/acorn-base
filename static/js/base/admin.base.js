@@ -1,5 +1,6 @@
 // Guru Labs Base - Django Admin Helper Methods
 var GuruLabsAdmin = GuruLabsAdmin || _.clone(GuruLabs.namespace_structure);
+GuruLabsAdmin.api = _.extend(GuruLabsAdmin.api || {}, { default_selector: 'api.admin' })
 
 GuruLabsAdmin.setupNotifications = function(options) {
 	// Initialize Noty notifications
