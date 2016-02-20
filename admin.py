@@ -22,7 +22,7 @@ from .errors import OperationError, AuthError, ConfigurationError, ConnectionErr
 from .errors import operation_error
 from .views import bad_request, object_lookup, GuruApiCreateView, GuruApiRestView
 
-import guru.apisettings
+from . import apisettings as gapicodes
 
 logger = logging.getLogger(__name__)
 
