@@ -1,5 +1,5 @@
 # Guru Labs Related Model Forms: For nested forms without models, see guru.forms.nested
-import six
+import six, logging, traceback
 
 from django.db.models import Model
 from django import forms
@@ -23,6 +23,8 @@ from ..errors import GuruValidationError, OperationError, ConfigurationError
 from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldnames, apply_object_operation
 from .base import GuruCoreErrorList, GuruCoreInlineFormset
 from .nested import validate_nested_formdata
+
+logger = logging.getLogger(__name__)
 
 
 class GuruCoreForm(forms.ModelForm):
@@ -208,7 +210,7 @@ def validate_related_modeldata(modelform_instance, data_objectid_fieldname,
 	errorlist = validate_nested_formdata(modelform_instance, data_clientid_fieldname)
 	
 	# Update error list with object primary key
-	if modelform_instance.instance.pk:
+	if modelform_instance.instance.pk and errorlist is not None:
 		errorlist.update({ data_objectid_fieldname : modelform_instance.instance.pk })
 	
 	return errorlist
@@ -423,7 +425,9 @@ class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 
 				# Validate the related model field data
 				vdata = filter(lambda v: v is not None, map(validate_related_fielddata, value))
-			except Exception as err:				
+			except Exception as err:
+				logger.debug(six.u('Unable to validate the related field data. Error: %s\nTraceback: %s') 
+					% (err, traceback.format_exc()))
 				# Raise validation error
 				raise forms.ValidationError(self.error_messages.get('invalid_related_model_data'), code='invalid')
 

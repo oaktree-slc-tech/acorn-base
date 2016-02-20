@@ -531,17 +531,26 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 	// 	in the collection 
 	// @method override toJSON: Serializes model data to JSON. Includes the IDs
 	//	of collections that have been added to "related"
+
+	//	@option json_fields_exclude (array, default=undefined): Array of fields to exclude
+	//		when calling the model's toJSON array.
 	
 	createurl: undefined,
 	updateurl: undefined,
 	related: undefined,
 
+	json_fields_exclude: undefined,
+
 	initialize: function(attributes, options) {
 		options = options || {};
-		_.defaults(options, { related : {} });
+		_.defaults(options, {
+			related : {},
+			json_fields_exclude: this.json_fields_exclude,
+		});
 		bmodel = this;
 		this.createurl = options.createurl;
 		this.updateurl = options.updateurl;
+		this.json_fields_exclude = options.json_fields_exclude;
 		// Default options
 		this.related = {};
 		// Add related model collections
@@ -553,12 +562,14 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 
 	addCollection: function(group_name, cname, collection) {
 		// Add a model collection to a named group object
+		
 		// @input group_name (string): Group to which the named collection should be added.
 		//	The model must have a property name which matches the group name, otherwise
 		//	an error will be thrown.
 		// @input cname (string): Name of the collection to be added to the group
 		//	object. Collections are indexed by the collection name.
 		// @input collection (Backbone.Collection): Collection object to be added to the group
+
 		var bmodel = this;
 		if (!_.has(this, group_name)) throw new Error('addCollection(): The model does not have ' 
 			+ 'a "' + group_name + '"" property ');
@@ -588,9 +599,13 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 		// 	will also be serialized and added to the object (indexed to the collection's
 		//	name in the related array).
 		//	@input options (default={}): Hash of options
+		
 		//	@option jstypes (default=false): Return raw JavaScript objects for use in 
 		//		an Underscore.js microtemplate rather than serialized values.
 		//	@option related (default=true): Include related models as part of the toJSON output
+		//	@option fields_exclude (array, default=model.json_fields_exclude): Array of fiels
+		//		to be omitted from the JSON output
+		
 		//	@returns JSON object
 
 		options = options || {};
@@ -598,6 +613,7 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 			jstypes: false, 
 			related: true,
 			related_options: {},
+			fields_exclude: this.json_fields_exclude,
 		});
 		var mjson = Backbone.Model.prototype.toJSON.apply(this, [options,]);
 		if (options.related) {
@@ -607,7 +623,7 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 			});
 		}
 		if (this.isNew()) mjson.cid = this.cid;
-		return mjson;
+		return options.fields_exclude ? _.omit(mjson, options.fields_exclude) : mjson;
 	},
 
 	serverResponse: function(model, response, options) {
