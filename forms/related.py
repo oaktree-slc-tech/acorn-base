@@ -307,6 +307,8 @@ class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 
 		@property modelform (Django model form class): The model form class associated with the related model
 	'''
+	pre_validate = None
+	post_validate = None
 
 	pre_save = None
 	post_save = None
@@ -325,6 +327,19 @@ class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 				field manager. When not present, defaults to the form field name ('formfield_name').
 			@input kw='modelform_kwargs': Dictionary of keyword arguments which can be forwarded to related
 				model forms.
+
+			@callback pre_validate: Optional callback that can be defined on the field which is invoked just prior
+				to the related form instance being validated. It provides access to the related form instance and the
+				parent form prior to validation.
+					@input related_forminstance (Django form instance): Form instance associated with the 
+						related model instance
+
+			@callback post_validate: Optional callback that can be defined on the field which is invoked just after
+				to the related form instance being validated, but prior to the model being saved. 
+				It provides access to the related form instance and the parent form just following validation.
+					@input parent (Django form instance): Parent form instance
+					@input related_forminstance (Django form instance): Form instance associated with the 
+						related model instance
 		'''
 		# Initialize field
 		super(RelatedModelBaseField, self).__init__(*args, 
@@ -397,8 +412,17 @@ class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 		if value is not None:
 
 			try:
-				vdata = filter(lambda v: v is not None, 
-					map(lambda formval: validate_related_modeldata(formval, self.data_objectid_fieldname), value))
+				def validate_related_fielddata(formval):
+					# Invoke the pre_validate callback
+					if callable(getattr(self, 'pre_validate', None)): self.pre_validate(formval)
+					# Valiate the form data
+					errorlist = validate_related_modeldata(formval, self.data_objectid_fieldname)
+					# Invoke the post_validate callback
+					if callable(getattr(self, 'post_validate', None)): self.post_validate(formval)
+					return errorlist
+
+				# Validate the related model field data
+				vdata = filter(lambda v: v is not None, map(validate_related_fielddata, value))
 			except Exception as err:				
 				# Raise validation error
 				raise forms.ValidationError(self.error_messages.get('invalid_related_model_data'), code='invalid')
@@ -499,6 +523,13 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 		a list of object data (which will validated and then turned into new model instances), or a mix of the two.
 		When saving the model, all many to many related models for the field are first cleared and then reapplied.
 
+		@callback form_init: Optional callback that can be defined on the field which is invoked at the time
+			that the related model form instance is initialized. It provides access to the related form instance.
+			Signature:
+				@input parent (Django form instance): Parent form instance
+				@input related_forminstance (Django form instance): Form instance associated with the 
+					related model data
+
 		@callback pre_save: Optional callback that can be defined on the field which is invoked prior
 			to the model instance being saved. It provides access to the related model instance being saved
 			and the model's "parent" instance. Useful for cleaning up or modifying related
@@ -529,7 +560,12 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 		def generate_existing_forminstance(pk):
 			# Retrieve model instance
 			queryset = getattr(self, 'queryset', None) or modelclass.objects
-			try: return modelform_class(instance=queryset.get(pk=pk))
+			try: 
+				related_modelform = modelform_class(instance=queryset.get(pk=pk))
+				# Invoke the `form_init` callback				
+				if callable(getattr(self, 'form_init', None)): self.form_init(related_modelform)
+				return related_modelform
+			
 			except modelclass.DoesNotExist:
 				raise forms.ValidationError(
 					'Unable to retrieve a model instance for primary key %r' % pk, code='invalid')
