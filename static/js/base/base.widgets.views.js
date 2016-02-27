@@ -257,10 +257,15 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	// 	@option autocomplete_fieldnames: Field names to be used to instantiate autosearch widgets
 	// 	@option apiref (jQuery Element): API reference element with search links for the
 	//		autocomplete widgets which are to be instantiated
-	// 	@option template_searchitem: (_.template function, required): Template used for rendering autocomplete
-	//		search results
-	//	@option template_fieldvalue_item (_.template function, optional): Template used for rendering autocomplete
-	//		field values
+
+	//	@option template_searchitem (_.template function or hash of template functions, required): Template used for 
+	//		rendering autocomplete search results. If a hash of template functions is provided, they should be keyed to
+	//		field's model name.
+	//	@option template_fieldvalue_item (_.template function or hash of template functions, optional): Template used for rendering autocomplete
+	//		field values. If a hash of template functions is provided they should be keyed to the field's model name.
+
+	//	@option emptylist_selector (str or hash of selector strings, optional): Selector string used for locating the 
+	//		emptylist control. (Passed to child views.)
 
 	// @option autocomplete_minLength (int, default=2): Minimum number of characters a user must type before search is triggered
 	// @option autocomplete_maxLength (int, default=5):	Maximum number of characters a user will type before search is triggered
@@ -287,9 +292,11 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	autocomplete_maxLength: 5,
 
 	template_searchitem: undefined,
-	template_fiedvalue_item: undefined,
+	template_fieldvalue_item: undefined,
 
 	fieldvalue_searchresult_allfields: false,	
+
+	emptylist_selector: undefined,
 
 	initialize: function(options) {
 		options = options || {};
@@ -300,7 +307,8 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 			_.pick(autofieldmanager, 'init_autocomplete_fields', 'form_loaddata',
 				'autocomplete_fieldnames', 'autocomplete_container_selector',
 				'autocomplete_minLength', 'autocomplete_maxLength',
-				'autocomplete_control_selector', 'fieldvalue_searchresult_allfields')));
+				'autocomplete_control_selector', 'fieldvalue_searchresult_allfields', 
+				'emptylist_selector')));
 		this.init_autocomplete_fields = options.init_autocomplete_fields;
 		this.form_loaddata = options.form_loaddata;
 		this.autocomplete_fieldnames = options.autocomplete_fieldnames || []; // Autocomplete fields
@@ -311,9 +319,10 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 		this.fieldvalue_searchresult_allfields = options.fieldvalue_searchresult_allfields;
 		this.autocomplete_minLength = options.autocomplete_minLength;
 		this.autocomplete_maxLength = options.autocomplete_maxLength;
+		this.emptylist_selector = options.emptylist_selector;
 
 		// Verify that all view components are available
-		if (!_.isFunction(this.template_searchitem)) {
+		if (!_.isFunction(this.template_searchitem) && !_.isObject(this.template_searchitem)) {
 			throw new Error('AutocompleteFieldManager: Search item result template not provided to view.');
 		}
 
@@ -339,6 +348,23 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 			var related_items_collection = new GuruLabs.Collections.AutocompleteValueCollection(
 				[], { modelname: model_fieldname, });
 			this.model.addRelatedCollection(model_fieldname, related_items_collection)
+
+			// Ensure that the template search item and template field value for the model fields are functions
+			var template_searchitem = this.template_searchitem;
+			if (!_.isFunction(this.template_searchitem)) {
+				template_searchitem = this.template_searchitem[model_fieldname];
+				// Throw error if the search item template is not available (required view component)
+				if (!_.isFunction(template_searchitem)) 
+					throw new Error('Unable to initialize the search manager for ' + model_fieldname 
+						+ '. No search item template available.')
+			}
+			var template_fieldvalue_item = this.template_fieldvalue_item;
+			if (!_.isFunction(this.template_fieldvalue_item) && _.isObject(this.template_fieldvalue_item)) {
+				// Retrieve the field value component from the object hash, if there is not template defined
+				// fallback to a default, if no default, then set value as undefined (optional view component)
+				template_fieldvalue_item = this.template_fieldvalue_item[model_fieldname];
+				if (!template_fieldvalue_item) template_fieldvalue_item = this.template_fieldvalue_item.default;
+			}
 			
 			// Initialize autocomplete search manager
 			var autocomplete_search_view = new GuruLabs.Views.AutocompleteSearchManager({
@@ -349,12 +375,15 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 				el: autocomplete_container,
 				searchurl: autocomplete_control.attr(GuruLabs.widgets.api.searchurl),
 				form_loaddata: this.form_loaddata,
-				render_fieldvalue_items_template: _.isFunction(this.template_fieldvalue_item),
-				template_searchitem: this.template_searchitem,
-				template_fieldvalue_item: this.template_fieldvalue_item,
+				render_fieldvalue_items_template: 
+					_.isFunction(this.template_fieldvalue_item) || _.isObject(this.template_fieldvalue_item),
+				template_searchitem: template_searchitem,
+				template_fieldvalue_item: template_fieldvalue_item,
 				fieldvalue_searchresult_allfields: this.fieldvalue_searchresult_allfields,
 				autocomplete_minLength: this.autocomplete_minLength,
 				autocomplete_maxLength: this.autocomplete_maxLength,
+				emptylist_selector: _.isObject(this.emptylist_selector) ? 
+					this.emptylist_selector[model_fieldname] : this.emptylist_selector,	
 			});
 			// Listen for signals for child views
 			this.listenTo(autocomplete_search_view, 'notification:error', this.errorMessage.bind(this));
@@ -395,14 +424,20 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	// @option autocomplete_minLength (int, default=2): Minimum number of characters a user must type before search is triggered
 	// @option autocomplete_maxLength (int, default=5):	Maximum number of characters a user will type before search is triggered
 
-	//	@option template_searchitem (_.template function, required): Template used for rendering autocomplete
+	// 	@option template_searchitem: (_.template function, required): Template used for rendering autocomplete
 	//		search results
 	//	@option template_fieldvalue_item (_.template function, optional): Template used for rendering autocomplete
-	//		field values. Only used when 
+	//		field values
+
+	//	@option emptylist_selector (str): Selector string used to locate and initialize the empty list
+	//		indicator for the view.
+
+	//	@property $emptylist (jQuery element): Reference to the empty list indicator for the view
 
 	//	@signal 'autocomplete:search:result:select', result: Triggered when an autocomplete search result
 	//		is selected from the list. First argument is the jQuery UI result object.
 	//	@signal 'autocomplete:focus': Triggered when the autocomplete widget receives focus
+	//	@signal 'autocomplete:collection:empty': Triggered when the autocomplete collection is empty.
 
 	fieldname: undefined,	// Field name for the widget
 	model_fieldname: undefined, //	Field name to be used in model updates, defaults to fieldname if not provided
@@ -440,6 +475,9 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	errormessage_alreadyselected: '<%= value %> has already been selected',	// Default template to use for error messages
 	errortemplate_alreadyselected: undefined, // User defined template to use for error messages
 
+	$emptylist: undefined,
+	emptylist_selector: undefined,
+
 	fieldvalue_model: GuruLabs.Models.BaseModel,
 	
 	initialize: function(options) {
@@ -450,7 +488,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 				'autocomplete_selector', 'autocomplete_results_selector',
 				'autocomplete_minLength', 'autocomplete_maxLength',
 				'fieldvalue_list_selector', 'fieldvalue_selector', 'fieldvalue_newitem_selector',
-				'fieldvalue_searchresult_allfields')));
+				'fieldvalue_searchresult_allfields', 'emptylist_selector')));
 
 		// Search manager reference
 		var searchmanager = this;
@@ -474,6 +512,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		this.fieldvalue_searchresult_allfields = options.fieldvalue_searchresult_allfields;
 		this.autocomplete_minLength = options.autocomplete_minLength;
 		this.autocomplete_maxLength = options.autocomplete_maxLength;
+		this.emptylist_selector = options.emptylist_selector;
 
 		// Compile default error templates
 		if (!_.isFunction(this.errortemplate_alreadyselected))
@@ -489,12 +528,14 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		if (this.render_fieldvalue_items_template) {
 			if (!_.isFunction(this.template_fieldvalue_item))
 				throw new Error('AutocompleteSearchManager: render_fieldvalue_items_template enabled, but '
-					+ 'tempalte_fieldvalue_item is not a valid template function');
+					+ 'template_fieldvalue_item is not a valid template function');
 		}
 
 		// View signals
 		this.listenTo(this, 'autocomplete:search:result:select', this.searchResultSelect.bind(this));
 		this.listenTo(this.collection, 'add', this.initFieldValueView.bind(this));
+		this.listenTo(this.collection, 'add', this.emptylistStatusMessage.bind(this));
+		this.listenTo(this.collection, 'remove', this.emptylistStatusMessage.bind(this));
 
 		if (this.init_autocomplete) this.initView();
 
@@ -509,6 +550,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		this.$search_resultslist = this.$(this.autocomplete_results_selector);
 		this.$fieldvalue_list = this.$(this.fieldvalue_list_selector);
 		this.$fieldvalue_newitem = this.$(this.fieldvalue_newitem_selector);
+		this.$emptylist = this.$(this.emptylist_selector);
 		
 		// Initialize jQuery autocomplete widget
 		if (this.$autocomplete_control.length > 0) {
@@ -644,6 +686,13 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 			value: this.$autocomplete_control.val() || '',
 		});
 		this.$autocomplete_control.autocomplete(options.method, options.value)
+	},
+
+	emptylistStatusMessage: function() {
+		if (this.collection.length == 0) this.trigger('autocomplete:collection:empty');
+		if (this.$emptylist.length > 0) {
+			if (this.collection.length) this.$emptylist.hide(); else this.$emptylist.show();
+		}
 	},
 
 });
