@@ -1,6 +1,7 @@
 // Backbone.js classes used for managing Guru Labs jQuery UI widgets
 GuruLabs.widgets = GuruLabs.widgets || {};
 GuruLabs.widgets.api = _.extend(GuruLabs.widgets.api || {}, {
+	searchurl: 'href-search',
 	attr_model_fieldname: GuruLabs.api.attr_model_fieldname,
 });
 
@@ -289,8 +290,6 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 	template_fiedvalue_item: undefined,
 
 	fieldvalue_searchresult_allfields: false,	
-	
-	$apiref: undefined,
 
 	initialize: function(options) {
 		options = options || {};
@@ -305,7 +304,6 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 		this.init_autocomplete_fields = options.init_autocomplete_fields;
 		this.form_loaddata = options.form_loaddata;
 		this.autocomplete_fieldnames = options.autocomplete_fieldnames || []; // Autocomplete fields
-		this.$apiref = options.apiref;
 		this.template_searchitem = options.template_searchitem; // Autocomplete search result item template 
 		this.template_fieldvalue_item = options.template_fieldvalue_item; // Autocomplete field value item template
 		this.autocomplete_container_selector = options.autocomplete_container_selector;
@@ -332,8 +330,8 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 		// Initialize the autocomplete search manager
 
 		// Reference to autocomplete widget container
-		var autocomplete_container = this.$('[name='+fieldname+']')
-			.parents(this.autocomplete_container_selector);
+		var autocomplete_control = this.$('[name='+fieldname+']');
+		var autocomplete_container = autocomplete_control.parents(this.autocomplete_container_selector);
 		if (autocomplete_container.length > 0) {
 
 			// Initialize related item collection
@@ -343,26 +341,24 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 			this.model.addRelatedCollection(model_fieldname, related_items_collection)
 			
 			// Initialize autocomplete search manager
-			if (!_.isUndefined(this.$apiref)) {
-				var autocomplete_search_view = new GuruLabs.Views.AutocompleteSearchManager({
-					fieldname: fieldname,
-					model_fieldname: model_fieldname,
-					collection: related_items_collection,
-					model: this.model,
-					el: autocomplete_container,
-					searchurl: this.$apiref.attr('href-search-'+fieldname),
-					form_loaddata: this.form_loaddata,
-					render_fieldvalue_items_template: _.isFunction(this.template_fieldvalue_item),
-					template_searchitem: this.template_searchitem,
-					template_fieldvalue_item: this.template_fieldvalue_item,
-					fieldvalue_searchresult_allfields: this.fieldvalue_searchresult_allfields,
-					autocomplete_minLength: this.autocomplete_minLength,
-					autocomplete_maxLength: this.autocomplete_maxLength,
-				});
-				// Listen for signals for child views
-				this.listenTo(autocomplete_search_view, 'notification:error', this.errorMessage.bind(this));
-				this.trigger('autocomplete:view:init', autocomplete_search_view);
-			}
+			var autocomplete_search_view = new GuruLabs.Views.AutocompleteSearchManager({
+				fieldname: fieldname,
+				model_fieldname: model_fieldname,
+				collection: related_items_collection,
+				model: this.model,
+				el: autocomplete_container,
+				searchurl: autocomplete_control.attr(GuruLabs.widgets.api.searchurl),
+				form_loaddata: this.form_loaddata,
+				render_fieldvalue_items_template: _.isFunction(this.template_fieldvalue_item),
+				template_searchitem: this.template_searchitem,
+				template_fieldvalue_item: this.template_fieldvalue_item,
+				fieldvalue_searchresult_allfields: this.fieldvalue_searchresult_allfields,
+				autocomplete_minLength: this.autocomplete_minLength,
+				autocomplete_maxLength: this.autocomplete_maxLength,
+			});
+			// Listen for signals for child views
+			this.listenTo(autocomplete_search_view, 'notification:error', this.errorMessage.bind(this));
+			this.trigger('autocomplete:view:init', autocomplete_search_view);
 		}
 
 	},
@@ -458,12 +454,12 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 
 		// Search manager reference
 		var searchmanager = this;
-		
+
 		// Search manager options
+		this.searchurl = options.searchurl;
 		this.collection = options.collection;
 		this.template_searchitem = options.template_searchitem;
 		this.template_fieldvalue_item = options.template_fieldvalue_item;
-		this.searchurl = options.searchurl;
 		this.errortemplate_alreadyselected = options.errortemplate_alreadyselected;
 		this.fieldname = options.fieldname;
 		this.model_fieldname = options.model_fieldname || options.fieldname;
@@ -484,8 +480,10 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 			this.errortemplate_alreadyselected = _.template(this.errormessage_alreadyselected);
 
 		// Verify view components - collection, required templates, rendering options
-		if (_.isUndefined(this.collection))
+		if (!this.collection)
 			throw new Error('AutocompleteSearchManager: view collection not defined');
+		if (!this.searchurl)
+			throw new Error('AutocompleteSearchManager: search URL not provided to view');
 		if (!_.isFunction(this.template_searchitem)) 
 			throw new Error('AutocompleteSearchManager: template_searchitem is not a valid template function');
 		if (this.render_fieldvalue_items_template) {

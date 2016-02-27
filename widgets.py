@@ -8,6 +8,7 @@ from django.utils.safestring import mark_safe
 from django.core.urlresolvers import reverse, NoReverseMatch
 
 from .errors import ConfigurationError
+from . import apisettings as gapicodes
 
 logger = logging.getLogger(__name__)
 
@@ -103,11 +104,13 @@ def append2class(attrs, class_args=[]):
 
 # Autocomplete Search
 
-AUTOSEARCH_INPUT_BASE = '''<div id="%(autocomplete_id)s" class="%(autocomplete_class)s">\n''' \
-	+ '''<input %(autocomplete_attrs)s type="text" />\n'''\
-	+ '''<ul class="%(autocomplete_results_class)s"></ul>\n''' \
-	+ '''<ul class="%(autocomplete_fieldvalues_class)s">\n%(autocomplete_fieldvalues)s</ul>\n'''\
-	+ '''</div>'''
+AUTOSEARCH_INPUT_BASE = '\n'.join((
+		'''<div id="%(autocomplete_id)s" class="%(autocomplete_class)s">''',
+		'''<input %(autocomplete_attrs)s type="text" />''',
+		'''<ul class="%(autocomplete_results_class)s"></ul>''',
+		'''<ul class="%(autocomplete_fieldvalues_class)s">\n%(autocomplete_fieldvalues)s</ul>''',
+		'''</div>''',
+	))
 AUTOCOMPLETE_FIELDVALUE_BASE = '''<li value=%(autocomplete_option_value)s class=%(autocomplete_option_class)s>\n''' \
 	+ '''<div class="label">%(autocomplete_option_label)s</div>\n''' \
 	+ '''<a class="%(autocomplete_option_remove_class)s" href="#"></a></li>\n'''
@@ -197,7 +200,9 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 		'''
 		if not autocomplete_id:
 			autocomplete_id = 'gurusearch_%s' % fieldname
-		return {
+		if self.url_search:
+			attrs.update({ gapicodes.API_SEARCH_URL: self.url_search })
+		search_context = {
 			'autocomplete_class' : self.classtag,
 			'autocomplete_attrs' : class_options_string(attrs),
 			'autocomplete_id' : autocomplete_id,
@@ -205,6 +210,7 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 			'autocomplete_results_class' : self.searchresults_tag,
 			'autocomplete_fieldvalues_class' : self.fieldvalues_tag,
 		}
+		return search_context
 
 	def autocomplete_search_fieldoptions(self, field_values=[]):
 		'''	Returns a dictionary of field option labels indexed to their value

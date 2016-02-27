@@ -80,6 +80,7 @@ API_OP_ERROR = 'error-operation'
 API_CREATE_URL = 'href-create'
 API_UPDATE_URL = 'href-update'
 API_FILTER_URL = 'href-filter'
+API_SEARCH_URL = 'href-search'
 API_AUTH_URL = 'href-auth'
 
 
