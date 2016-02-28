@@ -23,6 +23,35 @@ logger = logging.getLogger(__name__)
 
 
 # View helper methods
+
+def pagination_data(page, pagemanager):
+	'''	Create a dictionary with the pagination data associated with the 
+		provided page and pagemanager.
+
+		@input page (django.core.paginator.Page)
+		@input pagemanager (django.core.paginator.Paginator)
+
+		@returns dict
+	'''
+	paginationdata = {
+		gapicodes.API_PAGINATION_PAGE: page.number,
+		gapicodes.API_PAGINATION_PAGE_NUM_RESULTS: pagemanager.per_page,
+		gapicodes.API_PAGINATION_PAGE_FIRST: 1,
+		gapicodes.API_PAGINATION_PAGE_LAST: pagemanager.num_pages,
+		gapicodes.API_PAGINATION_RESULT_TOTAL: pagemanager.count,
+		gapicodes.API_PAGINATION_RESULT_RANGE_START: page.start_index(),
+		gapicodes.API_PAGINATION_RESULT_RANGE_STOP: page.end_index(),
+	}
+	
+	# Add references to next and previous pages
+	if page.has_next():
+		paginationdata[gapicodes.API_PAGINATION_PAGE_NEXT] = page.next_page_number()
+	if page.has_previous():
+		paginationdata[gapicodes.API_PAGINATION_PAGE_PREVIOUS] = page.previous_page_number()
+
+	return paginationdata
+
+
 def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 	''' Returns an HTTP response which includes paginated data (attached as JSON encoded header value)
 		
@@ -30,7 +59,7 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 			jsontransform should take an individual model entry and return a dictionary structure
 			which can be serialized using the GuruLabsJsonEncoder.
 		@input queryset (queryset): Set of model results to be included in JSON output.
-		@input page (int, default=1): Result page
+		@input pagenum (int, default=1): Result page
 		@input items (int, default=100): Number of items to include on each page
 	'''
 	if not callable(jsontransform):
@@ -53,23 +82,7 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 	response = HttpResponse(json.dumps(map(jsontransform, page.object_list), cls=GuruLabsJsonEncoder))
 
 	# Attach pagination data as JSON encoded header string
-	paginationdata = {
-		gapicodes.API_PAGINATION_PAGE: page.number,
-		gapicodes.API_PAGINATION_PAGE_NUM_RESULTS: items,
-		gapicodes.API_PAGINATION_PAGE_FIRST: 1,
-		gapicodes.API_PAGINATION_PAGE_LAST: pagemanager.num_pages,
-		gapicodes.API_PAGINATION_RESULT_TOTAL: pagemanager.count,
-		gapicodes.API_PAGINATION_RESULT_RANGE_START: page.start_index(),
-		gapicodes.API_PAGINATION_RESULT_RANGE_STOP: page.end_index(),
-	}
-
-	# Add references to next and previous pages
-	if page.has_next():
-		paginationdata[gapicodes.API_PAGINATION_PAGE_NEXT] = page.next_page_number()
-	if page.has_previous():
-		paginationdata[gapicodes.API_PAGINATION_PAGE_PREVIOUS] = page.previous_page_number()
-
-	response[gapicodes.API_PAGINATION_HEADER] = json.dumps(paginationdata)
+	response[gapicodes.API_PAGINATION_HEADER] = json.dumps(pagination_data(page, pagemanager))
 
 	return response
 
