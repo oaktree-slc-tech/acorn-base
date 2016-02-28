@@ -2,4 +2,4 @@ from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldna
 from .base import GuruCoreInlineFormset, UserModelChoiceField, DATETIME_INPUT_FORMATS
 from .related import GuruCoreForm, RelatedModelField, ManyToManyRelatedModelField, create_modelform_class
 from .nested import NestedFormField
-from .backbone import BackboneModelForm, BackboneModelInlineFormset
+from .backbone import BackboneModelForm, BackboneModelFormset, BackboneModelInlineFormset

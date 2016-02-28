@@ -21,7 +21,7 @@ from ..errors import GuruValidationError, OperationError
 from ..widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
 	AutocompleteSearch, AutocompleteSearchAdmin, GuruCalendarWidget
 
-from .base import GuruCoreErrorList, GuruCoreInlineFormset
+from .base import GuruCoreErrorList, GuruCoreModelFormset, GuruCoreInlineFormset
 from .related import GuruCoreForm
 from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldnames, apply_object_operation, \
 	form_widget_text_fieldnames
@@ -154,6 +154,15 @@ class BackboneModelForm(GuruCoreForm):
 			(TextInput, NumberInput, EmailInput, URLInput, PasswordInput, Textarea)
 		'''
 		return form_widget_text_fieldnames(self)
+
+
+class BackboneModelFormset(GuruCoreModelFormset):
+	'''	BaseModelFormset subclass that can be used with frontend Backbone.js applications.
+		Provides validation methods which can be used with JSOn data, and convenience methods
+		for rendering forms as JS templates.
+	'''
+	pass
+
 
 class BackboneModelInlineFormset(GuruCoreInlineFormset):
 	'''	BaseInlineFormset subclass that can be used with frontend Backbone.js applications.

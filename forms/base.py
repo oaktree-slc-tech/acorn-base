@@ -2,7 +2,7 @@ import six, logging, json, traceback, copy
 
 from django.db.models import Model
 from django import forms
-from django.forms.models import BaseInlineFormSet
+from django.forms.models import BaseInlineFormSet, BaseModelFormSet
 from django.forms import widgets as django_widgets
 from django.forms.utils import ErrorList, ErrorDict
 from django.forms.models import model_to_dict
@@ -32,6 +32,13 @@ DATETIME_INPUT_FORMATS = tuple(set(gapicodes.GURU_DATESTRING_FORMATS + (gsetting
 
 
 logger = logging.getLogger(__name__)
+
+
+class GuruCoreModelFormset(BaseModelFormSet):
+	''' BaseModelFormset subclass that can be used with frontend Backbone.js or Angular applications.
+		Provides validation methods which can be used with JSON data.
+	'''
+	pass
 
 
 class GuruCoreInlineFormset(BaseInlineFormSet):
