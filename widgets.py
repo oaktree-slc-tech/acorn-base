@@ -112,7 +112,7 @@ AUTOSEARCH_INPUT_BASE = '\n'.join((
 		'''</div>''',
 	))
 AUTOCOMPLETE_FIELDVALUE_BASE = '''<li value=%(autocomplete_option_value)s class=%(autocomplete_option_class)s>\n''' \
-	+ '''<div class="label">%(autocomplete_option_label)s</div>\n''' \
+	+ '''<div class="data-label">%(autocomplete_option_label)s</div>\n''' \
 	+ '''<a class="%(autocomplete_option_remove_class)s" href="#"></a></li>\n'''
 
 
