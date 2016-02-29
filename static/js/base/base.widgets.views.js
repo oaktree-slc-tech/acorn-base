@@ -349,7 +349,7 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 		if (autocomplete_container.length > 0) {
 
 			// Initialize related item collection
-			var model_fieldname = autocomplete_container.attr(GuruLabs.widgets.api.attr_model_fieldname) || fieldname;
+			var model_fieldname = autocomplete_control.attr(GuruLabs.widgets.api.attr_model_fieldname) || fieldname;
 			var related_items_collection = new GuruLabs.Collections.AutocompleteValueCollection(
 				[], { modelname: model_fieldname, });
 			this.model.addRelatedCollection(model_fieldname, related_items_collection)
