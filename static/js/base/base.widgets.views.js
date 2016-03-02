@@ -505,6 +505,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	fieldvalue_selector: '.field-value',	// Class name for individual field values
 	fieldvalue_newitem_selector: '.new-value.empty-form', // Class name 
 	fieldvalue_selectors: undefined, // Hash of selector strings to pass to field value views
+	fieldvalue_data_attr: 'data-value',	// Element attribute used to specify the field value data
 
 	// Autocomplete options: number of characters a user must type before the search is performed
 	autocomplete_minLength: 2,	// Minimum number of characters a user must type before search is triggered
@@ -536,7 +537,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 				'autocomplete_minLength', 'autocomplete_maxLength', 'fieldvalue_model',
 				'fieldvalue_list_selector', 'fieldvalue_selector', 'fieldvalue_newitem_selector',
 				'fieldvalue_searchresult_allfields', 'emptylist_selector',
-				'searchresult_value_attribute', 'fieldvalue_selectors')));
+				'searchresult_value_attribute', 'fieldvalue_selectors', 'fieldvalue_data_attr')));
 
 		// Search manager reference
 		var searchmanager = this;
@@ -564,6 +565,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		this.emptylist_selector = options.emptylist_selector;
 		this.searchresult_value_attribute = options.searchresult_value_attribute;
 		this.fieldvalue_selectors = options.fieldvalue_selectors;
+		this.fieldvalue_data_attr = options.fieldvalue_data_attr;
 
 		// Compile default error templates
 		if (!_.isFunction(this.errortemplate_alreadyselected))
@@ -653,13 +655,13 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		var searchmanager = this;
 		this.$(this.fieldvalue_selector).each(function(){
 			var control = $(this);
-			if (control.attr('value') != 'new') {
+			if (control.attr(searchmanager.fieldvalue_data_attr) != 'new') {
 				// Create field value model and view
 				var fieldresult_model = searchmanager.initFieldValueModel({});
 				var fieldresult_view = searchmanager.initFieldValueView(fieldresult_model, {
 						form_loaddata: true,
-						render_append_fieldvalue_list:
-						false,
+						render: false,
+						append_fieldvalue_list: false,
 						el: control,
 					});
 				// Initialize field value view
@@ -706,34 +708,43 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		//		render field value model HTML and append the result to the field value list.
 
 		options = options || {};
-		_.defaults(options, { form_loaddata: false, render_append_fieldvalue_list: true });
-		var viewoptions;
+		_.defaults(options, {
+			form_loaddata: false,
+			render: true,
+			append_fieldvalue_list: true
+		});
+		var viewoptions = { 
+			model: fmodel, 
+			data_attr: this.fieldvalue_data_attr
+		}
 		if (this.render_fieldvalue_items_template) {
 			// Render child views via template
-			viewoptions = {
-				model: fmodel,
+			_.extend(viewoptions, {
 				template: this.template_fieldvalue_item,
 				render_template: this.render_fieldvalue_items_template,
 				form_loaddata: options.form_loaddata,
 				el: options.el,
 				value_attribute: this.searchresult_value_attribute,
 				fieldvalue_selectors: this.fieldvalue_selectors,
-			}
+			})
 		} else {
 			// Render child views via cloned element
-			viewoptions = {
-				model: fmodel,
+			_.extend(viewoptions, {
 				el: options.el || this.$fieldvalue_newitem.clone(),
 				form_loaddata: options.form_loaddata,
 				value_attribute: options.searchresult_value_attribute,
 				fieldvalue_selectors: this.fieldvalue_selectors,
-			}
+			});
+		}
+
+		// Render view
+		if (options.render) {
+			viewoptions.el = $(viewoptions.template(viewoptions.model.toJSON()));
 		}
 		// Initialize field value view
 		var fieldvalue_view = new GuruLabs.Views.AutocompleteFieldValueView(viewoptions);
-		// Render and add to field value list
-		if (options.render_append_fieldvalue_list)
-			fieldvalue_view.render().$el.prependTo(this.$fieldvalue_list);
+		// Append to the list view
+		if (options.append_fieldvalue_list) fieldvalue_view.$el.appendTo(this.$fieldvalue_list);
 		return fieldvalue_view;
 	}, 
 
@@ -779,6 +790,8 @@ GuruLabs.Views.AutocompleteFieldValueView = GuruLabs.Views.BaseModelView.extend(
 	remove_fieldvalue_selector: '.field-remove',
 	value_attribute: 'id',
 
+	data_attr: 'data-value',
+
 	form_loaddata: false,
 	render_template: false,
 
@@ -795,13 +808,14 @@ GuruLabs.Views.AutocompleteFieldValueView = GuruLabs.Views.BaseModelView.extend(
 		// View options
 		_.defaults(options, _.extend({}, 
 			_.pick(this, 'remove_fieldvalue_selector', 'form_loaddata', 
-				'render_template', 'value_attribute', 'fieldvalue_selectors')));
+				'render_template', 'value_attribute', 'fieldvalue_selectors', 'data_attr')));
 		this.template = options.template;
 		this.remove_fieldvalue_selector = options.remove_fieldvalue_selector;
 		this.form_loaddata = options.form_loaddata;
 		this.render_template = options.render_template;
 		this.value_attribute = options.value_attribute;
 		this.fieldvalue_selectors = options.fieldvalue_selectors;
+		this.data_attr = options.data_attr;
 		
 		// Initialize base view
 		GuruLabs.Views.BaseModelView.prototype.initialize.apply(this, [options,]);
@@ -860,8 +874,8 @@ GuruLabs.Views.AutocompleteFieldValueView = GuruLabs.Views.BaseModelView.extend(
 		});
 	},
 
-	getFieldValueId: function() { return this.$el.attr('value'); },
-	updateViewFieldValueId: function() { this.$el.attr('value', this.model.get('id')); },
+	getFieldValueId: function() { return this.$el.attr(this.data_attr); },
+	updateViewFieldValueId: function() { this.$el.attr(this.data_attr, this.model.get(this.value_attribute)); },
 	getFieldValue: function(keyname, selector) {
 		this.model.set(keyname, this.$(selector).text());
 	},

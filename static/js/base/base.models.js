@@ -670,6 +670,31 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 
 // Collections
 
+GuruLabs.moveCollectionModel = function(collection, model, idx_dest) {
+	// 	Move the specified model in the specified collection from the index 
+	//	to the destination index
+
+	// 	Retrieve index determine if the model is already at the correct location
+	//	in the model index sequence
+	var midx = collection.at(model);
+	if (midx == idx_dest) return collection;
+
+	// Temporarily remove the model from the collection and then re-add it at the dest
+	collection.remove(model);
+	collection.add(model, { at: idx_dest });
+	return collection;
+}
+
+
+GuruLabs.collectionModelIds = function(collection) {
+	return collection.chain().filter(function(model){
+			return model.id !== undefined;	// Only include models defined with a valid ID
+		}).map(function(model){
+			return model.id;
+		}).value();
+}
+
+
 GuruLabs.defaultRelatedCollection = function(modelclass, options) {
 	options = options || {};
 	_.defaults(options, { json_output_type: 'full', json_full_changed_models: true });
@@ -679,6 +704,7 @@ GuruLabs.defaultRelatedCollection = function(modelclass, options) {
 		json_full_changed_models: options.json_full_changed_models,
 	});
 }
+
 
 GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 	//  Collection which serves as the foundation for the BaseModel and ApplicationModel
@@ -728,11 +754,7 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 		}
 		// Only include the IDs fo the models in the collection
 		else if (options.output_type == 'id') {
-			return this.chain().filter(function(model){
-				return model.id !== undefined;	// Only include models defined with a valid ID
-			}).map(function(model){
-				return model.id;
-			}).value();
+			return GuruLabs.collectionModelIds(this);
 		}
 		// Include full JSON output for new and changed models, ID string for unchanged models
 		else if (options.output_type == 'id-new-changed') {
