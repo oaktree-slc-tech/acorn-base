@@ -724,12 +724,14 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 	toJSON: function(options) {
 		// Serialize the contents of the collection to JSON
 
-		//	@option output_type (default=collection.json_output_type), valid=['id', 'full', 'id-new-changed']
-		//		Determines how the contents of the colleciton will be serialized to JSON.
-		//		When the output_type is 'id', only ID strings will be serialized. When output_type
-		//		is full, the full contents of the model will be serialized. 'id-new-changed' includes
-		//		the ID strings of models that have not been changed (and are defined on the server),
-		//		and the full JSON output for new or modified models.
+		//	@option output_type (default=collection.json_output_type), valid=['id', 'field:<fieldname>', 'full', 'id-new-changed']
+		//		Determines how the contents of the colleciton will be serialized to JSON. Output types:
+		//		* 'id': only ID strings will be serialized. 
+		//		* 'field:<fieldname>' (example: 'field:name', 'field:''), only the specified field will be included
+		//			in the serialized output.  
+		//		* 'full': the full contents of the model will be serialized. 
+		//		* 'id-new-changed': include the ID strings of models that have not been changed 
+		//			(and are defined on the server), and the full JSON output for new or modified models.
 		//	@option full (options hash for full model output)
 		//		@option changed_models (default=false): Determines which models will be included in the serialized
 		//			output. When false, all models are included. When true, only new and changed models
@@ -763,6 +765,14 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 				else return model.id;
 			});
 		}
+		// Only serialize the specified field
+		else if (options.output_type.indexOf('field') > -1) {
+			var fieldname = options.output_type.split(':')[1];
+			return this.chain().map(function(model) {
+				return model.get(fieldname);
+			}).filter(function(val){ return val != undefined; }).value();
+		}
+		// Invalid JSON serialization type
 		else throw new Error('toJSON: Invalid serialization type');
 	}
 })
