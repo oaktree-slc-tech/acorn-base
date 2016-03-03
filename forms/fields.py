@@ -18,6 +18,6 @@ class OrderedMultipleChoiceField(forms.ModelMultipleCHoiceField):
 
 		# Map the validated models from the database into the correct order
 		def order_models(model_id):
-			return next((dbmodel for dbmodel in models_db if dbmodel.pk == model_id))
+			return next((dbmodel for dbmodel in models_db if dbmodel.pk == force_text(model_id)))
 
 		return list(map(order_models, unique_ordered_sequence(form_value)))
