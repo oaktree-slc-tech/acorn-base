@@ -686,11 +686,22 @@ GuruLabs.moveCollectionModel = function(collection, model, idx_dest) {
 }
 
 
-GuruLabs.collectionModelIds = function(collection) {
+GuruLabs.collectionModelIds = function(collection, options) {
+	// Returns a list of all of the model IDs (and optionally CIDs) in the collection
+
+	//	@input collection: Collection for which the IDs should be retrieved
+	//	@option include_cid (bool, default=false): When true, model CIDs are included in the list.
+
+	//	@returns list of model IDs (and CIDs if include_cide=true)
+	options = options || {};
+	_.defaults(options, { include_cid: false });
+
 	return collection.chain().filter(function(model){
-			return model.id !== undefined;	// Only include models defined with a valid ID
+			return options.include_cid ? 
+				model.id || model.cid !== undefined		// Include all models (ID or CID)
+				: model.id != undefined	// Only include models defined with a defined (server-side) ID
 		}).map(function(model){
-			return model.id;
+			return options.include_cid ? model.id || model.cid : model.id;
 		}).value();
 }
 
