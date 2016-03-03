@@ -1,11 +1,11 @@
 from django import forms
 from django.utils.encoding import force_text
 
-from .helpers.utils.general import unique_ordered_sequence
+from ..helpers.utils.general import unique_ordered_sequence
 
 # Form Fields
 
-class OrderedMultipleChoiceField(forms.ModelMultipleCHoiceField):
+class OrderedMultipleChoiceField(forms.ModelMultipleChoiceField):
 	'''	Model choice field implementation which preserves the order of the elements
 	'''
 	def _check_values(self, form_value):

@@ -361,7 +361,7 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 
 			// If no related items collection defined in the model, create a new blank one
 			if (!related_items_collection) {
-				related_items_colleciton = new GuruLabs.Collections.AutocompleteValueCollection([], {
+				related_items_collection = new GuruLabs.Collections.AutocompleteValueCollection([], {
 					modelname: model_fieldname,
 				});
 				this.model.addRelatedCollection(model_fieldname, related_items_collection)
