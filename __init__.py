@@ -1,7 +1,7 @@
 import sys
 
 # Import unittest from standard library
-if getattr(sys.version_info, 'major', sys.version_info[0]) >= 2 and \
+if getattr(sys.version_info, 'major', sys.version_info[0]) >= 2 or \
 	getattr(sys.version_info, 'minor', sys.version_info[1]) >= 7:
 	import unittest
 # Import unittest from Django
