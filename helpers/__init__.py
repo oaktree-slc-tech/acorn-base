@@ -1,6 +1,12 @@
 #! Guru Labs Helper Methods and Decorators
-import os, random, re, string, datetime, json, calendar, \
-	traceback, urlparse, logging, json, codecs, pprint, six
+import sys, os, random, re, string, datetime, json, calendar, \
+	traceback, logging, json, codecs, pprint, six
+
+if getattr(sys.version_info, 'major', sys.version_info[0]) > 2:
+	from urllib.parse import urlparse
+else:
+	import urlparse
+
 from functools import wraps
 from decimal import Decimal
 
