@@ -28,7 +28,7 @@ from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldna
 
 # Helper data structures
 DATETIME_INPUT_FORMATS = tuple(set(gapicodes.GURU_DATESTRING_FORMATS + (gsetting('DATETIME_FORMAT'),) \
-	+ gsetting('DATETIME_INPUT_FORMATS', tuple())))
+	+ tuple(gsetting('DATETIME_INPUT_FORMATS', tuple()))))
 
 
 logger = logging.getLogger(__name__)

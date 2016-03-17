@@ -1,6 +1,8 @@
 #! Guru Labs Helper Methods and Decorators
-import os, random, re, string, datetime, json, calendar, \
-	traceback, urlparse, logging, json, codecs, pprint, six
+import sys, os, random, re, string, datetime, json, calendar, \
+	traceback, logging, json, codecs, pprint, six
+from six.moves.urllib import parse as urlparse
+
 from functools import wraps
 from decimal import Decimal
 
