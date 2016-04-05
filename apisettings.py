@@ -111,3 +111,7 @@ API_PAGINATION_PAGE_NEXT = 'page-next'
 API_PAGINATION_RESULT_RANGE_START = 'result-range-start'
 API_PAGINATION_RESULT_RANGE_STOP = 'result-range-stop'
 API_PAGINATION_RESULT_TOTAL = 'result-total'
+
+# Status Codes
+STATUS_404 = 404
+
