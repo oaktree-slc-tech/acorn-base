@@ -113,5 +113,8 @@ API_PAGINATION_RESULT_RANGE_STOP = 'result-range-stop'
 API_PAGINATION_RESULT_TOTAL = 'result-total'
 
 # Status Codes
+API_STATUS_CODE = 'status-code'
 STATUS_404 = 404
 
+API_SERVER_RESPONSE = 'server-response'
+API_SERVER_URL = 'href'
