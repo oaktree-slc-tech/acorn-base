@@ -23,7 +23,7 @@ class OrderedModelMultipleChoiceField(forms.ModelMultipleChoiceField):
 		'''
 		# Create an iterable 
 		form_value_unique = frozenset(form_value)
-		models_db = super(OrderedMultipleChoiceField, self)._check_values(form_value)
+		models_db = super(OrderedModelMultipleChoiceField, self)._check_values(form_value)
 
 		# Map the validated models from the database into the correct order
 		def order_models(model_id):
