@@ -483,6 +483,8 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	//		The value will be loaded from the .text property of the element selected by the string.
 	//		Passed to child autocomplete field value views.
 
+	//	@signal
+
 	fieldname: undefined,	// Field name for the widget
 	model_fieldname: undefined, //	Field name to be used in model updates, defaults to fieldname if not provided
 
@@ -743,10 +745,20 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		}
 		// Initialize field value view
 		var fieldvalue_view = new GuruLabs.Views.AutocompleteFieldValueView(viewoptions);
+		
 		// Append to the list view
 		if (options.append_fieldvalue_list) fieldvalue_view.$el.appendTo(this.$fieldvalue_list);
+		
+		this.trigger('autocomplete:fieldvalue:view:init', fieldvalue_view);
 		return fieldvalue_view;
 	}, 
+
+	renderFieldValueViews: function() {
+		// Render the field value views for the models in the autocomplete manager collection
+		var searchmanager = this;
+		this.collection.forEach(function(fmodel){ searchmanager.initFieldValueModel(fmodel); });
+		this.emptylistStatusMessage();
+	},
 
 	search: function(options) {
 		// Sends search text to the server (triggers 'search' method on Autocomplete jQuery UI widget)

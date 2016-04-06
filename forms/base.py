@@ -1,6 +1,6 @@
 import six, logging, json, traceback, copy
 
-from django.db.models import Model
+from django.db.models import Model, Q
 from django import forms
 from django.forms.models import BaseInlineFormSet, BaseModelFormSet
 from django.forms import widgets as django_widgets
@@ -17,6 +17,7 @@ from django.utils.html import escape
 from guru.forms.helpers import validate_form_data
 
 from .. import apisettings as gapicodes
+from ..db import DJANGO_MODEL_FIELD_MAPPINGS
 from ..helpers import gsetting, each, pick, omit, gextend, create_token
 from ..errors import GuruValidationError, OperationError, ConfigurationError
 
@@ -63,28 +64,3 @@ class GuruCoreErrorList(ErrorList):
 				json_data.update({ 'details' : getattr(error, 'details') })
 			errors.append(json_data)
 		return errors
-
-
-# Fields designed for working with built-in models
-
-class UserModelChoiceField(forms.ModelChoiceField):
-	'''	Custom ModelChoiceField designed to work with the built-in Django user model which allows
-		for the field value to either be the model primary key (ModelChoiceField default) or 
-		a secondary field. By default the username is used for secondary field lookup. It is possible
-		to alter the field by modifying the user_field_lookup property of the class.
-	'''
-
-	user_field_lookup = 'username'
-
-	def __init__(self, *args, **kwargs):
-		self.user_field_lookup = kwargs.pop('user_field_lookup', self.user_field_lookup)
-		super(UserModelChoiceField, self).__init__(*args, **kwargs)
-
-	def to_python(self, value):
-		'''	Attempt to retrieve the user model using the username (first) or primary key (second)
-		'''
-		try: return self.queryset.get(**{self.user_field_lookup or 'pk': value})
-		except (ValueError, TypeError, self.queryset.model.DoesNotExist): pass
-		except Exception as err: raise err
-		return super(UserModelChoiceField, self).to_python(value)
-

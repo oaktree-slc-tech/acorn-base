@@ -1,4 +1,21 @@
+from collections import OrderedDict
+import six
+
 from . import apisettings as gapicodes
+from .helpers.utils.conversion import unicode_or_none, int_or_none
+
+DJANGO_MODEL_FIELD_AUTOFIELD = 'AutoField'
+DJANGO_MODEL_FIELD_CHARFIELD = 'CharField'
+
+DJANGO_MODEL_FIELD_MAPPINGS = OrderedDict((
+	(DJANGO_MODEL_FIELD_AUTOFIELD, int),
+	(DJANGO_MODEL_FIELD_CHARFIELD, six.string_types),
+))
+
+DJANGO_MODEL_FIELD_CONVERSION = OrderedDict((
+	(DJANGO_MODEL_FIELD_AUTOFIELD, int_or_none),
+	(DJANGO_MODEL_FIELD_CHARFIELD, unicode_or_none),
+))
 
 
 def model_fields(fields, modelfieldclass, inheritance=True):
