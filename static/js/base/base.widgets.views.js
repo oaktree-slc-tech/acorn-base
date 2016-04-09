@@ -431,6 +431,66 @@ GuruLabs.Views.AutocompleteFieldManager = GuruLabs.Views.BaseView.extend({
 });
 
 
+GuruLabs.autocompleteViewSearchSourceFunction = function(searchview, options) {
+	// Compile an autocomplete `source` function compatible with GuruLabs autocomplete
+	// search views
+
+	//	@option serialize_data (function, default=JSON.stringify(term), required): Function used
+	//		to serialize the search term prior to sending it to the server. Sinature:
+	//		@input term (object): Search term as taken from the autocomplete search widget
+	//		@returns str
+	//	@option parse_results (function, default=return data.results, required): Optional function which 
+	//		can be used to sanitize search results before passing them for rendering
+	//		@input data (object): Response from the server
+	//		@returns array of JSON objects: Desired search results ready for rendering
+	//	@option signalname (str, default='autocomplete:search'): Signalname to be used for the response and results
+	//		signal (see below for more details)
+	//	@option signal_response (bool, default=true): Trigger a signal with the full server response
+	//	@option signal_results (bool, default=true): Trigger a signal with the server results (parsed via parse_results)
+	//	@option autocomplete_response (bool, default=true): Pass the results to the autocomplete search widget
+	//		for display.
+
+	//	@signal {{ signalname }}:response `data` (object): Signal emitted from view when a response is successfully
+	//		returned from the server. The data object contains the JSON serialized version of the server
+	//		response without any parsing.
+	//	@ignal {{ signalname }}:results `results` (array of objects): Signal emitted from view when a response is
+	//		successfully returned from the server and the results have been parsed. The results object
+	//		contains the results after having been parsed by parse_results.
+
+	options = options || {};
+	_.defaults(options, {
+		serialize_data: function(term) { return JSON.stringify(term) },
+		parse_results: function(data) { return data.results },
+		signalname: 'autocomplete:search',
+		signal_response: true,
+		signal_results: true,
+		autocomplete_response: true,
+	});
+
+	// Validate required components of the callback
+	if (!searchview) throw new Error('Unable to create source function, no source view provided');
+	if (!options.url) throw new Error('Unable to create source function, invalid search URL, ', options.url);
+	if (!_.isFunction(options.serialize_data)) 
+		throw new Error('Unable to create source function, serialize_data is not a callable function')
+	if (!_.isFunction(options.parse_results))
+		throw new Error('Unable to create source function, parse_results is not a callable function');
+
+	return function(term, response) {
+		GuruLabs.postJSON({
+			url: options.url,
+			data: options.serialize_data(term),
+			success: function(data) {
+				// Trigger response signal
+				if (options.signal_response) searchview.trigger(options.signalname+':response', data);
+				var sresults = options.parse_results(data);
+				if (options.signal_results) searchview.trigger(options.signalname+':results', sresults);
+				if (options.autocomplete_response) response(sresults);
+			}
+		});
+	}
+}
+
+
 GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	// Autocomplete search manager: Used to remotely query remote values and add
 	// the results to a model related items collection
@@ -459,6 +519,8 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 
 	// @option autocomplete_minLength (int, default=2): Minimum number of characters a user must type before search is triggered
 	// @option autocomplete_maxLength (int, default=5):	Maximum number of characters a user will type before search is triggered
+	// @option autocomplete_source (function, default=GuruLabs.autocompleteViewSearchSourceFunction generated function):
+	//		Source function which should be used with the autocomplete widget
 
 	// 	@option template_searchitem: (_.template function, required): Template used for rendering autocomplete
 	//		search results
@@ -479,11 +541,9 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	//	@signal 'autocomplete:collection:empty': Triggered when the autocomplete collection is empty.
 
 	//	@option fieldvalue_selectors (hash of field value selector objects, default=undefined):
-	//		Selector strings which can be used to load additional data from the field value HTML.
+	//		Selector strings which  can be used to load additional data from the field value HTML.
 	//		The value will be loaded from the .text property of the element selected by the string.
 	//		Passed to child autocomplete field value views.
-
-	//	@signal
 
 	fieldname: undefined,	// Field name for the widget
 	model_fieldname: undefined, //	Field name to be used in model updates, defaults to fieldname if not provided
@@ -512,6 +572,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	// Autocomplete options: number of characters a user must type before the search is performed
 	autocomplete_minLength: 2,	// Minimum number of characters a user must type before search is triggered
 	autocomplete_maxLength: 5,	// Maximum number of characters a user will type before search is triggered
+	autocomplete_source: undefined,
 
 	// UI References
 	$autocomplete_control: undefined, // Autocomplete input widget
@@ -569,6 +630,16 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		this.fieldvalue_selectors = options.fieldvalue_selectors;
 		this.fieldvalue_data_attr = options.fieldvalue_data_attr;
 
+		// Check for the search URL
+		if (!this.searchurl)
+			throw new Error('AutocompleteSearchManager: search URL not provided to view');
+
+		// Compile the default autocomplete_source function
+		_.defaults(options, {
+			autocomplete_source: GuruLabs.autocompleteViewSearchSourceFunction(this, { url: this.searchurl }),
+		});
+		this.autocomplete_source = options.autocomplete_source;
+
 		// Compile default error templates
 		if (!_.isFunction(this.errortemplate_alreadyselected))
 			this.errortemplate_alreadyselected = _.template(this.errormessage_alreadyselected);
@@ -576,8 +647,8 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		// Verify view components - collection, required templates, rendering options
 		if (!this.collection)
 			throw new Error('AutocompleteSearchManager: view collection not defined');
-		if (!this.searchurl)
-			throw new Error('AutocompleteSearchManager: search URL not provided to view');
+		if (!_.isFunction(this.autocomplete_source))
+			throw new Error('AutocompleteSearchManager: Unable to initialize, invalid autocomplete_source function');
 		if (!_.isFunction(this.template_searchitem)) 
 			throw new Error('AutocompleteSearchManager: template_searchitem is not a valid template function');
 		if (this.render_fieldvalue_items_template) {
@@ -614,13 +685,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 			this.$autocomplete_control.autocomplete({
 			 	minLength: this.autocomplete_minLength,
 				maxLength: this.autocomplete_maxLength,
-				source: function(term, response) {
-					GuruLabs.postJSON({
-						url: searchmanager.searchurl,
-						data: JSON.stringify(term),
-						success: function(data) { response(data.results); }
-					});
-				},
+				source: this.autocomplete_source,
 				select: function(event, ui) {
 					if (!_.isUndefined(searchmanager.collection)) {
 						// Check to see if model exists in collection
@@ -635,6 +700,8 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 			}).data("ui-autocomplete")._renderItem = function( ul, item) {
 				return $(searchmanager.template_searchitem(item)).prependTo(ul);
 			};
+		} else {
+			throw new Error('Unable to initialize autocomplete control')
 		}
 
 		// Verify that the view initialized correctly (element init of field value views)
