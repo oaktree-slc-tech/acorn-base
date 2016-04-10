@@ -3,6 +3,8 @@ import sys, os, random, re, string, datetime, json, calendar, \
 	traceback, logging, json, codecs, pprint, six
 from six.moves.urllib import parse as urlparse
 
+from dateutil.parser import parser as datetime_parse
+
 from functools import wraps
 from decimal import Decimal
 
@@ -121,12 +123,18 @@ def str2datetime(datestr, datetime_format=None):
 	except ValueError:
 		datetime_formats = tuple(set(gapicodes.GURU_DATESTRING_FORMATS + (gsetting('DATETIME_FORMAT'),) \
 			+ gsetting('DATETIME_INPUT_FORMATS', tuple())))
+
+		# Attempt conversion via alternative formats
 		for datetime_format in datetime_formats:
 			try: return datetime.datetime.strptime(datestr, datetime_format)
-			except ValueError: pass
+			except ValueError as err: pass
+
+		# Attempt conversion via dateutil.parser
+		try: return datetime_parse(datestr)
+		except ValueError as err: pass
 		
-		raise ValueError('Unable to convert time data %s to datetime object. Formats: %s'
-			% (datestr, ', '.join(datetime_formats)))
+		raise ValueError(('Unable to convert time data %s to datetime object via provided formats'
+				+ ' or via dateutils.parser.parse. Formats: %s') % (datestr, ', '.join(datetime_formats)))
 
 
 def str2date(datestr, datetime_format=None):
