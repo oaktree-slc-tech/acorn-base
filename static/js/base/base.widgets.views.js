@@ -823,7 +823,7 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	renderFieldValueViews: function() {
 		// Render the field value views for the models in the autocomplete manager collection
 		var searchmanager = this;
-		this.collection.forEach(function(fmodel){ searchmanager.initFieldValueModel(fmodel); });
+		this.collection.forEach(function(fmodel){ searchmanager.initFieldValueView(fmodel); });
 		this.emptylistStatusMessage();
 	},
 

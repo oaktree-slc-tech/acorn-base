@@ -743,6 +743,7 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 		//		* 'full': the full contents of the model will be serialized. 
 		//		* 'id-new-changed': include the ID strings of models that have not been changed 
 		//			(and are defined on the server), and the full JSON output for new or modified models.
+		
 		//	@option full (options hash for full model output)
 		//		@option changed_models (default=false): Determines which models will be included in the serialized
 		//			output. When false, all models are included. When true, only new and changed models
