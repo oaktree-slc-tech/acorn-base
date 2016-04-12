@@ -483,7 +483,17 @@ class GuruApiRestView(GuruApiBaseView):
 		PUT : Update model data
 		GET : Retrieve a JSON encoded version of the model data
 		DELETE : Remove the object from the database
+
+		@cache_object_argument_name (str, default='gobject'): Most methods within the 
+			the GuruApiRestView provide the view keyword arguments as an input.
+			This provides a mechanism that can be used to cache values from one method
+			for use in another. The view put, post, and delete methods will first
+			attempt to retrieve the object associated with the view from the keyword arguments
+			using the argument name specified by this property before attempting to retrieve
+			the object from the database. This provides a mechanism for child classes
+			to cache values and avoid fetching data from the database unnecessarily.
 	'''
+	cache_object_argument_name = 'gobject'
 
 	def operationCode(self, request, request_data=None, vargs=None, vkwargs=None):
 		'''	Return the operation code for the view and the request
@@ -496,6 +506,24 @@ class GuruApiRestView(GuruApiBaseView):
 		raise OperationError('Unsupported request method: %r' % request.method)
 
 	def post(self, request, objectid, *args, **kwargs): return self.http_method_not_allowed(request)
+
+	def getObject(self, objectid, request=None, vargs=None, vkwargs=None):
+		'''	Retrieve a specific instance of the model. Looks first in the vkwargs to see if 
+			an object has been cached using self.cache_object_argument_name as a key.
+			If an object reference is available, that value is returned rather than retrieving
+			the model from the database.
+
+			@input objectid (str): Object ID/primary key
+			@input request (Django request, default=None): View request
+			@returns Django model instance
+		'''
+		# Attempt to retrieve cached value from vkwargs
+		if vkwargs.get(self.cache_object_argument_name):
+			return vkwargs.get(self.cache_object_argument_name)
+
+		# Retrieve object from the database
+		return super(GuruApiRestView, self).getObject(
+			objectid, request=request, vargs=vargs, vkwargs=vkwargs)
 
 	def get(self, request, objectid, *args, **kwargs):
 		''' Retrieve a model instance encoded as JSON
