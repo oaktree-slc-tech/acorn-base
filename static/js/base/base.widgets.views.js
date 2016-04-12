@@ -1012,10 +1012,14 @@ GuruLabs.Views.CalendarWidgetManager = GuruLabs.Views.BaseView.extend({
 			calendar_widget_container_selector: this.calendar_widget_container_selector,
 			init_calendar_fields: this.init_calendar_fields,
 			calendar_fieldnames: this.calendar_fieldnames,
+			form_loaddata: this.form_loaddata,
+			form_trackchanges: this.form_trackchanges,
 		});
 		this.calendar_widget_container_selector = options.calendar_widget_container_selector;
 		this.init_calendar_fields = options.init_calendar_fields;
 		this.calendar_fieldnames = options.calendar_fieldnames;
+		this.form_loaddata = options.form_loaddata;
+		this.form_trackchanges = options.form_trackchanges;
 
 		// Initialize calendar widgets
 		if (this.init_calendar_fields) this.initView();
@@ -1033,6 +1037,7 @@ GuruLabs.Views.CalendarWidgetManager = GuruLabs.Views.BaseView.extend({
 		if (calendarwidget_container.length > 0) {
 			var calendarwidget_view = new GuruLabs.Views.CalendarWidgetView({
 				fieldname: fieldname,
+				model_fieldname: calendarwidget_container.attr(GuruLabs.widgets.api.attr_model_fieldname),
 				model: this.model,
 				el: calendarwidget_container,
 				form_loaddata: this.form_loaddata,
@@ -1132,8 +1137,12 @@ GuruLabs.Views.CalendarWidgetView = GuruLabs.Views.BaseView.extend({
 		});
 		// Ensure datepicker starts closed
 		this.$el.datepicker('hide');
-		// Load data from form
+		
+		// Load data from form (or populate the datepicker with the model value if one is available)
 		if (this.form_loaddata) this.loadFormData();
+		else if (this.model.get(this.model_fieldname)) {
+			this.updateFieldData(this.model.get(this.model_fieldname));
+		}
 	},
 
 	loadFormData: function() {
@@ -1147,6 +1156,8 @@ GuruLabs.Views.CalendarWidgetView = GuruLabs.Views.BaseView.extend({
 		// If track changes is enabled, update the model date
 		if (this.form_trackchanges) this.model.set(this.model_fieldname, cdate);
 	},
+
+	updateFieldData: function(fieldvalue) { this.$el.datepicker('setDate', fieldvalue); },
 
 	setCalendarMaxDate: function(cdate) {
 		// Set the maximum available date on the jQuery UI calendar
