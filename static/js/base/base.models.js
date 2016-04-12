@@ -582,6 +582,30 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 		});
 	},
 
+	removeCollection(group_name, cname) {
+		// Remove a model collection from a named group object
+
+		//	@input group_name (str): Group from which the named collection should be removed
+		//		The model must have a property name which matches the group name, otherwise an error
+		//		will be thrown.
+		//	@input cname (str): Name of the collection to be added to the group
+		//		object. Collections are indexed, by the collection name.
+		//	@input collection (Backbone.Collection): Collection to be removed from the group.
+		//		The collection object must match the cid of the object registered,or an
+		//		error will be thrown.
+		var bmodel = this;
+		if (!_.has(this, group_name))
+			throw new Error('removeCollection: the model does not have a "'+group_name+'" property');
+		if (!_.isObject(this[group_name]))
+			throw new Error('removeCollection: "'+group_name+'" is not not a JavaScript object');
+		if (!this[group_name][cname])
+			throw new Error('removeCollection: no collection "'+cname+'" defined in group "'+group_name+'"');
+
+		// Remove model listeners for the bound collection, replace the value with undefined
+		this.stopListening(this[group_name][cname]);
+		this[group_name][cname] = undefined;
+	},
+
 	addRelatedCollection: function(cname, collection) {
 		// Add related collection to the model
 		// @signal: When new items are added to the collection, two events 
@@ -591,6 +615,11 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 		//	are triggered (similar to when events are added): "related:model:remove"
 		//	and "related:collection:{{ collection-name }}:model:remove"
 		this.addCollection('related', cname, collection);
+	},
+
+	removeRelatedCollection: function(cname) {
+		// Remove related collection from the model
+		this.removeCollection('related', cname);
 	},
 
 	toJSON: function(options) {
