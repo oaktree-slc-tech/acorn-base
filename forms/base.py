@@ -24,7 +24,8 @@ from ..errors import GuruValidationError, OperationError, ConfigurationError
 from ..widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
 	AutocompleteSearch, AutocompleteSearchAdmin, GuruCalendarWidget
 
-from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldnames, apply_object_operation
+from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldnames, apply_object_operation, \
+	form_widget_text_fieldnames
 
 
 # Helper data structures
@@ -64,3 +65,44 @@ class GuruCoreErrorList(ErrorList):
 				json_data.update({ 'details' : getattr(error, 'details') })
 			errors.append(json_data)
 		return errors
+
+
+class FormFieldnamesMixin(object):
+	'''	Form mixin which provides the autocomplete_fieldnames, toggleswitch_fieldnames, calendar_fieldnames, 
+		and form_fieldnames properties.	
+	'''
+	@property
+	def autocomplete_admin_fieldnames(self):
+		'''	Space separated list of all autocomplete search fields in an admin form
+		'''
+		autocomplete_fieldnames = [ fieldname for fieldname in self.fields.keys()
+			if isinstance(getattr( getattr(self.fields.get(fieldname), 'widget', None),
+				'widget', None), AutocompleteSearch) ]
+		return ' '.join(autocomplete_fieldnames)
+
+	@property
+	def autocomplete_fieldnames(self):
+		''' Space separated list of all autocomplete search fields in the form
+		'''
+		return widget_fieldnames(self.fields, AutocompleteSearch, prefix=(self.prefix if self.prefix else '')) \
+			or self.autocomplete_admin_fieldnames
+
+	@property
+	def toggleswitch_fieldnames(self):
+		''' Space separated list of all Guru Switch fields in the form
+		'''
+		return widget_fieldnames(self.fields, (GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch),
+			prefix=(self.prefix if self.prefix else ''))
+
+	@property
+	def calendar_fieldnames(self):
+		'''	Space separated list of all calendar widget fieldnames associated with the form
+		'''
+		return widget_fieldnames(self.fields, GuruCalendarWidget, prefix=(self.prefix if self.prefix else ''))
+
+	@property
+	def form_fieldnames(self):
+		'''	Space separated list of all form compatible input fields associated with the form class
+			(TextInput, NumberInput, EmailInput, URLInput, PasswordInput, Textarea)
+		'''
+		return form_widget_text_fieldnames(self)
