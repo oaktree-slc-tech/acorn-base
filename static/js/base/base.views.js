@@ -9,6 +9,7 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	attr_active_class: 'active-class',
 	attr_inactive_class: 'inactive-class',
 	attr_alt_class: 'alt-class',
+	select_tag: 'select',
 });
 
 
@@ -40,6 +41,18 @@ GuruLabs.formFieldnames = function(mform) {
 	mform.find(':input').each(function(){
 		var control = $(this);
 		if (!_.isUndefined(control.attr('name'))) fnames.push(control.attr('name'));
+	});
+	return fnames;
+}
+
+
+GuruLabs.formSelectFieldnames = function(mform) {
+	// Return an array of select fields from within a form element
+	var fnames = [];
+	mform.find('select').each(function(){
+		var control = $(this);
+		if (control.attr('name') || control.attr('model-fieldname')) 
+			fnames.push(control.attr('name') || control.attr(GuruLabs.api.attr_model_fieldname));
 	});
 	return fnames;
 }
