@@ -83,6 +83,24 @@ GuruLabs._positive = ['true', 'positive', 'yes', '1', 'yup', 'y', 't'];
 GuruLabs.namespace_structure = { Models: {}, Collections: {}, Views: {} }
 
 
+// Numerical helper functions
+
+GuruLabs.fixedplace_decimal = function(ginput, options){
+	// 	Return a fixed place version of the input number, rounded to the fixed number of decimal places
+	//	specified by the digits option.
+	
+	//	@input ginput (Number): Number to be rounded
+	//	@input options (options hash)
+	
+	//	@option decimal_places (int, default=2): Number of digits to include in the output
+	
+	//	@returns rounded and formatted number
+	options = options || {};
+	_.defaults(options, { decimal_places: 2 });
+	return (Math.round(ginput * (10*options.decimal_places)) / (10*options.decimal_places)).toFixed(options.decimal_places);
+}
+
+
 // Helper functions
 
 GuruLabs.preparePathArray = function(pathstr) {
