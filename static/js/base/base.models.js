@@ -61,6 +61,7 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	accessurl: 'href-access',
 	updateurl: 'href-update',
 	createurl: 'href-create',
+	downloadurl: 'href-download',
 	attr_model_fieldname: 'model-fieldname',
 	pagination: {
 		header: 'X-Pagination',
