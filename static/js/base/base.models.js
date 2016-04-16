@@ -37,6 +37,8 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	op : 'operation',
 	ops : 'operations',
 	opresult: 'operation-result',
+	server_response: 'server-response',
+	server_status_code: 'server-http-status-code',
 	status : 'status',
 	error : 'error',
 	details: 'details',
@@ -74,7 +76,8 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 		result_range_start: 'result-range-start',
 		result_range_stop: 'result-range-stop',
 		result_total: 'result-total'
-	}
+	},
+	xhr_status_abort: 'abort',
 });
 
 
