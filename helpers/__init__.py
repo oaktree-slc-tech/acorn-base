@@ -28,7 +28,7 @@ from .urls import required, site_fullurl
 
 from .utils.conversion import str2bool
 from .utils.general import create_token, detect_str_encoding_by_bom, open_unicode_file, re_newlines_tabs
-from .utils.conversion import POSITIVE, str2bool, decimal2hexstr, \
+from .utils.conversion import POSITIVE, str2bool, decimal2hexstr, int2str, \
 	hex2rgb, rgb2hex, \
 	kb2byte, byte2kb, mb2byte, byte2mb, gb2byte, byte2gb
 from .utils.decorators import classproperty
@@ -77,17 +77,6 @@ def convert2int(value):
 			user_message=CONVERT2INT_EMSG, http_code=409)
 
 	return value
-
-
-def int2str(sint, digits=0):
-	'''	Convert an integer to a string
-		@input sint (int): Integer to convert to string
-		@input digits (int, defaul=0, no digit padding): Minimum number of digits for which 
-			the value should be padded. The default is 0 (no padding). Examples: 2 digits of
-			padding 01, three digits of padding 001, four digits of padding 0001.
-		@returns str
-	'''
-	return str(sint).zfill(digits)
 
 
 def datetime2str(dateobject, datetime_format=None):
