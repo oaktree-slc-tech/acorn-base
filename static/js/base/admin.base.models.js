@@ -1,5 +1,5 @@
 // Backbone.js model classes used with the Django admin
-var GuruLabsAdmin = GuruLabsAdmin || _.clone(GuruLabs.namespace_structure);
+var GuruLabsAdmin = GuruLabsAdmin || _.clone(GuruLabs.namespace_structure, { deep: true });
 
 GuruLabsAdmin.Models.AdminBaseModel = GuruLabs.Models.BaseModel.extend({
 	// Base model used with Guru Labs Django admin applications

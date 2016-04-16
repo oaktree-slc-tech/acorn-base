@@ -1,7 +1,7 @@
 // Helper methods and classes that can be used for testing JavaScript objects
 
 // Create application namespaces
-GuruLabs.Tests = GuruLabs.Tests || _.clone(GuruLabs.namespace_structure);
+GuruLabs.Tests = GuruLabs.Tests || _.clone(GuruLabs.namespace_structure, { deep: true });
 
 // Test Helper Functions
 

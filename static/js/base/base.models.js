@@ -83,6 +83,27 @@ GuruLabs._positive = ['true', 'positive', 'yes', '1', 'yup', 'y', 't'];
 GuruLabs.namespace_structure = { Models: {}, Collections: {}, Views: {} }
 
 
+// Patch Underscore to include extended helper functions
+GuruLabs._clone = _.clone;
+GuruLabs._deepClone = function(obj) {
+ return (!obj || (typeof obj !== 'object'))?obj :
+	(_.isString(obj)) ? String.prototype.slice.call(obj):
+	(_.isDate(obj)) ? new Date(obj.valueOf()):
+	(_.isFunction(obj.clone)) ? obj.clone():
+	(_.isArray(obj)) ? _.map(obj, function(t){return GuruLabs._deepClone(t)}):
+	_.mapObject(obj, function(val, key) {return GuruLabs._deepClone(val)});
+}
+_.mixin({
+	clone: function(obj, options) {
+		// Provide a deep option to the clone function in Underscore
+		options = options || {};
+		_.defaults(options, { deep: false });
+		if (options.deep) return GuruLabs._deepClone(obj);
+		return GuruLabs._clone(obj, options);
+	}
+});
+
+
 // Numerical helper functions
 
 GuruLabs.fixedplace_decimal = function(ginput, options){
