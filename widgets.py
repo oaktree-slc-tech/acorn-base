@@ -48,11 +48,16 @@ ADMIN_BASE_FUNCTIONS = (
 		settings.STATIC_URL + 'js/base/admin.base.js',
 	)
 
-# Noty - Notifications
+# Noty - Notifications (Deprecated)
 NOTY_JS = (
 		settings.STATIC_URL + 'js/noty/jquery.noty.js',
 		settings.STATIC_URL + 'js/noty/layouts/bottom.js',
 		settings.STATIC_URL + 'js/noty/themes/default.js',
+	)
+
+# Guru Labs Notifications
+NOTIFICATIONS_JS = (
+		settings.STATIC_URL + 'js/notifications/guru.notifications.js',
 	)
 
 MLIGHTBOX_JS = (
