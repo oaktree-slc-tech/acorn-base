@@ -7,3 +7,9 @@
 [submodule "helpers/utils"]
 	path = helpers/utils
 	url = http://dev.oak-tree.us/guru-labs/guru-utils.git
+[submodule "jslib/mlightbox"]
+	path = jslib/mlightbox
+	url = http://dev.oak-tree.us/guru-frontend/magnific.git
+[submodule "static/js/core"]
+	path = static/js/core
+	url = http://dev.oak-tree.us/guru-frontend/frontend.base.git
