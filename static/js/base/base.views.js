@@ -10,6 +10,7 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	attr_inactive_class: 'inactive-class',
 	attr_alt_class: 'alt-class',
 	select_tag: 'select',
+	attr_model_default: 'model-default',
 });
 
 
@@ -373,6 +374,8 @@ GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 	//	@signal 'form:field:track' fieldname (str), model_fieldname (str), control (jQuery Element reference):
 	//		Triggered when the track changes events for a field managed by the form are initialized.
 
+	//	@signal 'form:defaults:populate': Form signal which can be used to populate default model values.
+
 	init_formview: true,		// Toggles whether initView should be called as part of first initialization
 
 	form_fieldnames: [],		// Model fields which to populate with data
@@ -443,13 +446,30 @@ GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 		//		listen for changes.
 		//	@option update_element (bool, default=true): Updates the element value when the underlying
 		//		model changes. (Providing the second half of data binding for the form.)
+		//	@option populate_defaults (bool, default=true): Toggles whether a value should be taken from another
+		//		model field to provide a default value. (Only applies to those fields with a `model-default` attribute).
+		//		 The default values are populated in response to the 'form:defaults:populate' signal.
 
 		options = options || {};
-		_.defaults(options, { view_events: true, events: ['change',], update_element: true });
+		_.defaults(options, {
+			view_events: true, 
+			events: ['change',], 
+			update_element: true,
+			populate_defaults: true,
+		});
 		var mview = this;
-		if (fcontrol.length > 0) {	// Ensure valid form control
+		if (fcontrol.length) {	// Ensure valid form control
 
 			var model_fieldname = fcontrol.attr(GuruLabs.api.attr_model_fieldname) || fieldname;
+
+			// Provide a default value for the field from another model field (if a value is not provided)
+			if (options.populate_defaults && fcontrol.attr(GuruLabs.api.attr_model_default)) {
+				var populate_modeldefault = function() {
+					if (!mview.model.get(model_fieldname))
+						mview.model.set(model_fieldname, mview.model.get(fcontrol.attr(GuruLabs.api.attr_model_default)));
+				}
+				this.listenTo(this, 'form:defaults:populate', populate_modeldefault);
+			}
 			
 			// Compile update function for model from field
 			var event_updatemodel = function() { mview.model.set(model_fieldname, fcontrol.val()); }
@@ -471,5 +491,7 @@ GuruLabs.Views.FormView = GuruLabs.Views.BaseView.extend({
 			this.trigger('form:field:track', fieldname, model_fieldname, fcontrol);
 		}
 	}, 
+
+	populateModelDefaults: function() { this.trigger('form:defaults:populate'); }
 
 });

@@ -197,6 +197,17 @@ GuruLabs.str2array = function(istr, options) {
 }
 
 
+GuruLabs.str2arraybuffer = function(str) {
+	// Convert a str to a bytearray
+	var buf = new ArrayBuffer(str.length*2);	// 2 bytes for each char
+	var bufview = new Uint16Array(buf);
+	for (var i=0, strlen=str.length; i<strlen; i++) {
+		bufview[i] = str.charCodeAt(i);
+	};
+	return buf;
+}
+
+
 GuruLabs.bool2str_yes_no = function(bool) {
 	// Convert a boolean to a yes or no string value
 	if (bool) return 'yes'
@@ -712,6 +723,7 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 		//	@input options (object): Set of model options
 		//	@returns JSON object of model attributes
 		var attributes = sresponse;
+		
 		// Filter Guru Labs data exchange API responses
 		if ((_.has(sresponse, GuruLabs.api.object_data)) | (_.has(sresponse, GuruLabs.api.opresult)) 
 			| (_.has(sresponse, GuruLabs.api.operation))
