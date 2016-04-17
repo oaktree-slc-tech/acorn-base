@@ -275,7 +275,7 @@ GuruLabs.createToken = function(length, options) {
 
 	options = options || {};
 	// Check input length
-	if (_.isUndefined(length))
+	if (!length)
 		throw new Error('create_token: The length of the token must be an integer');
 	// Set default options
 	_.defaults(options, {
