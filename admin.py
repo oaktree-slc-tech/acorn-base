@@ -17,6 +17,7 @@ from django.template import RequestContext
 
 from secure.helpers import api_request
 
+from .models import GuruTokenModel
 from .helpers import parse_request, operation_results, modeladmin_readonly_fields
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
 from .errors import operation_error
@@ -54,6 +55,16 @@ class GuruModelAdmin(admin.ModelAdmin):
 	objectid_fieldname = 'pk'
 	object_changeform = 'admin/guru/objectmanagementform.html'
 	objectrow_template = 'admin/guru/objectrow.html'
+
+	def get_form(self, request, obj=None, *args, **kwargs):
+		if isinstance(obj, GuruTokenModel) or issubclass(self.model, GuruTokenModel):
+			# Exclude token primary key field from the model form
+			if not kwargs.get('exclude'):
+				kwargs['exclude'] = (self.model._meta.pk.name,)
+			elif kwargs.get('exclude') and self.model._meta.pk.name not in kwargs.get('exclude', []):
+				kwargs['exclude'] = list(kwargs.get('exclude')) + [self.model._meta.pk.name]
+
+		return super(GuruModelAdmin, self).get_form(request, obj, **kwargs)
 
 	def get_urls(self):
 		urls = super(GuruModelAdmin, self).get_urls()
