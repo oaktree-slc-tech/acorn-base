@@ -10,3 +10,6 @@
 [submodule "docs"]
 	path = docs
 	url = git@dev.oak-tree.us:django-apps/guru.wiki.git
+[submodule "helpers/utils"]
+	path = helpers/utils
+	url = git@dev.oak-tree.us:guru-labs/guru-utils.git
