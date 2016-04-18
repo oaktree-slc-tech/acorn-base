@@ -10,3 +10,6 @@
 [submodule "static/js/core"]
 	path = static/js/core
 	url = http://dev.oak-tree.us/guru-frontend/frontend.base.git
+[submodule "auth"]
+	path = auth
+	url = git@dev.oak-tree.us:guru-labs/guru.auth.git
