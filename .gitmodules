@@ -10,3 +10,6 @@
 [submodule "jslib/mlightbox"]
 	path = jslib/mlightbox
 	url = git@dev.oak-tree.us:guru-frontend/magnific.git
+[submodule "static/js/core"]
+	path = static/js/core
+	url = git@dev.oak-tree.us:guru-frontend/frontend.base.git
