@@ -15,7 +15,7 @@ from django.utils.html import mark_safe
 from django.utils.html import escape
 
 from .. import apisettings as gapicodes
-from ..helpers import gsetting, each
+from ..helpers import gsetting, each, omit
 from ..errors import GuruValidationError, OperationError
 
 from ..widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
@@ -109,7 +109,8 @@ class BackboneModelForm(GuruCoreForm, BackboneJSFormMixin, FormFieldnamesMixin):
 		'''
 		# Initialize JavaScript properties for the form
 		self.initJSFormProperties(*args, **kwargs)
-		super(BackboneModelForm, self).__init__(*args, **kwargs)		
+		super(BackboneModelForm, self).__init__(*args, **omit(kwargs, 
+			('render_template', 'render_jstemplate', 'render_jstemplate_templateclass')))
 
 	def __getitem__(self, name):
 		'''	Return a BoundField (data and field) with the given name. If render_jstemplate is True,
