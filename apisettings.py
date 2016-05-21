@@ -123,3 +123,8 @@ STATUS_404 = 404
 
 API_SERVER_RESPONSE = 'server-response'
 API_SERVER_URL = 'href'
+
+
+# REmote Request Settings
+VERIFY_SSL_CONNECTIONS = True
+HTTP_REQUEST_TIMEOUT_DEFAULT = 10
