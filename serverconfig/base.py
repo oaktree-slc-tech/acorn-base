@@ -3,7 +3,6 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-
 class ServerConfigBaseOperation(object):
 	'''	Base class used for running Guru Labs server configuration operations
 	'''
@@ -17,5 +16,5 @@ class ServerConfigBaseOperation(object):
 		self.options = options or {}
 		self.logoutput = log
 
-	def log(self, msg, priority='info'):
-		if self.logoutput: getattr(logger, priority)(msg)
+	def log(self, msg, priority='info', command_logger=logger):
+		if self.logoutput: getattr(command_logger, priority.lower())(msg)

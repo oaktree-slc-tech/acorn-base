@@ -95,8 +95,13 @@ API_AUTOCOMPLETE_RESULT_LABEL = 'label'
 API_AUTOCOMPLETE_RESULT_DESCRIPTION = 'description'
 
 
+# Application Logging
+LOG_FORMAT = '%(levelname)s %(asctime)s: %(message)s'
+APPLICATION_LOG_FORMAT = LOG_FORMAT
+
+
 # Management Command Logging
-MANAGEMENT_LOG_FORMAT = '%(levelname)s %(asctime)s: %(message)s'
+MANAGEMENT_LOG_FORMAT = LOG_FORMAT
 MANAGEMENT_LOG_LEVEL = 'INFO'
 
 
