@@ -53,12 +53,13 @@ API_OP = 'operation'
 API_OPRESULT = 'operation-result'
 API_OPS = 'operations'
 
-API_INIT = 'initialized'
-API_FAIL = 'fail'
-API_SUCCESS = 'success'
-API_PENDING = 'pending'
-API_OP_CANCELED = 'canceled'
-API_OP_RETRY = 'retry'
+API_INIT = 'initialized'			# Initialized
+API_FAIL = 'fail'					# Completed State: Fail
+API_SUCCESS = 'success'				# Completed State: Success
+API_COMPLETE = 'complete'			# Completed State: Indeterminate State
+API_PENDING = 'pending'	
+API_OP_CANCELED = 'canceled'		# Completed State: Canceled
+API_OP_RETRY = 'retry'				# Completed State: Retry
 API_UNDEFINE = 'undefine'
 
 # API - Operation Codes
