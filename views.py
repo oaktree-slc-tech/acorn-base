@@ -474,6 +474,33 @@ class GuruApiCreateView(GuruApiBaseView):
 		return operation_results(response, gapicodes.API_FAIL, badrequest=True)
 
 
+class GuruApiObjectManagementView(GuruApiCreateView):
+	'''	API view class which can be used to list existing instances and create new instances 
+		of model data (inherits from GuruApiCreateView).
+
+		POST: Create a new instance of a model
+		GET: Retrieve a paginated list of existing model instances
+	'''
+	pagination_page_query_parameter_name = gapicodes.API_PAGINATION_PAGE
+	pagination_page_default = gapicodes.API_PAGINATION_PAGE_DEFAULT
+	pagination_items_query_parameter_name = gapicodes.API_PAGINATION_ITEMS
+	pagination_items_default = gapicodes.API_PAGINATION_ITEMS_DEFAULT
+
+	def getQueryset(self, request=None, vargs=None, vkwargs=None):
+		'''	Retrieve the queryset for the model managed for the view
+		'''
+		return self.getObjectManager(request=request, vargs=vargs, vkwargs=vkwargs).all()
+
+	def get(self, request, *args, **kwargs):
+		'''	Provide paginated results of existing model instances
+		'''
+		# Retrieve page and items parameters from the request
+		page = int(request.GET.get(self.pagination_page_query_parameter_name, self.pagination_page_default))
+		items = int(request.GET.get(self.pagination_items_query_parameter_name, self.pagination_items_default))
+		return paginated_api_results(lambda gobject: self.getModelJsonData(gobject, request, vargs=args, vkwargs=kwargs), 
+			self.getQueryset(request=request, vargs=args, vkwargs=kwargs), page, items)
+
+
 class GuruApiRestView(GuruApiBaseView):
 	'''Provide API access points to retrieve JSON encoded model data,
 		update/modify, or delete a model instance
