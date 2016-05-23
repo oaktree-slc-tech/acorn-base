@@ -1,5 +1,5 @@
 #! RLabs Errors and Warnings
-import json, traceback, logging
+import json, traceback, logging, six
 from django.forms import ValidationError
 from django.http import HttpResponse, HttpResponseBadRequest
 
@@ -79,8 +79,12 @@ def error_report(err, err_traceback=None, include_message=False):
 			(optionally) the error message
 	'''
 	edetails = (err.user_message, err.details, err_traceback)
-	if include_message: edetails = (err.message, ) + edetails
-	return '\n'.join([unicode(s) for s in edetails if s is not None])
+	if hasattr(err, 'message'):
+		if include_message: edetails = (err.message, ) + edetails
+		return '\n'.join([str(s) for s in edetails if s is not None])
+	else:
+		if include_message: edetails = (six.u(err), ) + edetails
+		return '\n'.join([str(s) for s in edetails if s is not None])
 
 
 def operation_error(err, response, err_traceback=None):
