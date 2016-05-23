@@ -27,6 +27,9 @@ from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldna
 	form_widget_text_fieldnames
 from .jstemplates import JavaScriptMicroTemplateBoundField
 
+BACKBONE_MICROTEMPLATE_OPEN_TAG = '<%'
+BACKBONE_MICROTEMPLATE_CLOSE_TAG = '%>'
+
 
 # Backbone Model Form Classes
 
