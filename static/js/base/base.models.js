@@ -801,6 +801,11 @@ GuruLabs.defaultRelatedCollection = function(modelclass, options) {
 }
 
 
+GuruLabs.Collections.output_type_full = 'full';
+GuruLabs.Collections.output_type_id = 'id';
+GuruLabs.Collections.output_type_id_new = 'id-new';
+GuruLabs.Collections.output_type_id_new_changed = 'id-new-changed';
+
 GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 	//  Collection which serves as the foundation for the BaseModel and ApplicationModel
 	//	collections. Child models should inherit from either BaseModel or Application model.
@@ -824,9 +829,12 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 		//		* 'id': only ID strings will be serialized. 
 		//		* 'field:<fieldname>' (example: 'field:name', 'field:''), only the specified field will be included
 		//			in the serialized output.  
-		//		* 'full': the full contents of the model will be serialized. 
+		//		* 'full': the full contents of the model will be serialized.
+		//		* 'id-new': include the ID strings of existing models and the full JSON output for
+		//			new models.
 		//		* 'id-new-changed': include the ID strings of models that have not been changed 
 		//			(and are defined on the server), and the full JSON output for new or modified models.
+		//			Similar to 'id-new' except that JSON output for modified models is also included.
 		
 		//	@option full (options hash for full model output)
 		//		@option changed_models (default=false): Determines which models will be included in the serialized
@@ -855,9 +863,12 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 			return GuruLabs.collectionModelIds(this);
 		}
 		// Include full JSON output for new and changed models, ID string for unchanged models
-		else if (options.output_type == 'id-new-changed') {
+		else if (options.output_type == 'id-new' || options.output_type == 'id-new-changed') {
 			return this.map(function(model){
-				if ((model.hasChanged()) | (model.isNew())) return model.toJSON(options);
+				// For new models, return full JSON; when enabled, include full JSON for changed models
+				if (model.isNew() 
+					|| (options.output_type == GuruLabs.Collections.output_type_id_new_changed && model.hasChanged())) 
+					return model.toJSON(options);
 				else return model.id;
 			});
 		}
