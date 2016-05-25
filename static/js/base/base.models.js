@@ -470,7 +470,7 @@ GuruLabs.dataExchangeCallbacks = function(eoptions, roptions, modelref) {
 }
 
 
-GuruLabs.forwardSignalsToContainer = function(gobject, container, signals) {
+GuruLabs.forwardSignalsToContainer = function(gobject, container, signals, options) {
 	//	Forward view signals to a container. View signals are forwarded by binding a listener
 	//	to the signal, which then triggers the same signal (with the same arguments) on the container.
 	
@@ -478,16 +478,30 @@ GuruLabs.forwardSignalsToContainer = function(gobject, container, signals) {
 	//	@input container (Backbone.object): Object to where the signals should be forwarded
 	//	@input signals (array): Array of signals which should be forwarded
 
+	//	@option once (bool, default=flase): Toggles how the signal is forwarded to the container.
+	//		If false signals are attached permanently (via listenTo). If true, signals are attached
+	//		via listenToOnce and will trigger a single time.
+
 	// Verify components
 	signals = signals || [];
+	options = options || {};
+	_.defaults(options, { once: false });
+	
 	if (!_.isArray(signals))
 		throw new Error('forwardViewSignalsToContainer: signals must be an array of the signals to be forwarded');
+	
 	_.each(signals, function(signalname){
-		gobject.listenTo(gobject, signalname, function() {
+
+		// Compile forward signals callback
+		var signal_forward = function() {
 			var args = Array.prototype.slice.call(arguments);
 			args.unshift(signalname);
 			container.trigger.apply(container, args);
-		});
+		}
+
+		// Attach
+		if (options.once) gobject.listenToOnce(gobject, signalname, signal_forward); 
+		else gobject.listenTo(gobject, signalname, signal_forward);
 	});
 }
 
