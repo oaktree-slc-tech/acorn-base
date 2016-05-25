@@ -752,10 +752,10 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		var searchresult_data;
 		if (!options.all_fields) {
 			searchresult_data = {
-				[this.searchresult_value_attribute]: searchresult[this.searchresult_value_attribute],
 				value: searchresult.value,
 				description: searchresult.description,
 			}
+			searchresult_data[this.searchresult_value_attribute] = searchresult[this.searchresult_value_attribute];
 		} else { searchresult_data = searchresult; }
 		return new this.fieldvalue_model(searchresult_data);
 	},

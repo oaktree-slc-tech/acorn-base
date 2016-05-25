@@ -650,7 +650,7 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 		});
 	},
 
-	removeCollection(group_name, cname) {
+	removeCollection: function(group_name, cname) {
 		// Remove a model collection from a named group object
 
 		//	@input group_name (str): Group from which the named collection should be removed
