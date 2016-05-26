@@ -1,11 +1,10 @@
+# URL helper methods
 '''
 Author: Stephen J. Zabel
 License: BSD
 
 This module exposed a helper function for
 wrapping views at the urls.py/resolver level
-
-My personal little itch as an example...
 
 urlpatterns += required(
     login_required,
@@ -15,6 +14,52 @@ urlpatterns += required(
     )
 )
 '''
+from six.moves.urllib import parse as urlparse
+
+from django.conf import settings
+from django.contrib.sites.models import Site
+
+from ..errors import ConfigurationError
+from .utils.urls import build_url
+
+
+def site_fullurl(resource_url='', site_model=Site):
+  ''' Check the resource url to ensure that it is a fully qualified resource url
+    with a connection scheme and domain. If the URL does not contain the needed
+    information, it will be taken from the connection cheme (SITE_CONNECT_SCHEME)
+    specified in the site settings, the domain which the site is linked to in the
+    the Django sites framework, and the connection port listed in the settings
+    (SITE_CONNECT_PORT).
+
+    When called without a resource URL, it returs the fully qualified domain name
+    of the website.
+
+    @input resource_url (default=''): URL of the resource that should be checked.
+    @input site_model (default=django.contrib.sites.models.Site): Model which should
+      be used for retrieving the site connection data.
+  '''
+  # Parse URL to components
+  durl = urlparse.urlparse(resource_url)
+  # Check for URL connection scheme, read from settings if not provided
+  if not durl.scheme:
+    scheme = getattr(settings, 'SITE_CONNECT_SCHEME', '')
+    if not scheme:
+      raise ConfigurationError('No connection scheme was provided as part of '
+        + 'the unsigned  URL and no SITE_CONNECT_SCHEME is specified as '
+        + 'part of the site configuration')
+  else: scheme = durl.scheme
+
+  # Check for connection domain, read from sites framework if not provided
+  if not durl.netloc:
+    csite = site_model.objects.get_current()
+    netloc = csite.domain
+    if getattr(settings, 'SITE_CONNECT_PORT', None):
+      netloc = ':'.join((netloc, getattr(settings, 'SITE_CONNECT_PORT')))
+  else: netloc = durl.netloc
+
+  return build_url(scheme=scheme, netloc=netloc, path=durl.path, 
+    params=durl.params, query_params=durl.query, fragment=durl.fragment,
+    query_lowercase=False)
 
 
 def required(wrapping_functions, patterns_rslt):

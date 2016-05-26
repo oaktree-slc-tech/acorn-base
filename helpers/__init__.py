@@ -1,11 +1,9 @@
 #! Guru Labs Helper Methods and Decorators
 import sys, os, random, re, string, datetime, json, calendar, \
 	traceback, logging, json, codecs, pprint, six
+from six.moves.urllib import parse as urlparse
 
-if getattr(sys.version_info, 'major', sys.version_info[0]) > 2:
-	from urllib.parse import urlparse
-else:
-	import urlparse
+from dateutil.parser import parser as datetime_parse
 
 from functools import wraps
 from decimal import Decimal
@@ -26,14 +24,15 @@ from .. import auth as guru_auth
 from .base import gsetting, gextend, assignproperty, assignkey, each, pick, omit
 from .siteapi import guruapi_site_credentials, guruapi_data_signature
 from .crypto import hmac_signature
-from .urls import required
+from .urls import required, site_fullurl
 
 from .utils.conversion import str2bool
 from .utils.general import create_token, detect_str_encoding_by_bom, open_unicode_file, re_newlines_tabs
-from .utils.conversion import POSITIVE, str2bool, decimal2hexstr, \
+from .utils.conversion import POSITIVE, str2bool, decimal2hexstr, int2str, \
 	hex2rgb, rgb2hex, \
 	kb2byte, byte2kb, mb2byte, byte2mb, gb2byte, byte2gb
 from .utils.decorators import classproperty
+from .utils.urls import build_url
 
 logger = logging.getLogger(__name__)
 
@@ -57,42 +56,6 @@ def pformat(gobject, template_dict='{\n\t%s\n}', template_list='[\n\t%s\n]', tem
 def unixtimestamp(dateobj): return calendar.timegm(dateobj.utctimetuple())
 
 
-def site_fullurl(resource_url=''):
-	''' Check the resource url to ensure that it is a fully qualified resource url
-		with a connection scheme and domain. If the URL does not contain the needed
-		information, it will be taken from the connection cheme (SITE_CONNECT_SCHEME)
-		specified in the site settings, the domain which the site is linked to in the
-		the Django sites framework, and the connection port listed in the settings
-		(SITE_CONNECT_PORT).
-
-		When called without a resource URL, it returs the fully qualified domain name
-		of the website.
-
-		@input resource_url (default=''): URL of the resource that should be checked.
-	'''
-
-	# Parse URL to components
-	durl = urlparse.urlparse(resource_url)
-	# Check for URL connection scheme, read from settings if not provided
-	if not durl.scheme:
-		scheme = getattr(settings, 'SITE_CONNECT_SCHEME', '')
-		if not scheme:
-			raise ConfigurationError('No connection scheme was provided as part of '
-				+ 'the unsigned  URL and no SITE_CONNECT_SCHEME is specified as '
-				+ 'part of the site configuration')
-	else: scheme = durl.scheme
-
-	# Check for connection domain, read from sites framework if not provided
-	if not durl.netloc:
-		csite = Site.objects.get_current()
-		netloc = csite.domain
-		if getattr(settings, 'SITE_CONNECT_PORT', None):
-			netloc = ':'.join((netloc, getattr(settings, 'SITE_CONNECT_PORT')))
-	else: netloc = durl.netloc
-
-	return urlparse.urlunparse((scheme, netloc, durl.path, durl.params, durl.query, durl.fragment))
-
-
 CONVERT2INT_EMSG = 'Unable to convert object to integer'
 
 
@@ -114,17 +77,6 @@ def convert2int(value):
 			user_message=CONVERT2INT_EMSG, http_code=409)
 
 	return value
-
-
-def int2str(sint, digits=0):
-	'''	Convert an integer to a string
-		@input sint (int): Integer to convert to string
-		@input digits (int, defaul=0, no digit padding): Minimum number of digits for which 
-			the value should be padded. The default is 0 (no padding). Examples: 2 digits of
-			padding 01, three digits of padding 001, four digits of padding 0001.
-		@returns str
-	'''
-	return str(sint).zfill(digits)
 
 
 def datetime2str(dateobject, datetime_format=None):
@@ -160,12 +112,18 @@ def str2datetime(datestr, datetime_format=None):
 	except ValueError:
 		datetime_formats = tuple(set(gapicodes.GURU_DATESTRING_FORMATS + (gsetting('DATETIME_FORMAT'),) \
 			+ gsetting('DATETIME_INPUT_FORMATS', tuple())))
+
+		# Attempt conversion via alternative formats
 		for datetime_format in datetime_formats:
 			try: return datetime.datetime.strptime(datestr, datetime_format)
-			except ValueError: pass
+			except ValueError as err: pass
+
+		# Attempt conversion via dateutil.parser
+		try: return datetime_parse(datestr)
+		except ValueError as err: pass
 		
-		raise ValueError('Unable to convert time data %s to datetime object. Formats: %s'
-			% (datestr, ', '.join(datetime_formats)))
+		raise ValueError(('Unable to convert time data %s to datetime object via provided formats'
+				+ ' or via dateutils.parser.parse. Formats: %s') % (datestr, ', '.join(datetime_formats)))
 
 
 def str2date(datestr, datetime_format=None):

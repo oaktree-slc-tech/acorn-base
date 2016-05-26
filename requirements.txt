@@ -1,0 +1,2 @@
+# Guru Package Dependencies
+python-dateutil==2.5.3

@@ -23,6 +23,35 @@ logger = logging.getLogger(__name__)
 
 
 # View helper methods
+
+def pagination_data(page, pagemanager):
+	'''	Create a dictionary with the pagination data associated with the 
+		provided page and pagemanager.
+
+		@input page (django.core.paginator.Page)
+		@input pagemanager (django.core.paginator.Paginator)
+
+		@returns dict
+	'''
+	paginationdata = {
+		gapicodes.API_PAGINATION_PAGE: page.number,
+		gapicodes.API_PAGINATION_PAGE_NUM_RESULTS: pagemanager.per_page,
+		gapicodes.API_PAGINATION_PAGE_FIRST: 1,
+		gapicodes.API_PAGINATION_PAGE_LAST: pagemanager.num_pages,
+		gapicodes.API_PAGINATION_RESULT_TOTAL: pagemanager.count,
+		gapicodes.API_PAGINATION_RESULT_RANGE_START: page.start_index(),
+		gapicodes.API_PAGINATION_RESULT_RANGE_STOP: page.end_index(),
+	}
+	
+	# Add references to next and previous pages
+	if page.has_next():
+		paginationdata[gapicodes.API_PAGINATION_PAGE_NEXT] = page.next_page_number()
+	if page.has_previous():
+		paginationdata[gapicodes.API_PAGINATION_PAGE_PREVIOUS] = page.previous_page_number()
+
+	return paginationdata
+
+
 def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 	''' Returns an HTTP response which includes paginated data (attached as JSON encoded header value)
 		
@@ -30,7 +59,7 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 			jsontransform should take an individual model entry and return a dictionary structure
 			which can be serialized using the GuruLabsJsonEncoder.
 		@input queryset (queryset): Set of model results to be included in JSON output.
-		@input page (int, default=1): Result page
+		@input pagenum (int, default=1): Result page
 		@input items (int, default=100): Number of items to include on each page
 	'''
 	if not callable(jsontransform):
@@ -53,23 +82,7 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 	response = HttpResponse(json.dumps(map(jsontransform, page.object_list), cls=GuruLabsJsonEncoder))
 
 	# Attach pagination data as JSON encoded header string
-	paginationdata = {
-		gapicodes.API_PAGINATION_PAGE: page.number,
-		gapicodes.API_PAGINATION_PAGE_NUM_RESULTS: items,
-		gapicodes.API_PAGINATION_PAGE_FIRST: 1,
-		gapicodes.API_PAGINATION_PAGE_LAST: pagemanager.num_pages,
-		gapicodes.API_PAGINATION_RESULT_TOTAL: pagemanager.count,
-		gapicodes.API_PAGINATION_RESULT_RANGE_START: page.start_index(),
-		gapicodes.API_PAGINATION_RESULT_RANGE_STOP: page.end_index(),
-	}
-
-	# Add references to next and previous pages
-	if page.has_next():
-		paginationdata[gapicodes.API_PAGINATION_PAGE_NEXT] = page.next_page_number()
-	if page.has_previous():
-		paginationdata[gapicodes.API_PAGINATION_PAGE_PREVIOUS] = page.previous_page_number()
-
-	response[gapicodes.API_PAGINATION_HEADER] = json.dumps(paginationdata)
+	response[gapicodes.API_PAGINATION_HEADER] = json.dumps(pagination_data(page, pagemanager))
 
 	return response
 
@@ -461,6 +474,33 @@ class GuruApiCreateView(GuruApiBaseView):
 		return operation_results(response, gapicodes.API_FAIL, badrequest=True)
 
 
+class GuruApiObjectManagementView(GuruApiCreateView):
+	'''	API view class which can be used to list existing instances and create new instances 
+		of model data (inherits from GuruApiCreateView).
+
+		POST: Create a new instance of a model
+		GET: Retrieve a paginated list of existing model instances
+	'''
+	pagination_page_query_parameter_name = gapicodes.API_PAGINATION_PAGE
+	pagination_page_default = gapicodes.API_PAGINATION_PAGE_DEFAULT
+	pagination_items_query_parameter_name = gapicodes.API_PAGINATION_ITEMS
+	pagination_items_default = gapicodes.API_PAGINATION_ITEMS_DEFAULT
+
+	def getQueryset(self, request=None, vargs=None, vkwargs=None):
+		'''	Retrieve the queryset for the model managed for the view
+		'''
+		return self.getObjectManager(request=request, vargs=vargs, vkwargs=vkwargs).all()
+
+	def get(self, request, *args, **kwargs):
+		'''	Provide paginated results of existing model instances
+		'''
+		# Retrieve page and items parameters from the request
+		page = int(request.GET.get(self.pagination_page_query_parameter_name, self.pagination_page_default))
+		items = int(request.GET.get(self.pagination_items_query_parameter_name, self.pagination_items_default))
+		return paginated_api_results(lambda gobject: self.getModelJsonData(gobject, request, vargs=args, vkwargs=kwargs), 
+			self.getQueryset(request=request, vargs=args, vkwargs=kwargs), page, items)
+
+
 class GuruApiRestView(GuruApiBaseView):
 	'''Provide API access points to retrieve JSON encoded model data,
 		update/modify, or delete a model instance
@@ -470,7 +510,17 @@ class GuruApiRestView(GuruApiBaseView):
 		PUT : Update model data
 		GET : Retrieve a JSON encoded version of the model data
 		DELETE : Remove the object from the database
+
+		@cache_object_argument_name (str, default='gobject'): Most methods within the 
+			the GuruApiRestView provide the view keyword arguments as an input.
+			This provides a mechanism that can be used to cache values from one method
+			for use in another. The view put, post, and delete methods will first
+			attempt to retrieve the object associated with the view from the keyword arguments
+			using the argument name specified by this property before attempting to retrieve
+			the object from the database. This provides a mechanism for child classes
+			to cache values and avoid fetching data from the database unnecessarily.
 	'''
+	cache_object_argument_name = 'gobject'
 
 	def operationCode(self, request, request_data=None, vargs=None, vkwargs=None):
 		'''	Return the operation code for the view and the request
@@ -483,6 +533,24 @@ class GuruApiRestView(GuruApiBaseView):
 		raise OperationError('Unsupported request method: %r' % request.method)
 
 	def post(self, request, objectid, *args, **kwargs): return self.http_method_not_allowed(request)
+
+	def getObject(self, objectid, request=None, vargs=None, vkwargs=None):
+		'''	Retrieve a specific instance of the model. Looks first in the vkwargs to see if 
+			an object has been cached using self.cache_object_argument_name as a key.
+			If an object reference is available, that value is returned rather than retrieving
+			the model from the database.
+
+			@input objectid (str): Object ID/primary key
+			@input request (Django request, default=None): View request
+			@returns Django model instance
+		'''
+		# Attempt to retrieve cached value from vkwargs
+		if vkwargs.get(self.cache_object_argument_name):
+			return vkwargs.get(self.cache_object_argument_name)
+
+		# Retrieve object from the database
+		return super(GuruApiRestView, self).getObject(
+			objectid, request=request, vargs=vargs, vkwargs=vkwargs)
 
 	def get(self, request, objectid, *args, **kwargs):
 		''' Retrieve a model instance encoded as JSON

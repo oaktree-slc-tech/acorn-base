@@ -1,8 +1,8 @@
 import six, logging, json, traceback, copy
 
-from django.db.models import Model
+from django.db.models import Model, Q
 from django import forms
-from django.forms.models import BaseInlineFormSet
+from django.forms.models import BaseInlineFormSet, BaseModelFormSet
 from django.forms import widgets as django_widgets
 from django.forms.utils import ErrorList, ErrorDict
 from django.forms.models import model_to_dict
@@ -17,13 +17,15 @@ from django.utils.html import escape
 from guru.forms.helpers import validate_form_data
 
 from .. import apisettings as gapicodes
+from ..db import DJANGO_MODEL_FIELD_MAPPINGS
 from ..helpers import gsetting, each, pick, omit, gextend, create_token
 from ..errors import GuruValidationError, OperationError, ConfigurationError
 
 from ..widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
 	AutocompleteSearch, AutocompleteSearchAdmin, GuruCalendarWidget
 
-from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldnames, apply_object_operation
+from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldnames, apply_object_operation, \
+	form_widget_text_fieldnames
 
 
 # Helper data structures
@@ -32,6 +34,13 @@ DATETIME_INPUT_FORMATS = tuple(set(gapicodes.GURU_DATESTRING_FORMATS + (gsetting
 
 
 logger = logging.getLogger(__name__)
+
+
+class GuruCoreModelFormset(BaseModelFormSet):
+	''' BaseModelFormset subclass that can be used with frontend Backbone.js or Angular applications.
+		Provides validation methods which can be used with JSON data.
+	'''
+	pass
 
 
 class GuruCoreInlineFormset(BaseInlineFormSet):
@@ -58,26 +67,42 @@ class GuruCoreErrorList(ErrorList):
 		return errors
 
 
-# Fields designed for working with built-in models
-
-class UserModelChoiceField(forms.ModelChoiceField):
-	'''	Custom ModelChoiceField designed to work with the built-in Django user model which allows
-		for the field value to either be the model primary key (ModelChoiceField default) or 
-		a secondary field. By default the username is used for secondary field lookup. It is possible
-		to alter the field by modifying the user_field_lookup property of the class.
+class FormFieldnamesMixin(object):
+	'''	Form mixin which provides the autocomplete_fieldnames, toggleswitch_fieldnames, calendar_fieldnames, 
+		and form_fieldnames properties.	
 	'''
-
-	user_field_lookup = 'username'
-
-	def __init__(self, *args, **kwargs):
-		self.user_field_lookup = kwargs.pop('user_field_lookup', self.user_field_lookup)
-		super(UserModelChoiceField, self).__init__(*args, **kwargs)
-
-	def to_python(self, value):
-		'''	Attempt to retrieve the user model using the username (first) or primary key (second)
+	@property
+	def autocomplete_admin_fieldnames(self):
+		'''	Space separated list of all autocomplete search fields in an admin form
 		'''
-		try: return self.queryset.get(**{self.user_field_lookup or 'pk': value})
-		except (ValueError, TypeError, self.queryset.model.DoesNotExist): pass
-		except Exception as err: raise err
-		return super(UserModelChoiceField, self).to_python(value)
+		autocomplete_fieldnames = [ fieldname for fieldname in self.fields.keys()
+			if isinstance(getattr( getattr(self.fields.get(fieldname), 'widget', None),
+				'widget', None), AutocompleteSearch) ]
+		return ' '.join(autocomplete_fieldnames)
 
+	@property
+	def autocomplete_fieldnames(self):
+		''' Space separated list of all autocomplete search fields in the form
+		'''
+		return widget_fieldnames(self.fields, AutocompleteSearch, prefix=(self.prefix if self.prefix else '')) \
+			or self.autocomplete_admin_fieldnames
+
+	@property
+	def toggleswitch_fieldnames(self):
+		''' Space separated list of all Guru Switch fields in the form
+		'''
+		return widget_fieldnames(self.fields, (GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch),
+			prefix=(self.prefix if self.prefix else ''))
+
+	@property
+	def calendar_fieldnames(self):
+		'''	Space separated list of all calendar widget fieldnames associated with the form
+		'''
+		return widget_fieldnames(self.fields, GuruCalendarWidget, prefix=(self.prefix if self.prefix else ''))
+
+	@property
+	def form_fieldnames(self):
+		'''	Space separated list of all form compatible input fields associated with the form class
+			(TextInput, NumberInput, EmailInput, URLInput, PasswordInput, Textarea)
+		'''
+		return form_widget_text_fieldnames(self)

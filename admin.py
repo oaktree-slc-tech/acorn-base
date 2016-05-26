@@ -17,6 +17,7 @@ from django.template import RequestContext
 
 from secure.helpers import api_request
 
+from .models import GuruTokenModel
 from .helpers import parse_request, operation_results, modeladmin_readonly_fields
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
 from .errors import operation_error
@@ -29,7 +30,34 @@ logger = logging.getLogger(__name__)
 
 # Custom Model Admins - SearchModelAdmin, RestModelAdmin
 
-class GuruModelAdmin(admin.ModelAdmin):
+def get_form_guru_token_model_exclude_pk(modelclass, vargs, vkwargs):
+	'''	Exclude token primary key from get_form arguments
+
+		@input gobject (Model Instance)
+		@input vargs (tuple): get_form view arguments
+		@input vkwargs (dict): get_form view keyword arguments
+	'''
+	if not vkwargs.get('exclude'):
+		vkwargs['exclude'] = (modelclass._meta.pk.name,)
+	elif vkwargs.get('exclude') and modelclass._meta.pk.name not in vkwargs.get('exclude', []):
+		vkwargs['exclude'] = list(vkwargs.get('exclude')) + [modelclass._meta.pk.name]
+
+
+
+class GuruTokenModelAdminMixin(object):
+	'''	Mixin which provides convenience functions that can be used with model
+		admins associated with Guru token models.
+	'''
+	def get_form(self, request, obj=None, *args, **kwargs):
+		if isinstance(obj, GuruTokenModel) or issubclass(self.model, GuruTokenModel):
+			
+			# Exclude token primary key field from the model form
+			get_form_guru_token_model_exclude_pk(self.model, args, kwargs)
+
+		return super(GuruTokenModelAdminMixin, self).get_form(request, obj, **kwargs)
+
+
+class GuruModelAdmin(GuruTokenModelAdminMixin, admin.ModelAdmin):
 	'''ModelAdmin base class for Guru Labs admin structures. The GuruModelAdmin
 		provides convenience properties and methods which make it easier to create
 		complex admin applications.
@@ -224,4 +252,23 @@ class RestModelAdmin(GuruModelAdmin):
 		urls = super(RestModelAdmin, self).get_urls()
 		rest_urls = self.restUrls()
 		return rest_urls + urls
-	
+
+
+class GuruTokenModelInlineAdminMixin(object):
+
+	def get_fields(self, request, obj=None):
+		fields = super(GuruTokenModelInlineAdminMixin, self).get_fields(request, obj)
+
+		# Exclude token primary key from inline fields
+		if isinstance(obj, GuruTokenModel) or issubclass(self.model, GuruTokenModel):
+			if self.model._meta.pk.name in fields:
+				return filter(lambda fname: fname != self.model._meta.pk.name, fields)
+
+		return fields
+
+
+class GuruModelTabularInline(GuruTokenModelInlineAdminMixin, admin.TabularInline):
+	pass
+
+class GuruModelStackedInline(GuruTokenModelInlineAdminMixin, admin.StackedInline):
+	pass

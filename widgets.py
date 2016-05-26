@@ -48,11 +48,16 @@ ADMIN_BASE_FUNCTIONS = (
 		settings.STATIC_URL + 'js/base/admin.base.js',
 	)
 
-# Noty - Notifications
+# Noty - Notifications (Deprecated)
 NOTY_JS = (
 		settings.STATIC_URL + 'js/noty/jquery.noty.js',
 		settings.STATIC_URL + 'js/noty/layouts/bottom.js',
 		settings.STATIC_URL + 'js/noty/themes/default.js',
+	)
+
+# Guru Labs Notifications
+NOTIFICATIONS_JS = (
+		settings.STATIC_URL + 'js/notifications/guru.notifications.js',
 	)
 
 MLIGHTBOX_JS = (
@@ -111,8 +116,8 @@ AUTOSEARCH_INPUT_BASE = '\n'.join((
 		'''<ul class="%(autocomplete_fieldvalues_class)s">\n%(autocomplete_fieldvalues)s</ul>''',
 		'''</div>''',
 	))
-AUTOCOMPLETE_FIELDVALUE_BASE = '''<li value=%(autocomplete_option_value)s class=%(autocomplete_option_class)s>\n''' \
-	+ '''<div class="label">%(autocomplete_option_label)s</div>\n''' \
+AUTOCOMPLETE_FIELDVALUE_BASE = '''<li data-value=%(autocomplete_option_value)s class=%(autocomplete_option_class)s>\n''' \
+	+ '''<div class="data-label">%(autocomplete_option_label)s</div>\n''' \
 	+ '''<a class="%(autocomplete_option_remove_class)s" href="#"></a></li>\n'''
 
 

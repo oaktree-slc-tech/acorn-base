@@ -53,12 +53,13 @@ API_OP = 'operation'
 API_OPRESULT = 'operation-result'
 API_OPS = 'operations'
 
-API_INIT = 'initialized'
-API_FAIL = 'fail'
-API_SUCCESS = 'success'
-API_PENDING = 'pending'
-API_OP_CANCELED = 'canceled'
-API_OP_RETRY = 'retry'
+API_INIT = 'initialized'			# Initialized
+API_FAIL = 'fail'					# Completed State: Fail
+API_SUCCESS = 'success'				# Completed State: Success
+API_COMPLETE = 'complete'			# Completed State: Indeterminate State
+API_PENDING = 'pending'	
+API_OP_CANCELED = 'canceled'		# Completed State: Canceled
+API_OP_RETRY = 'retry'				# Completed State: Retry
 API_UNDEFINE = 'undefine'
 
 # API - Operation Codes
@@ -95,14 +96,20 @@ API_AUTOCOMPLETE_RESULT_LABEL = 'label'
 API_AUTOCOMPLETE_RESULT_DESCRIPTION = 'description'
 
 
+# Application Logging
+LOG_FORMAT = '%(levelname)s %(asctime)s: %(message)s'
+APPLICATION_LOG_FORMAT = LOG_FORMAT
+
+
 # Management Command Logging
-MANAGEMENT_LOG_FORMAT = '%(levelname)s %(asctime)s: %(message)s'
+MANAGEMENT_LOG_FORMAT = LOG_FORMAT
 MANAGEMENT_LOG_LEVEL = 'INFO'
 
 
 # API - Pagination Codes
 API_PAGINATION_HEADER = 'X-Pagination'
 API_PAGINATION_PAGE = 'page'
+API_PAGINATION_ITEMS = 'items'
 API_PAGINATION_PAGE_NUM_RESULTS = 'page-num-results'
 API_PAGINATION_PAGE_FIRST = 'page-first'
 API_PAGINATION_PAGE_LAST = 'page-last'
@@ -111,3 +118,18 @@ API_PAGINATION_PAGE_NEXT = 'page-next'
 API_PAGINATION_RESULT_RANGE_START = 'result-range-start'
 API_PAGINATION_RESULT_RANGE_STOP = 'result-range-stop'
 API_PAGINATION_RESULT_TOTAL = 'result-total'
+
+API_PAGINATION_PAGE_DEFAULT = 1
+API_PAGINATION_ITEMS_DEFAULT = 10
+
+# Status Codes
+API_STATUS_CODE = 'status-code'
+STATUS_404 = 404
+
+API_SERVER_RESPONSE = 'server-response'
+API_SERVER_URL = 'href'
+
+
+# REmote Request Settings
+VERIFY_SSL_CONNECTIONS = True
+HTTP_REQUEST_TIMEOUT_DEFAULT = 10

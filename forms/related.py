@@ -426,7 +426,7 @@ class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 				# Validate the related model field data
 				vdata = filter(lambda v: v is not None, map(validate_related_fielddata, value))
 			except Exception as err:
-				logger.debug(six.u('Unable to validate the related field data. Error: %s\nTraceback: %s') 
+				logger.info(six.u('Unable to validate the related field data. Error: %s\nTraceback: %s') 
 					% (err, traceback.format_exc()))
 				# Raise validation error
 				raise forms.ValidationError(self.error_messages.get('invalid_related_model_data'), code='invalid')

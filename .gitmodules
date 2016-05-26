@@ -1,9 +1,15 @@
-[submodule "docs"]
-	path = docs
-	url = http://dev.oak-tree.us/django-apps/guru.wiki.git
 [submodule "auth"]
 	path = auth
-	url = http://dev.oak-tree.us/guru-labs/guru.auth.git
+	url = git@dev.oak-tree.us:guru-labs/guru.auth.git
+[submodule "docs"]
+	path = docs
+	url = git@dev.oak-tree.us:django-apps/guru.wiki.git
 [submodule "helpers/utils"]
 	path = helpers/utils
-	url = http://dev.oak-tree.us/guru-labs/guru-utils.git
+	url = git@dev.oak-tree.us:guru-labs/guru-utils.git
+[submodule "jslib/mlightbox"]
+	path = jslib/mlightbox
+	url = git@dev.oak-tree.us:guru-frontend/magnific.git
+[submodule "static/js/core"]
+	path = static/js/core
+	url = git@dev.oak-tree.us:guru-frontend/frontend.base.git

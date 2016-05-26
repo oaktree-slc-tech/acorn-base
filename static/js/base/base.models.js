@@ -37,6 +37,8 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	op : 'operation',
 	ops : 'operations',
 	opresult: 'operation-result',
+	server_response: 'server-response',
+	server_status_code: 'server-http-status-code',
 	status : 'status',
 	error : 'error',
 	details: 'details',
@@ -61,6 +63,7 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	accessurl: 'href-access',
 	updateurl: 'href-update',
 	createurl: 'href-create',
+	downloadurl: 'href-download',
 	attr_model_fieldname: 'model-fieldname',
 	pagination: {
 		header: 'X-Pagination',
@@ -73,13 +76,53 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 		result_range_start: 'result-range-start',
 		result_range_stop: 'result-range-stop',
 		result_total: 'result-total'
-	}
+	},
+	xhr_status_abort: 'abort',
 });
 
 
 // Helper data structures
 GuruLabs._positive = ['true', 'positive', 'yes', '1', 'yup', 'y', 't'];
 GuruLabs.namespace_structure = { Models: {}, Collections: {}, Views: {} }
+
+
+// Patch Underscore to include extended helper functions
+GuruLabs._clone = _.clone;
+GuruLabs._deepClone = function(obj) {
+ return (!obj || (typeof obj !== 'object'))?obj :
+	(_.isString(obj)) ? String.prototype.slice.call(obj):
+	(_.isDate(obj)) ? new Date(obj.valueOf()):
+	(_.isFunction(obj.clone)) ? obj.clone():
+	(_.isArray(obj)) ? _.map(obj, function(t){return GuruLabs._deepClone(t)}):
+	_.mapObject(obj, function(val, key) {return GuruLabs._deepClone(val)});
+}
+_.mixin({
+	clone: function(obj, options) {
+		// Provide a deep option to the clone function in Underscore
+		options = options || {};
+		_.defaults(options, { deep: false });
+		if (options.deep) return GuruLabs._deepClone(obj);
+		return GuruLabs._clone(obj, options);
+	}
+});
+
+
+// Numerical helper functions
+
+GuruLabs.fixedplace_decimal = function(ginput, options){
+	// 	Return a fixed place version of the input number, rounded to the fixed number of decimal places
+	//	specified by the digits option.
+	
+	//	@input ginput (Number): Number to be rounded
+	//	@input options (options hash)
+	
+	//	@option decimal_places (int, default=2): Number of digits to include in the output
+	
+	//	@returns rounded and formatted number
+	options = options || {};
+	_.defaults(options, { decimal_places: 2 });
+	return (Math.round(ginput * (10*options.decimal_places)) / (10*options.decimal_places)).toFixed(options.decimal_places);
+}
 
 
 // Helper functions
@@ -154,6 +197,17 @@ GuruLabs.str2array = function(istr, options) {
 }
 
 
+GuruLabs.str2arraybuffer = function(str) {
+	// Convert a str to a bytearray
+	var buf = new ArrayBuffer(str.length*2);	// 2 bytes for each char
+	var bufview = new Uint16Array(buf);
+	for (var i=0, strlen=str.length; i<strlen; i++) {
+		bufview[i] = str.charCodeAt(i);
+	};
+	return buf;
+}
+
+
 GuruLabs.bool2str_yes_no = function(bool) {
 	// Convert a boolean to a yes or no string value
 	if (bool) return 'yes'
@@ -221,7 +275,7 @@ GuruLabs.createToken = function(length, options) {
 
 	options = options || {};
 	// Check input length
-	if (_.isUndefined(length))
+	if (!length)
 		throw new Error('create_token: The length of the token must be an integer');
 	// Set default options
 	_.defaults(options, {
@@ -582,6 +636,30 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 		});
 	},
 
+	removeCollection(group_name, cname) {
+		// Remove a model collection from a named group object
+
+		//	@input group_name (str): Group from which the named collection should be removed
+		//		The model must have a property name which matches the group name, otherwise an error
+		//		will be thrown.
+		//	@input cname (str): Name of the collection to be added to the group
+		//		object. Collections are indexed, by the collection name.
+		//	@input collection (Backbone.Collection): Collection to be removed from the group.
+		//		The collection object must match the cid of the object registered,or an
+		//		error will be thrown.
+		var bmodel = this;
+		if (!_.has(this, group_name))
+			throw new Error('removeCollection: the model does not have a "'+group_name+'" property');
+		if (!_.isObject(this[group_name]))
+			throw new Error('removeCollection: "'+group_name+'" is not not a JavaScript object');
+		if (!this[group_name][cname])
+			throw new Error('removeCollection: no collection "'+cname+'" defined in group "'+group_name+'"');
+
+		// Remove model listeners for the bound collection, replace the value with undefined
+		this.stopListening(this[group_name][cname]);
+		this[group_name][cname] = undefined;
+	},
+
 	addRelatedCollection: function(cname, collection) {
 		// Add related collection to the model
 		// @signal: When new items are added to the collection, two events 
@@ -591,6 +669,11 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 		//	are triggered (similar to when events are added): "related:model:remove"
 		//	and "related:collection:{{ collection-name }}:model:remove"
 		this.addCollection('related', cname, collection);
+	},
+
+	removeRelatedCollection: function(cname) {
+		// Remove related collection from the model
+		this.removeCollection('related', cname);
 	},
 
 	toJSON: function(options) {
@@ -640,6 +723,7 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 		//	@input options (object): Set of model options
 		//	@returns JSON object of model attributes
 		var attributes = sresponse;
+		
 		// Filter Guru Labs data exchange API responses
 		if ((_.has(sresponse, GuruLabs.api.object_data)) | (_.has(sresponse, GuruLabs.api.opresult)) 
 			| (_.has(sresponse, GuruLabs.api.operation))
@@ -670,6 +754,42 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 
 // Collections
 
+GuruLabs.moveCollectionModel = function(collection, model, idx_dest) {
+	// 	Move the specified model in the specified collection from the index 
+	//	to the destination index
+
+	// 	Retrieve index determine if the model is already at the correct location
+	//	in the model index sequence
+	var midx = collection.at(model);
+	if (midx == idx_dest) return collection;
+
+	// Temporarily remove the model from the collection and then re-add it at the dest
+	collection.remove(model);
+	collection.add(model, { at: idx_dest });
+	return collection;
+}
+
+
+GuruLabs.collectionModelIds = function(collection, options) {
+	// Returns a list of all of the model IDs (and optionally CIDs) in the collection
+
+	//	@input collection: Collection for which the IDs should be retrieved
+	//	@option include_cid (bool, default=false): When true, model CIDs are included in the list.
+
+	//	@returns list of model IDs (and CIDs if include_cide=true)
+	options = options || {};
+	_.defaults(options, { include_cid: false });
+
+	return collection.chain().filter(function(model){
+			return options.include_cid ? 
+				model.id || model.cid !== undefined		// Include all models (ID or CID)
+				: model.id != undefined	// Only include models defined with a defined (server-side) ID
+		}).map(function(model){
+			return options.include_cid ? model.id || model.cid : model.id;
+		}).value();
+}
+
+
 GuruLabs.defaultRelatedCollection = function(modelclass, options) {
 	options = options || {};
 	_.defaults(options, { json_output_type: 'full', json_full_changed_models: true });
@@ -679,6 +799,7 @@ GuruLabs.defaultRelatedCollection = function(modelclass, options) {
 		json_full_changed_models: options.json_full_changed_models,
 	});
 }
+
 
 GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 	//  Collection which serves as the foundation for the BaseModel and ApplicationModel
@@ -698,12 +819,15 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 	toJSON: function(options) {
 		// Serialize the contents of the collection to JSON
 
-		//	@option output_type (default=collection.json_output_type), valid=['id', 'full', 'id-new-changed']
-		//		Determines how the contents of the colleciton will be serialized to JSON.
-		//		When the output_type is 'id', only ID strings will be serialized. When output_type
-		//		is full, the full contents of the model will be serialized. 'id-new-changed' includes
-		//		the ID strings of models that have not been changed (and are defined on the server),
-		//		and the full JSON output for new or modified models.
+		//	@option output_type (default=collection.json_output_type), valid=['id', 'field:<fieldname>', 'full', 'id-new-changed']
+		//		Determines how the contents of the colleciton will be serialized to JSON. Output types:
+		//		* 'id': only ID strings will be serialized. 
+		//		* 'field:<fieldname>' (example: 'field:name', 'field:''), only the specified field will be included
+		//			in the serialized output.  
+		//		* 'full': the full contents of the model will be serialized. 
+		//		* 'id-new-changed': include the ID strings of models that have not been changed 
+		//			(and are defined on the server), and the full JSON output for new or modified models.
+		
 		//	@option full (options hash for full model output)
 		//		@option changed_models (default=false): Determines which models will be included in the serialized
 		//			output. When false, all models are included. When true, only new and changed models
@@ -728,11 +852,7 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 		}
 		// Only include the IDs fo the models in the collection
 		else if (options.output_type == 'id') {
-			return this.chain().filter(function(model){
-				return model.id !== undefined;	// Only include models defined with a valid ID
-			}).map(function(model){
-				return model.id;
-			}).value();
+			return GuruLabs.collectionModelIds(this);
 		}
 		// Include full JSON output for new and changed models, ID string for unchanged models
 		else if (options.output_type == 'id-new-changed') {
@@ -741,6 +861,14 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 				else return model.id;
 			});
 		}
+		// Only serialize the specified field
+		else if (options.output_type.indexOf('field') > -1) {
+			var fieldname = options.output_type.split(':')[1];
+			return this.chain().map(function(model) {
+				return model.get(fieldname);
+			}).filter(function(val){ return val != undefined; }).value();
+		}
+		// Invalid JSON serialization type
 		else throw new Error('toJSON: Invalid serialization type');
 	}
 })
