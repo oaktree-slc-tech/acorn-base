@@ -829,13 +829,14 @@ GuruLabs.defaultRelatedPaginatedCollection = function(modelclass, options) {
 GuruLabs.Collections.output_type_full = 'full';
 GuruLabs.Collections.output_type_id = 'id';
 GuruLabs.Collections.output_type_id_new = 'id-new';
+GuruLabs.Collections.output_type_new = 'new';
 GuruLabs.Collections.output_type_id_new_changed = 'id-new-changed';
 
 GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 	//  Collection which serves as the foundation for the BaseModel and ApplicationModel
 	//	collections. Child models should inherit from either BaseModel or Application model.
 
-	json_output_type: 'full',
+	json_output_type: GuruLabs.Collections.output_type_full,
 	json_full_changed_models: false,
 
 	clear: function() {
@@ -855,6 +856,7 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 		//		* 'field:<fieldname>' (example: 'field:name', 'field:''), only the specified field will be included
 		//			in the serialized output.  
 		//		* 'full': the full contents of the model will be serialized.
+		//		* 'new': only include new models into the output
 		//		* 'id-new': include the ID strings of existing models and the full JSON output for
 		//			new models.
 		//		* 'id-new-changed': include the ID strings of models that have not been changed 
@@ -871,8 +873,9 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 			output_type: this.json_output_type,
 			full: { changed_models: this.json_full_changed_models },
 		});
+		
 		// Provide the full JSON output
-		if (options.output_type == 'full') {
+		if (options.output_type == GuruLabs.Collections.output_type_full) {
 			if (options.full.changed_models) {
 				// Return only models in the collection that have been changed
 				return this.chain().filter(function(model){
@@ -883,12 +886,15 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 				return Backbone.Collection.prototype.toJSON.apply(this, [options,]);
 			}
 		}
-		// Only include the IDs fo the models in the collection
-		else if (options.output_type == 'id') {
+		
+		// Only include the IDs of the models in the collection
+		else if (options.output_type == GuruLabs.Collections.output_type_id) {
 			return GuruLabs.collectionModelIds(this);
 		}
+		
 		// Include full JSON output for new and changed models, ID string for unchanged models
-		else if (options.output_type == 'id-new' || options.output_type == 'id-new-changed') {
+		else if (options.output_type == GuruLabs.Collections.output_type_id_new 
+			|| options.output_type == GuruLabs.Collections.output_type_id_new_changed) {
 			return this.map(function(model){
 				// For new models, return full JSON; when enabled, include full JSON for changed models
 				if (model.isNew() 
@@ -897,6 +903,16 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 				else return model.id;
 			});
 		}
+
+		// Include FULL JSON output for new models
+		else if (options.output_type == GuruLabs.Collections.output_type_new) {
+			return this.chain().filter(function(model) {
+				return model.isNew();
+			}).map(function(model){
+				return model.toJSON();
+			});
+		}
+		
 		// Only serialize the specified field
 		else if (options.output_type.indexOf('field') > -1) {
 			var fieldname = options.output_type.split(':')[1];
@@ -904,6 +920,7 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 				return model.get(fieldname);
 			}).filter(function(val){ return val != undefined; }).value();
 		}
+		
 		// Invalid JSON serialization type
 		else throw new Error('toJSON: Invalid serialization type');
 	}

@@ -823,7 +823,10 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	renderFieldValueViews: function() {
 		// Render the field value views for the models in the autocomplete manager collection
 		var searchmanager = this;
-		this.collection.forEach(function(fmodel){ searchmanager.initFieldValueView(fmodel); });
+		this.collection.forEach(function(fmodel){
+			fmodel.trigger('view:destroy');
+			searchmanager.initFieldValueView(fmodel);
+		});
 		this.emptylistStatusMessage();
 	},
 
@@ -900,6 +903,7 @@ GuruLabs.Views.AutocompleteFieldValueView = GuruLabs.Views.BaseModelView.extend(
 		GuruLabs.Views.BaseModelView.prototype.initialize.apply(this, [options,]);
 		
 		// Initialize events
+		this.listenTo(this.model, 'view:destroy', this.remove.bind(this));	// Remove view immediately
 		this.listenTo(this.model, 'destroy', this.removeView.bind(this));
 	},
 
