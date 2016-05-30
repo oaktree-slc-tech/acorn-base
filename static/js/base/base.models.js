@@ -806,12 +806,23 @@ GuruLabs.collectionModelIds = function(collection, options) {
 
 GuruLabs.defaultRelatedCollection = function(modelclass, options) {
 	options = options || {};
-	_.defaults(options, { json_output_type: 'full', json_full_changed_models: true });
-	return new GuruLabs.Collections.BaseModelCollection([], {
+	_.defaults(options, {
+		json_output_type: 'full',
+		json_full_changed_models: true,
+		collection_class: GuruLabs.Collections.BaseModelCollection,
+	});
+	return new options.collection_class([], {
 		model: modelclass,
 		json_output_type: options.json_output_type,
 		json_full_changed_models: options.json_full_changed_models,
 	});
+}
+
+
+GuruLabs.defaultRelatedPaginatedCollection = function(modelclass, options) {
+	options = options || {};
+	_.defaults(options, { collection_class: GuruLabs.Collections.PaginatedBaseModelCollection, });
+	return GuruLabs.defaultRelatedCollection(modelclass, options);
 }
 
 
