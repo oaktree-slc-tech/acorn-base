@@ -788,7 +788,7 @@ GuruLabs.collectionModelIds = function(collection, options) {
 	// Returns a list of all of the model IDs (and optionally CIDs) in the collection
 
 	//	@input collection: Collection for which the IDs should be retrieved
-	//	@option include_cid (bool, default=false): When true, model CIDs are included in the list.
+	//	@option include_cid (bool, default=false): When true, client only (CID) model CIDs are included in the list.
 
 	//	@returns list of model IDs (and CIDs if include_cide=true)
 	options = options || {};
@@ -807,7 +807,7 @@ GuruLabs.collectionModelIds = function(collection, options) {
 GuruLabs.defaultRelatedCollection = function(modelclass, options) {
 	options = options || {};
 	_.defaults(options, {
-		json_output_type: 'full',
+		json_output_type: GuruLabs.Collections.output_type_full,
 		json_full_changed_models: true,
 		collection_class: GuruLabs.Collections.BaseModelCollection,
 	});
@@ -942,7 +942,7 @@ GuruLabs.Collections.BaseModelCollection = GuruLabs.Collections.GuruCoreModelCol
 	model: GuruLabs.Models.BaseModel,
 	collectionurl: undefined,
 
-	json_output_type: 'full',
+	json_output_type: GuruLabs.Collections.output_type_full,
 
 	initialize: function(initmodels, options) {
 		options = options || {};
