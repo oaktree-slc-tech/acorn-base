@@ -70,7 +70,7 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 
 	# Determine if data needs to be paginated, if not return results without headers
 	if not pagemanager.num_pages > 1 and pagenum == 1:
-		return HttpResponse(json.dumps(map(jsontransform, queryset)))
+		return HttpResponse(json.dumps(map(jsontransform, queryset), cls=GuruLabsJsonEncoder))
 
 	# Verify that the requested page falls within the range of results
 	if not pagenum in pagemanager.page_range:
