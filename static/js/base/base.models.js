@@ -86,7 +86,39 @@ GuruLabs._positive = ['true', 'positive', 'yes', '1', 'yup', 'y', 't'];
 GuruLabs.namespace_structure = { Models: {}, Collections: {}, Views: {} }
 
 
+// Functional helper functions
+
+GuruLabs._executeBound = function(sourceFunc, boundFunc, context, callingContext, args) {
+	// Determines whether to execute a function as a constructor or a normal functoin with the provided arguments
+	if (!(callingContext instanceof boundFunc)) return sourceFunc.apply(context, args);
+	var self = baseCreate(sourceFunc.prototype);
+	var result = sourceFunc.apply(self, args);
+	if (_.isObject(result)) return result;
+	return self;
+};
+
+GuruLabs.partialOnly = function(func) {
+	// 	Similar to _.partial, which partially applies a function by creating a version that has arguments pre-filled,
+	// 	without changing the dynamic `this` context. _ acts as a placeholder, allowing any combination
+	// 	of arguments to be prefilled. partialOnly differs from _.partial, however, in that if an argument value
+	// 	is not pre-filled it will be truncated. This is useful for creating binding callbacks with only a subset
+	// 	of the arguments applied.
+	var boundArgs = Array.prototype.slice.call(arguments, 1);
+	var bound = function() {
+		var position = 0, length = boundArgs.length;
+		var args = Array(length);
+		// Merge arguments with bound arguments (allow _ as a placeholder)
+		for (var i = 0; i < length; i++) {
+			args[i] = boundArgs[i] === _ ? arguments[position++] : boundArgs[i];
+		}
+		return GuruLabs._executeBound(func, bound, this, this, args);
+	}
+	return bound;
+}
+
+
 // Patch Underscore to include extended helper functions
+
 GuruLabs._clone = _.clone;
 GuruLabs._deepClone = function(obj) {
  return (!obj || (typeof obj !== 'object'))?obj :
@@ -996,6 +1028,8 @@ GuruLabs.Collections.PaginatedBaseModelCollection = GuruLabs.Collections.BaseMod
 	//		headers for 'fetch' and the `X-Pagination` header indicates that the results are the last page of data.
 	//		(Triggered when 'page' is equal to 'page-last'.)
 
+	paginated_fetch_signalname: 'fetch:paginated',
+
 	fetch: function(options) {
 		//	Fetch the default set of models for the collection. Attach success event handler
 		//	which scans the response for pagination data (located in the headers) and triggers
@@ -1007,6 +1041,7 @@ GuruLabs.Collections.PaginatedBaseModelCollection = GuruLabs.Collections.BaseMod
 		//	If there are additional pages in the collection (where 'page' is not equal to `page-last`),
 		//	a 'fetch:paginated:more' signal will be triggered.
 		var pcollection = this;
+		pcollection.trigger(pcollection.paginated_fetch_signalname+':prep');
 		var fetchjqxhr = GuruLabs.Collections.BaseModelCollection.prototype.fetch.apply(this, arguments);
 		fetchjqxhr.done(function(data, textstatus, jqxhr) {
 			var pagedata = GuruLabs.getPaginationData(jqxhr);
@@ -1033,16 +1068,16 @@ GuruLabs.getPaginationData = function(jqxhr) {
 GuruLabs.parsePaginationData = function(pcollection, data, pagedata) {
 	if (pagedata) {
 		// Trigger 'fetch:paginated' and 'first', 'more', and 'last' pagination signals
-		pcollection.trigger('fetch:paginated', pcollection, data, pagedata);
+		pcollection.trigger(pcollection.paginated_fetch_signalname, pcollection, data, pagedata);
 		if (_.has(pagedata, GuruLabs.api.pagination.page)) {
 			var cpagenum = parseInt(pagedata[GuruLabs.api.pagination.page]);
 			var totalpagenum = parseInt(pagedata[GuruLabs.api.pagination.page_last] || 0);
 			// Check if first page of results
-			if (cpagenum == pagedata[GuruLabs.api.pagination.page_first]) pcollection.trigger('fetch:paginated:first');
+			if (cpagenum == pagedata[GuruLabs.api.pagination.page_first]) pcollection.trigger(pcollection.paginated_fetch_signalname+':first');
 			// Check if additional results
-			if (cpagenum < totalpagenum) pcollection.trigger('fetch:paginated:more');
+			if (cpagenum < totalpagenum) pcollection.trigger(pcollection.paginated_fetch_signalname+':more');
 			//	Check if last page of results
-			if (cpagenum == totalpagenum) pcollection.trigger('fetch:paginated:last');
+			if (cpagenum == totalpagenum) pcollection.trigger(pcollection.paginated_fetch_signalname+':last');
 		}
 	} 
 }
