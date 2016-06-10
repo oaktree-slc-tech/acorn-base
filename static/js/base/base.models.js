@@ -1047,6 +1047,7 @@ GuruLabs.Collections.PaginatedBaseModelCollection = GuruLabs.Collections.BaseMod
 			var pagedata = GuruLabs.getPaginationData(jqxhr);
 			GuruLabs.parsePaginationData(pcollection, data, pagedata)
 		});
+		fetchjqxhr.always(function(){ pcollection.trigger(pcollection.paginated_fetch_signalname+':always'); });
 		return fetchjqxhr;
 	}
 });
@@ -1079,7 +1080,7 @@ GuruLabs.parsePaginationData = function(pcollection, data, pagedata) {
 			//	Check if last page of results
 			if (cpagenum == totalpagenum) pcollection.trigger(pcollection.paginated_fetch_signalname+':last');
 		}
-	} 
+	}
 }
 
 
