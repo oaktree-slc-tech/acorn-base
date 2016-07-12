@@ -241,7 +241,8 @@ class RestModelAdmin(GuruModelAdmin):
 
 			# Update existing objects
 			url(r'^api/(?P<objectid>.+)/$',
-				api_request(self.object_apicreate_permission)(GuruApiRestView.as_view(
+				api_request(self.object_apicreate_permission,
+						allowed_http_methods_url_signature=('GET','DELETE',))(GuruApiRestView.as_view(
 					model=self.model,
 					model_objectid_fieldname=self.objectid_fieldname,
 					get_modelform=self.get_form,
