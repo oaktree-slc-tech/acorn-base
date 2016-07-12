@@ -244,9 +244,6 @@ GuruLabs.formatIntOutput = function(tnum, places) {
 }
 
 // Date/Time helper functions
-GuruLabs._month_names = ["January", "February", "March", "April", "May", "June", "July", "August",
-	"September", "October", "November", "December"]
-GuruLabs._month_names_short = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 GuruLabs.date2str = function(cdate, options) {
 	// Convert a date to a formatted string
@@ -254,23 +251,36 @@ GuruLabs.date2str = function(cdate, options) {
 	//	@option us_format (bool, default=true): Return date string in US format (Monthy Day, Year). When false
 	//		uses the European format (Day Month Year)
 	//	@option include_time (bool, default=true): Append the time to the date string
+	//	@option utc (bool, default=false): Render the time as UTC, otherwise the local time of the browser client's system.
 	//	@returns formatted date strings
 	options = options || {}
-	_.defaults(options, { short: false, us_format: true, include_time: true, });
+	_.defaults(options, {
+		short: false,
+		us_format: true,
+		include_time: true,
+		utc: false,
+		format: {
+			year: 'numeric',
+			day: 'numeric',
+		},
+	});
 	if (!_.isDate(cdate)) throw new Error('date2str: Unable to convert, please provide a Date object');
-	// Retrieve month name
-	var mname;
-	if (options.short) mname = GuruLabs._month_names_short[cdate.getMonth()];
-	else mname = GuruLabs._month_names[cdate.getMonth()];
-	// Format output string
-	var datestring;
-	if (options.us_format) datestring = mname+' '+cdate.getDate()+', '+cdate.getFullYear();
-	else datestring = cdate.getDate()+' '+mname+' '+cdate.getFullYear();
-	// Append time to output
-	if (options.include_time) {
-		datestring = datestring+' '+GuruLabs.formatIntOutput(cdate.getHours(), 2)
-		+':'+GuruLabs.formatIntOutput(cdate.getMinutes(), 2)+':'+GuruLabs.formatIntOutput(cdate.getSeconds(), 2);
+	
+	_.defaults(options.format, {
+		month: options.short ? 'short' : 'long',
+	});
+
+	if(options.include_time) {
+		_.defaults(options.format, { hour: 'numeric', minute: 'numeric' });
 	}
+	if(options.utc) {
+		_.defaults(options.format, { timeZone: 'UTC' });
+	}
+	
+	if(options.us_format)
+		datestring = cdate.toLocaleString('en-US', options.format);
+	else
+		datestring = cdate.toLocaleString('en-GB', options.format);
 
 	return datestring;
 }
