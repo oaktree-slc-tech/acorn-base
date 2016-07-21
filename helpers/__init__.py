@@ -3,7 +3,8 @@ import sys, os, random, re, string, datetime, json, calendar, \
 	traceback, logging, json, codecs, pprint, six
 from six.moves.urllib import parse as urlparse
 
-from dateutil.parser import parser as datetime_parse
+import dateutil.parser
+
 
 from functools import wraps
 from decimal import Decimal
@@ -119,7 +120,7 @@ def str2datetime(datestr, datetime_format=None):
 			except ValueError as err: pass
 
 		# Attempt conversion via dateutil.parser
-		try: return datetime_parse(datestr)
+		try: return dateutil.parser.parse(datestr)
 		except ValueError as err: pass
 		
 		raise ValueError(('Unable to convert time data %s to datetime object via provided formats'
