@@ -70,7 +70,8 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 
 	# Determine if data needs to be paginated, if not return results without headers
 	if not pagemanager.num_pages > 1 and pagenum == 1:
-		return HttpResponse(json.dumps(map(jsontransform, queryset)))
+		return HttpResponse(json.dumps(map(jsontransform, queryset), cls=GuruLabsJsonEncoder),
+			content_type='application/json; charset=utf-8')
 
 	# Verify that the requested page falls within the range of results
 	if not pagenum in pagemanager.page_range:
@@ -79,7 +80,8 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 
 	# Generate page and response for requested page
 	page = pagemanager.page(pagenum)
-	response = HttpResponse(json.dumps(map(jsontransform, page.object_list), cls=GuruLabsJsonEncoder))
+	response = HttpResponse(json.dumps(map(jsontransform, page.object_list), cls=GuruLabsJsonEncoder),
+		content_type='application/json; charset=utf-8')
 
 	# Attach pagination data as JSON encoded header string
 	response[gapicodes.API_PAGINATION_HEADER] = json.dumps(pagination_data(page, pagemanager))
@@ -490,6 +492,22 @@ class GuruApiObjectManagementView(GuruApiCreateView):
 		'''	Retrieve the queryset for the model managed for the view
 		'''
 		return self.getObjectManager(request=request, vargs=vargs, vkwargs=vkwargs).all()
+
+	def getModelJsonData(self, instance, request, vargs=None, vkwargs=None):
+		'''	Convert model instance data to JSON (dictionary)
+
+			@input instance (model instance or None): Model instance for which the data should be converted.
+			@input request (Django requst): Request object
+			@input vargs (tuple, default=None): List of arguments provided to the view processing method
+				(get, put, post, delete).
+			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
+				method (get, put, post, delete).
+		'''
+		data = super(GuruApiObjectManagementView, self).getModelJsonData(instance, request, vargs=vargs, vkwargs=vkwargs)
+		if instance and request.method == 'GET':
+			data[instance._meta.pk.name] = instance.pk
+
+		return data
 
 	def get(self, request, *args, **kwargs):
 		'''	Provide paginated results of existing model instances

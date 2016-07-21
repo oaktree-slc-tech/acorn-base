@@ -133,3 +133,8 @@ API_SERVER_URL = 'href'
 # Remote Request Settings
 VERIFY_SSL_CONNECTIONS = True
 HTTP_REQUEST_TIMEOUT_DEFAULT = 10
+
+
+# Connection Schemes
+HTTP = 'http'
+HTTPS = 'https'

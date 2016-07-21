@@ -21,7 +21,7 @@ from .models import GuruTokenModel
 from .helpers import parse_request, operation_results, modeladmin_readonly_fields
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
 from .errors import operation_error
-from .views import bad_request, object_lookup, GuruApiCreateView, GuruApiRestView
+from .views import bad_request, object_lookup, GuruApiCreateView, GuruApiRestView, GuruApiObjectManagementView
 
 from . import apisettings as gapicodes
 
@@ -232,15 +232,17 @@ class RestModelAdmin(GuruModelAdmin):
 			
 			# Create new objects
 			url(r'^api/$',
-				api_request(self.object_apiupdate_permission)(GuruApiCreateView.as_view(
+				api_request(self.object_apiupdate_permission)(GuruApiObjectManagementView.as_view(
 					model=self.model,
 					model_objectid_fieldname=self.objectid_fieldname,
-					get_modelform=self.get_form, )),
+					get_modelform=self.get_form, 
+					getQueryset=lambda request, vargs, vkwargs: self.get_queryset(request))),
 				name='%s-%s-apicreate' % self.app_model_labels),
 
 			# Update existing objects
 			url(r'^api/(?P<objectid>.+)/$',
-				api_request(self.object_apicreate_permission)(GuruApiRestView.as_view(
+				api_request(self.object_apicreate_permission,
+						allowed_http_methods_url_signature=('GET','DELETE',))(GuruApiRestView.as_view(
 					model=self.model,
 					model_objectid_fieldname=self.objectid_fieldname,
 					get_modelform=self.get_form,
