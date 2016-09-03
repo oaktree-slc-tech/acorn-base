@@ -118,7 +118,36 @@ def object_lookup(request, lookupQuery=None, objectData=None, response=None, **k
 
 # REST Views - Guru API
 
-class GuruApiCoreView(View):
+
+class GuruApiRequestMixin(object):
+	'''	Mixin used to add properties for retrieving 
+	'''
+	def getRequestJsonData(self, request, vargs=None, vkwargs=None):
+		''' Retrieve JSON API data from an HTTP request body
+			
+			@input request (WSGI request instance): Request instance from which the data should be retrieved
+			@input vargs (tuple, default=None): List of arguments provided to the view processing method
+				(get, put, post, delete).
+			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
+				method (get, put, post, delete).
+		'''
+		odata = parse_request(request.body)
+		secure_signature_cleanup(odata, allkeys=True)
+		return odata
+
+	def getRequestFileData(self, request, vargs=None, vkwargs=None):
+		'''	Retrieve the FILES object from an HTTP request
+			
+			@input request (WSGI request instance): Request instance from which the data should be retrieved
+			@input vargs (tuple, default=None): List of arguments provided to the view processing method
+				(get, put, post, delete).
+			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
+				method (get, put, post, delete).
+		'''
+		return request.FILES
+
+
+class GuruApiCoreView(View, GuruApiRequestMixin):
 	'''	Core class used for RLabs API views. Provides convenience methods for retrieving
 		objects and serializing data in a uniform fashion. The core class is the ancestor
 		for all Guru Labs API views.
@@ -171,30 +200,6 @@ class GuruApiCoreView(View):
 				method (get, put, post, delete).
 		'''
 		return model_to_dict(instance) if instance else {}
-
-	def getRequestJsonData(self, request, vargs=None, vkwargs=None):
-		''' Retrieve JSON API data from an HTTP request body
-			
-			@input request (WSGI request instance): Request instance from which the data should be retrieved
-			@input vargs (tuple, default=None): List of arguments provided to the view processing method
-				(get, put, post, delete).
-			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
-				method (get, put, post, delete).
-		'''
-		odata = parse_request(request.body)
-		secure_signature_cleanup(odata, allkeys=True)
-		return odata
-
-	def getRequestFileData(self, request, vargs=None, vkwargs=None):
-		'''	Retrieve the FILES object from an HTTP request
-			
-			@input request (WSGI request instance): Request instance from which the data should be retrieved
-			@input vargs (tuple, default=None): List of arguments provided to the view processing method
-				(get, put, post, delete).
-			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
-				method (get, put, post, delete).
-		'''
-		return request.FILES
 
 
 class GuruApiBaseView(GuruApiCoreView):
