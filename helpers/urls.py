@@ -15,12 +15,29 @@ urlpatterns += required(
 )
 '''
 from six.moves.urllib import parse as urlparse
-
+from six import iteritems
 from django.conf import settings
 from django.contrib.sites.models import Site
 
 from ..errors import ConfigurationError
 from .utils.urls import build_url
+
+
+excluded_keys = ['CONTENT_LENGTH',
+                'CONTENT_TYPE',
+                'HTTP_ACCEPT',
+                'HTTP_ACCEPT_ENCODING',
+                'HTTP_ACCEPT_LANGUAGE',
+                'HTTP_HOST',
+                'HTTP_REFERER',
+                'HTTP_USER_AGENT',
+                'QUERY_STRING',
+                'REMOTE_ADDR',
+                'REMOTE_HOST',
+                'REMOTE_USER',
+                'REQUEST_METHOD',
+                'SERVER_NAME',
+                'SERVER_PORT']
 
 
 def site_fullurl(resource_url='', site_model=Site):
@@ -112,3 +129,15 @@ def _wrap_instance__resolve(wrapping_functions,instance):
     setattr(instance,'resolve',_wrap_func_in_returned_resolver_match)
 
     return instance
+
+
+# https://docs.djangoproject.com/en/1.10/ref/request-response/#django.http.HttpRequest.META
+def add_headers(sig):
+    """Add http headers to environment."""
+    head = {}
+    for (k, v) in iteritems(sig):
+        if k not in excluded_keys:
+            env_key = 'HTTP_%s' % k.replace('-', '_').upper()
+            head.update({env_key: v})
+
+    return head
