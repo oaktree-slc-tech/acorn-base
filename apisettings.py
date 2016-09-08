@@ -138,3 +138,6 @@ HTTP_REQUEST_TIMEOUT_DEFAULT = 10
 # Connection Schemes
 HTTP = 'http'
 HTTPS = 'https'
+
+HTTP_CONTENT_TYPE_HEADER = 'Content-Type'
+HTTP_CONTENT_TYPE_JSON = 'application/json'
