@@ -1,5 +1,5 @@
 # Guru Labs - Base Test Case
-import os, logging, functools, logging
+import os, logging, functools, logging, six
 
 from . import unittest
 import mock
@@ -7,7 +7,33 @@ import mock
 import django
 from django.test import TestCase, RequestFactory
 
+from .helpers import encode_request_META_keyname
+
 logger = logging.getLogger(__name__)
+
+
+# Attach request factory headers
+
+def attach_request_factory_headers(request, headers):
+	'''	Attach a dictionary of headers to a request factory request
+
+		@input request: Request object to which the headers should be attached
+		@input headers (dict): Dictionary of headers and values to attach
+	'''
+	for headername, headerval in six.iteritems(headers):
+
+		# Convert all header keys to META, add to request meta
+		request.META[encode_request_META_keyname(headername)] = headerval
+
+
+class AttachRequestFactoryHeadersMixin(object):
+	'''	Mixin class which provides helpers to attach a dictionary of headers to a request
+		factory request
+	'''
+	def attachRequestFactoryHeaders(self, request, headers):
+		'''	Attach a dictionary of headers to a request factory request
+		'''
+		attach_request_factory_headers(request, headers)
 
 
 # Temporary disconnect signals 
