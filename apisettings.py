@@ -141,3 +141,7 @@ HTTPS = 'https'
 
 HTTP_CONTENT_TYPE_HEADER = 'Content-Type'
 HTTP_CONTENT_TYPE_JSON = 'application/json'
+
+
+# General Error Codes
+API_PARSE_ERROR = 'parse-error'
