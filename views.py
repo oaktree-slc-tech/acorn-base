@@ -24,7 +24,32 @@ logger = logging.getLogger(__name__)
 
 # View helper methods
 
-def pagination_data(page, pagemanager):
+def pagination_data(pagedata, page_number=None, page_num_results=None, page_first=None,
+		page_last=None, result_total=None, result_range_start=None, result_range_stop=None,
+		next_page_number=None, previous_page_number=None):
+	'''	Encode pagination data structure. Inputs without a pagination parameter will be omitted.
+
+		@input pagedata (dict): Dictionary of data to which the pagination parameters should be added
+		@input page_number (int, default=None): Current page
+		@input page_num_results (int, default=None)
+	'''
+	if not isinstance(pagedata, dict):
+		raise ConfigurationError('pagedata must be a dictionary instance')
+
+	if page_number: pagedata[gapicodes.API_PAGINATION_PAGE] = page_number
+	if page_num_results: pagedata[gapicodes.API_PAGINATION_PAGE_NUM_RESULTS] = page_num_results
+	if page_first: pagedata[gapicodes.API_PAGINATION_PAGE_FIRST] = page_first
+	if page_last: pagedata[gapicodes.API_PAGINATION_PAGE_LAST] = page_last
+	if result_total: pagedata[gapicodes.API_PAGINATION_RESULT_TOTAL] = result_total
+	if result_range_start: pagedata[gapicodes.API_PAGINATION_RESULT_RANGE_START] = result_range_start
+	if result_range_stop: pagedata[gapicodes.API_PAGINATION_RESULT_RANGE_STOP] = result_range_stop
+	if next_page_number: pagedata[gapicodes.API_PAGINATION_PAGE_NEXT] = next_page_number
+	if previous_page_number: pagedata[gapicodes.API_PAGINATION_PAGE_PREVIOUS] = previous_page_number
+
+	return pagedata
+
+
+def queryset_pagination_data(page, pagemanager):
 	'''	Create a dictionary with the pagination data associated with the 
 		provided page and pagemanager.
 
@@ -33,23 +58,11 @@ def pagination_data(page, pagemanager):
 
 		@returns dict
 	'''
-	paginationdata = {
-		gapicodes.API_PAGINATION_PAGE: page.number,
-		gapicodes.API_PAGINATION_PAGE_NUM_RESULTS: pagemanager.per_page,
-		gapicodes.API_PAGINATION_PAGE_FIRST: 1,
-		gapicodes.API_PAGINATION_PAGE_LAST: pagemanager.num_pages,
-		gapicodes.API_PAGINATION_RESULT_TOTAL: pagemanager.count,
-		gapicodes.API_PAGINATION_RESULT_RANGE_START: page.start_index(),
-		gapicodes.API_PAGINATION_RESULT_RANGE_STOP: page.end_index(),
-	}
-	
-	# Add references to next and previous pages
-	if page.has_next():
-		paginationdata[gapicodes.API_PAGINATION_PAGE_NEXT] = page.next_page_number()
-	if page.has_previous():
-		paginationdata[gapicodes.API_PAGINATION_PAGE_PREVIOUS] = page.previous_page_number()
-
-	return paginationdata
+	return pagination_data({}, page_number=page.number, page_num_results=pagemanager.per_page,
+		page_first=1, page_last=pagemanager.num_pages, result_total=pagemanager.count, 
+		result_range_start=page.start_index(), result_range_stop=page.end_index(), 
+		next_page_number=page.next_page_number() if page.has_next() else None,
+		previous_page_number=page.previous_page_number() if page.has_previous() else None)
 
 
 def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
@@ -84,7 +97,7 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 		content_type='application/json; charset=utf-8')
 
 	# Attach pagination data as JSON encoded header string
-	response[gapicodes.API_PAGINATION_HEADER] = json.dumps(pagination_data(page, pagemanager))
+	response[gapicodes.API_PAGINATION_HEADER] = json.dumps(queryset_pagination_data(page, pagemanager))
 
 	return response
 
