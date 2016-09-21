@@ -15,12 +15,46 @@ urlpatterns += required(
 )
 '''
 from six.moves.urllib import parse as urlparse
+from six.moves import html_parser
 
 from django.conf import settings
 from django.contrib.sites.models import Site
 
+from django.utils.html import urlize
+
 from ..errors import ConfigurationError
 from .utils.urls import build_url
+
+
+class HtmlLinkParser(html_parser.HTMLParser):
+  ''' Parse an HTML block and extract all links located within a tags
+  '''
+  link_tag = 'a'
+  link_attr = 'href'
+
+  def __init__(self, *args, **kwargs):
+    self.link_tag = kwargs.pop('link_tag', self.link_tag)
+    self.link_attr = kwargs.pop('link_attr', self.link_attr)
+    html_parser.HTMLParser.__init__(self, *args, **kwargs)
+    self.links = []
+
+  def handle_starttag(self, tag, attrs):
+    if tag == self.link_tag:
+      for attr_name, attr_value in attrs:
+        if attr_name == self.link_attr:
+          self.links.append(attr_value)
+
+
+def html_extract_urls(text):
+  ''' Extract all URLs from an input text. Works on both plain-text, markdown, and html.
+    Procedure: Convert all URLs to a tags (via django.utils.html.urlize) and parse the
+    resulting HTML in order to extract links.
+
+    @returns list of URLs
+  '''
+  link_parser = HtmlLinkParser()
+  link_parser.feed(urlize(text))
+  return link_parser.links
 
 
 def site_fullurl(resource_url='', site_model=Site):
