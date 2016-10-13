@@ -11,6 +11,13 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	attr_alt_class: 'alt-class',
 	select_tag: 'select',
 	attr_model_default: 'model-default',
+	keycodes: {
+		enter: 13,
+		left_arrow: 37,
+		up_arrow: 38,
+		right_arrow: 39,
+		down_arrow: 40,
+	}
 });
 
 

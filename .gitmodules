@@ -13,3 +13,6 @@
 [submodule "static/js/core"]
 	path = static/js/core
 	url = git@dev.oak-tree.us:guru-frontend/frontend.base.git
+[submodule "jslib/css-queries"]
+	path = jslib/css-queries
+	url = git@dev.oak-tree.us:guru-frontend/css-element-queries.git

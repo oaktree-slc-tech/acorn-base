@@ -19,6 +19,8 @@ from six import iteritems
 from django.conf import settings
 from django.contrib.sites.models import Site
 
+from django.utils.html import urlize
+
 from ..errors import ConfigurationError
 from .utils.urls import build_url
 

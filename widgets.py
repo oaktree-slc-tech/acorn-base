@@ -16,19 +16,19 @@ logger = logging.getLogger(__name__)
 # Asset Lists
 
 # Site Core JS - JavaScript assets used on all Guru Labs sites
-UNDERSCORE_JS = (settings.STATIC_URL + 'js/base/underscore-min.js',)
-JQUERY_JS = ( settings.STATIC_URL + 'js/base/jquery-min.js', )
-JQUERY_UI_JS = ( settings.STATIC_URL + 'js/base/backbone-min.js', )
+UNDERSCORE_JS = (settings.STATIC_URL + 'js/core/underscore-min.js',)
+JQUERY_JS = ( settings.STATIC_URL + 'js/core/jquery-min.js', )
+JQUERY_UI_JS = ( settings.STATIC_URL + 'js/core/backbone-min.js', )
 
 BASE_JS = UNDERSCORE_JS + JQUERY_JS + JQUERY_UI_JS + (
-		settings.STATIC_URL + 'js/base/jquery-ui.min.js',
+		settings.STATIC_URL + 'js/core/jquery-ui.min.js',
 	)
 
 # JavaScript Plugins used on all Guru Labs sites
 BASE_JS_PLUGINS = (
-		settings.STATIC_URL + 'js/base/jquery.browser.js',
-		settings.STATIC_URL + 'js/base/jquery.cookie.js',
-		settings.STATIC_URL + 'js/base/guru.ajax-init.js',
+		settings.STATIC_URL + 'js/core/jquery.browser.js',
+		settings.STATIC_URL + 'js/core/jquery.cookie.js',
+		settings.STATIC_URL + 'js/core/guru.ajax-init.js',
 	)
 
 # Base Backbone.js Models
