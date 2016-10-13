@@ -78,6 +78,13 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 		result_total: 'result-total'
 	},
 	xhr_status_abort: 'abort',
+	http: {
+		get: 'GET',
+		put: 'PUT',
+		post: 'POST',
+		delete: 'DELETE',
+		options: 'OPTIONS',
+	}
 });
 
 
@@ -406,7 +413,7 @@ GuruLabs.serverDataExchange = function(options) {
 	options = options || {};
 	_.defaults(options, { method: 'POST', contentType: 'application/json; charset=utf-8' });
 	if (!options.url) throw new Error('Unable to make request, no URL specified');
-	if ((options.method == 'POST') || (options.method == 'PUT')) {
+	if ((options.method == GuruLabs.api.http.post) || (options.method == GuruLabs.api.http.put)) {
 		if (!options.data) throw new Error('Unable to send data to server, no data provided');
 	}
 	return $.ajax(_.omit(options, 'success', 'error', 'always')).done(function(rdata, textstatus, jqxhr) {

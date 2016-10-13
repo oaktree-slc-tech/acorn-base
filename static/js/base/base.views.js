@@ -13,6 +13,7 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	attr_model_default: 'model-default',
 	keycodes: {
 		enter: 13,
+		escape: 27,
 		left_arrow: 37,
 		up_arrow: 38,
 		right_arrow: 39,
@@ -250,6 +251,7 @@ GuruLabs.formatIntOutput = function(tnum, places) {
 	return (GuruLabs.duplicateString('0', places)+tnum).slice(-places);
 }
 
+
 // Date/Time helper functions
 
 GuruLabs.date2str = function(cdate, options) {
@@ -290,6 +292,18 @@ GuruLabs.date2str = function(cdate, options) {
 		datestring = cdate.toLocaleString('en-GB', options.format);
 
 	return datestring;
+}
+
+
+// URL Helper Methods
+
+GuruLabs.urlJoin = function (urlparts, options) {
+	// Combine the array provided in urlparts into a valid URL
+	options = options || {};
+	_.defaults(options, { separator: '/' });
+	return _.chain(urlparts).filter(function(upart) {
+			return _.isString(upart);
+		}).value().join(options.separator);
 }
 
 
