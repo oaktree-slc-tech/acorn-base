@@ -19,10 +19,11 @@ class GuruFilterForm(forms.Form):
 	def getObjectManager(self):
 		return self.filtermodel.objects
 
-	def execute_filter(self):
+	def execute_filter(self, **fparams):
 		'''	Retrieve model results which match the filter
 		'''
 		if not self.is_valid():
 			raise OperationError('Unable to execute filter search, invalid filters specified. Errors: %s'
 				% self.errors.as_json())
-		return self.getObjectManager().filter(**self.cleaned_data)
+		fparams.update(self.cleaned_data)
+		return self.getObjectManager().filter(**fparams)
