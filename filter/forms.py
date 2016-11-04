@@ -1,12 +1,20 @@
+import logging, six
+
 from django import forms
+from guru.helpers.utils.object import omit
 
 from ..errors import ConfigurationError, OperationError
+from .helpers import EMPTY_FILTER_VALUES, filterform_empty_value
+
+logger = logging.getLogger(__name__)
 
 
 class GuruFilterForm(forms.Form):
 	'''	Form which can be used to filter model results
 	'''
 	filtermodel = None
+	omit_empty_filters = True
+	empty_filter_values = EMPTY_FILTER_VALUES
 
 	def __init__(self, *args, **kwargs):
 		self.filtermodel = kwargs.pop('filtermodel', self.filtermodel)
@@ -25,5 +33,11 @@ class GuruFilterForm(forms.Form):
 		if not self.is_valid():
 			raise OperationError('Unable to execute filter search, invalid filters specified. Errors: %s'
 				% self.errors.as_json())
+
 		fparams.update(self.cleaned_data)
+		if self.omit_empty_filters:
+			fparams = omit(fparams, [key for key,val in six.iteritems(fparams) 
+				if filterform_empty_value(val, self.empty_filter_values)])
+
+		logger.info('Filter parameters: %r' % fparams)
 		return self.getObjectManager().filter(**fparams)
