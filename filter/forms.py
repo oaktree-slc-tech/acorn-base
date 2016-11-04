@@ -39,5 +39,5 @@ class GuruFilterForm(forms.Form):
 			fparams = omit(fparams, [key for key,val in six.iteritems(fparams) 
 				if filterform_empty_value(val, self.empty_filter_values)])
 
-		logger.info('Filter parameters: %r' % fparams)
+		logger.debug('Filter parameters: %r' % fparams)
 		return self.getObjectManager().filter(**fparams)
