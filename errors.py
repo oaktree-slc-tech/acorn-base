@@ -63,6 +63,12 @@ class GuruValidationError(ValidationError):
 		super(GuruValidationError, self).__init__(*args, **kwargs)
 
 
+class GuruFormError(OperationError):
+	'''	Unable to validate form (used by form validation helpers)
+	'''
+	pass
+
+
 # Helper Methods
 
 def error_report(err, err_traceback=None, include_message=False):

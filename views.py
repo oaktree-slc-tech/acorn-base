@@ -13,7 +13,7 @@ from django.forms.models import model_to_dict
 from .auth import secure_signature_cleanup
 
 from .helpers import each, assignkey, parse_request, operation_results, GuruLabsJsonEncoder
-from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
+from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError, GuruFormError
 from .errors import operation_error
 from .forms.helpers import validate_form_data
 
@@ -476,7 +476,7 @@ class GuruApiCreateView(GuruApiBaseView):
 				operation=self.operationCode(request, odata, vargs=args, vkwargs=kwargs))
 
 		# Unable to validate data
-		except OperationError as err:
+		except GuruFormError as err:
 
 			# Log error
 			logger.debug(six.u('GuruApiCreateView: Request processing error. %s. Details: %s')
@@ -637,7 +637,8 @@ class GuruApiRestView(GuruApiBaseView):
 			return page_not_found(request)
 		
 		# Unable to validate form
-		except OperationError as err:
+		except GuruFormError as err:
+			
 			# Log error
 			logger.debug(six.u('GuruApiCreateView: Request processing error. %s. Details: %s')
 				% (str(err), str(getattr(err, 'details', ''))))

@@ -2,7 +2,7 @@ import six, json
 
 from django.forms import widgets as django_widgets
 
-from ..errors import OperationError
+from ..errors import OperationError, GuruFormError
 from ..helpers import each
 
 DJANGO_TEXT_FIELDS = (django_widgets.TextInput, django_widgets.NumberInput,
@@ -23,7 +23,7 @@ def validate_form_data(forminstance):
 	'''
 	vresult = forminstance.is_valid()
 	if not vresult:
-		raise OperationError('Unable to validate form instance data',
+		raise GuruFormError('Unable to validate form instance data',
 			details=json.loads(forminstance.errors.as_json()))
 	return vresult
 
