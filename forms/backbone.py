@@ -21,7 +21,8 @@ from ..errors import GuruValidationError, OperationError
 from ..widgets import GuruSwitch, GuruAdminSwitch, BackboneGuruSwitch, BackboneGuruAdminSwitch, \
 	AutocompleteSearch, AutocompleteSearchAdmin, GuruCalendarWidget
 
-from .base import GuruCoreErrorList, GuruCoreModelFormset, GuruCoreInlineFormset, FormFieldnamesMixin
+from .base import GuruCoreErrorList, GuruCoreModelFormset, GuruCoreInlineFormset, \
+	FormFieldnamesMixin, GuruFormWidgetModelFieldnameAttr
 from .related import GuruCoreForm
 from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldnames, apply_object_operation, \
 	form_widget_text_fieldnames
@@ -96,9 +97,50 @@ class BackboneJSFormMixin(object):
 		return self.render(jstemplate=True)
 
 
+class BackboneForm(forms.Form, BackboneJSFormMixin, FormFieldnamesMixin, GuruFormWidgetModelFieldnameAttr):
+	''' Form subclass that can be used with frontend Backbone.js applications. Includes helper methods
+		and properties for specifying the types of fields available in a form and for rendering the
+		field to a JavaScript microtemplate available for use in frontend clients (Backbone compatible features
+		provided via the BackboneJSFormMixin)
+	'''
+	def __init__(self, *args, **kwargs):
+		'''	Initialize Backbone.js model form, modifies field attributes to work better with Backbone.js applications
+
+			* 	A model-fieldname attribute in cases where the form includes a prefix. By default, Backbone.js applications
+				use the "name" attribute to retrieve an initialize JavaScript views. model-fieldname helps to maintain the
+				client side model attributes without distortion in cases where a form prefix is being used.
+		'''
+		# Initialize JavaScript properties for the form
+		self.initJSFormProperties(*args, **kwargs)
+		super(BackboneForm, self).__init__(*args, **omit(kwargs, 
+			('render_template', 'render_jstemplate', 'render_jstemplate_templateclass')))
+		self.initWidgetModelFieldnameAttrs()
+
+	def __getitem__(self, name):
+		'''	Return a BoundField (data and field) with the given name. If render_jstemplate is True,
+			returns a JavaScript template bond field, which can be used to generate a JS microtemplate
+			useful for client-side operations.
+		'''
+		# Retrieve field, apply js template
+		field = self.fields.get(name)
+		if field is None:
+			raise KeyError("Key %r not found in '%s'" % (name, type(self).__name__))
+
+		# Mark render_jstemplate property of widget
+		if hasattr(field, 'widget'):
+			field.widget.render_jstemplate = self.render_jstemplate
+
+		# Render field as bound JS template class
+		if self.render_jstemplate:
+			return self.render_jstemplate_templateclass(self, field, name)
+
+		# Return default bound field
+		return super(BackboneForm, self).__getitem__(name)
+
+
 class BackboneModelForm(GuruCoreForm, BackboneJSFormMixin, FormFieldnamesMixin):
 	''' ModelForm subclass that can be used with frontend Backbone.js applications. Includes helper methods and 
-		properties for specifying the types of fields available in form, managing related models, and for rendering
+		properties for specifying the types of fields available in a form, managing related models, and for rendering
 		the field to a JavaScript microtemplate avaialble for use in frontend clients (Backbone compatible features
 		provided via the BackboneJSFormMixin).
 	'''

@@ -21,13 +21,13 @@ from ..helpers import gsetting, each, pick, omit, gextend, create_token
 from ..errors import GuruValidationError, OperationError, ConfigurationError
 
 from .helpers import form_fields, form_fieldnames, widget_fields, widget_fieldnames, apply_object_operation
-from .base import GuruCoreErrorList, GuruCoreInlineFormset
+from .base import GuruCoreErrorList, GuruCoreInlineFormset, GuruFormWidgetModelFieldnameAttr
 from .nested import validate_nested_formdata
 
 logger = logging.getLogger(__name__)
 
 
-class GuruCoreForm(forms.ModelForm):
+class GuruCoreForm(forms.ModelForm, GuruFormWidgetModelFieldnameAttr):
 	'''	Modelform subclass that provides support creating/modifying and updating nested data sets.
 		Useful for data validation on client-side application frameworks with complex data schemas (such
 		as those produced by Backbone.js and Angular).
@@ -53,10 +53,7 @@ class GuruCoreForm(forms.ModelForm):
 		super(GuruCoreForm, self).__init__(*args, **kwargs)
 
 		# Add a model fieldname property to form widgets if the form uses a prefix
-		if self.prefix:
-			for field_name, field in self.fields.items():
-				if hasattr(field, 'widget'):
-					field.widget.attrs.update({ gapicodes.API_FORM_FIELD_MODEL_FIELDNAME : field_name })
+		self.initWidgetModelFieldnameAttrs()
 		
 		# Retrieve client ID from form data (if included)
 		if len(args) > 0:

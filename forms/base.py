@@ -67,6 +67,17 @@ class GuruCoreErrorList(ErrorList):
 		return errors
 
 
+class GuruFormWidgetModelFieldnameAttr(object):
+	'''	Form mixin which provides a method capable of adding a `model-fieldname` widget
+		property to the fields of forms which utilize a prefix.
+	'''
+	def initWidgetModelFieldnameAttrs(self):
+		if self.prefix:
+			for field_name, field in self.fields.items():
+				if hasattr(field, 'widget'):
+					field.widget.attrs.update({ gapicodes.API_FORM_FIELD_MODEL_FIELDNAME : field_name })
+
+
 class FormFieldnamesMixin(object):
 	'''	Form mixin which provides the autocomplete_fieldnames, toggleswitch_fieldnames, calendar_fieldnames, 
 		and form_fieldnames properties.	
