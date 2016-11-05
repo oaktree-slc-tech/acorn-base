@@ -187,6 +187,13 @@ class GuruApiCoreView(View, GuruApiRequestMixin):
 			raise ValueError('Unable to initialize %s: invalid model class %r' 
 				% (str(type(self)), self.model))
 
+		self.DoesNotExist = self.getDoesNotExist()
+
+	def getDoesNotExist(self):
+		'''	Retrieve the DoesNotExist error that should be used for the view
+		'''
+		return self.model.DoesNotExist
+
 	def getObjectManager(self, request=None, vargs=None, vkwargs=None):
 		'''	Retrieve the object manager for the model managed by the view
 			@input request (Django request, default=None): View request
@@ -333,6 +340,7 @@ class GuruApiBaseView(GuruApiCoreView):
 		'''
 		# Convert model data to dictionary
 		odata = self.getModelJsonData(instance, request, vargs, vkwargs)
+		
 		# Add request data to object data
 		odata.update(request_data)
 		return odata
@@ -588,11 +596,19 @@ class GuruApiRestView(GuruApiBaseView):
 		return super(GuruApiRestView, self).getObject(
 			objectid, request=request, vargs=vargs, vkwargs=vkwargs)
 
+	def deleteObject(self, instance, request=None, vargs=None, vkwargs=None):
+		''' Remove the object instance.
+
+			@input instance (models.Model): Model instance to be removed
+			@input request (Django request, default=None): View request
+		'''
+		instance.delete()
+
 	def get(self, request, objectid, *args, **kwargs):
 		''' Retrieve a model instance encoded as JSON
 		'''
 		try: gobject = self.getObject(objectid, request, vargs=args, vkwargs=kwargs)
-		except self.model.DoesNotExist as err: return page_not_found(request)
+		except self.DoesNotExist as err: return page_not_found(request)
 
 		return HttpResponse(json.dumps(self.getModelJsonData(gobject, request, vargs=args, vkwargs=kwargs),
 			cls=GuruLabsJsonEncoder))
@@ -633,7 +649,7 @@ class GuruApiRestView(GuruApiBaseView):
 			return operation_results(response, opresult, self.operationCode(request, udata, vargs=args, vkwargs=kwargs))
 		
 		# Unable to retrieve object
-		except self.model.DoesNotExist as err:
+		except self.DoesNotExist as err:
 			return page_not_found(request)
 		
 		# Unable to validate form
@@ -663,8 +679,8 @@ class GuruApiRestView(GuruApiBaseView):
 
 		# Retrieve object
 		try: gobject = self.getObject(objectid, request, vargs=args, vkwargs=kwargs)
-		except self.model.DoesNotExist: return page_not_found(request)
+		except self.DoesNotExist: return page_not_found(request)
 
 		# Remove object
-		gobject.delete()
+		self.deleteObject(instance, request=request, vargs=args, vkwargs=kwargs)
 		return operation_results({}, gapicodes.API_SUCCESS, self.operationCode(request, vargs=args, vkwargs=kwargs))
