@@ -22,6 +22,20 @@ import guru.apisettings as gapicodes
 logger = logging.getLogger(__name__)
 
 
+PAGINATION_COMPONENTS = {
+	'page_number': gapicodes.API_PAGINATION_PAGE,
+	'page_num_results': gapicodes.API_PAGINATION_PAGE_NUM_RESULTS,
+	'page_first': gapicodes.API_PAGINATION_PAGE_FIRST,
+	'page_last': gapicodes.API_PAGINATION_PAGE_LAST,
+	'result_total': gapicodes.API_PAGINATION_RESULT_TOTAL,
+	'result_range_start': gapicodes.API_PAGINATION_RESULT_RANGE_START,
+	'result_range_stop': gapicodes.API_PAGINATION_RESULT_RANGE_STOP,
+	'next_page_number': gapicodes.API_PAGINATION_PAGE_NEXT,
+	'previous_page_number': gapicodes.API_PAGINATION_PAGE_PREVIOUS
+}
+PAGINATION_PARAMETERS = dict((val, key) for key, val in six.iteritems(PAGINATION_COMPONENTS))
+
+
 # View helper methods
 
 def pagination_data(pagedata, page_number=None, page_num_results=None, page_first=None,
