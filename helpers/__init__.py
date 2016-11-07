@@ -222,10 +222,11 @@ class GuruLabsJsonEncoder(json.JSONEncoder):
 	def default(self, obj):
 		''' Encode datetime objects to a string representation
 		'''
+		from guruemail.models.fields.emailimagefield import EmailImageFieldFile
 		if isinstance(obj, (datetime.datetime, datetime.date)):
 			return datetime2str(obj, self.datetime_format)
 		elif isinstance(obj, Decimal): return float(obj)
-
+		elif isinstance(obj, EmailImageFieldFile): return '%s/%s' % (obj.instance.user.username, obj.name)
 		return super(GuruLabsJsonEncoder, self).default(obj)
 
 
