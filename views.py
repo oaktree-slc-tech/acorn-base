@@ -696,5 +696,5 @@ class GuruApiRestView(GuruApiBaseView):
 		except self.DoesNotExist: return page_not_found(request)
 
 		# Remove object
-		self.deleteObject(instance, request=request, vargs=args, vkwargs=kwargs)
+		self.deleteObject(gobject, request=request, vargs=args, vkwargs=kwargs)
 		return operation_results({}, gapicodes.API_SUCCESS, self.operationCode(request, vargs=args, vkwargs=kwargs))

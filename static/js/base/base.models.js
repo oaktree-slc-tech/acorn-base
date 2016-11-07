@@ -1123,4 +1123,4 @@ GuruLabs.Models.ManagerBaseModel = GuruLabs.Models.ApplicationModel.extend({
 		this.listenTo(this, 'destroy', collection.clear.bind(collection));	// Trigger collection reset on model retire
 	},
 
-})
+});
