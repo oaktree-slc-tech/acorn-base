@@ -224,7 +224,7 @@ GuruLabs.userNotification = function(usermessage, options) {
 	// Add event handlers
 	if (options.tap_dismiss) {
 		// Dismiss notification on click/tap
-		$toast.on('click', function(event){
+		$toast.on('click', function(event) {
 			event.preventDefault();
 			$toast.trigger('notification:hide');
 		});
