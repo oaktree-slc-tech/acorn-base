@@ -170,6 +170,8 @@ class GuruApiRequestMixin(object):
 				(get, put, post, delete).
 			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
 				method (get, put, post, delete).
+
+			@returns dict
 		'''
 		return request.FILES
 
