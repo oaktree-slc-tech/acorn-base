@@ -5,7 +5,6 @@ from six.moves.urllib import parse as urlparse
 
 import dateutil.parser
 
-
 from functools import wraps
 from decimal import Decimal
 
@@ -27,13 +26,14 @@ from .siteapi import guruapi_site_credentials, guruapi_data_signature
 from .crypto import hmac_signature
 from .urls import required, site_fullurl
 
-from .utils.conversion import str2bool
 from .utils.general import create_token, detect_str_encoding_by_bom, open_unicode_file, re_newlines_tabs
 from .utils.conversion import POSITIVE, str2bool, decimal2hexstr, int2str, \
 	hex2rgb, rgb2hex, \
 	kb2byte, byte2kb, mb2byte, byte2mb, gb2byte, byte2gb
 from .utils.decorators import classproperty
 from .utils.urls import build_url
+
+from .conversion import  unixtimestamp, convert2int, datetime2str, str2datetime, str2date
 
 logger = logging.getLogger(__name__)
 
@@ -52,86 +52,6 @@ def pformat(gobject, template_dict='{\n\t%s\n}', template_list='[\n\t%s\n]', tem
 	if isinstance(gobject, (tuple, list)):
 		template_out = template_list if isinstance(gobject, list) else template_tuple
 		return template_out % template_separator.join(pprint.pformat(val) for val in gobject)
-
-
-def unixtimestamp(dateobj): return calendar.timegm(dateobj.utctimetuple())
-
-
-CONVERT2INT_EMSG = 'Unable to convert object to integer'
-
-
-def convert2int(value):
-	''' Convert value to an integer
-	'''
-	# Convert value to integer
-	if type(value) == int: pass
-	else:
-		try: value = int(value)
-		except Exception as err:
-			raise OperationError(CONVERT2INT_EMSG, error_code=gapicodes.API_OP_ERROR,
-				user_message=CONVERT2INT_EMSG, http_code=409, 
-				details='Error: %s\n\nTraceback: %r' % (str(err), traceback.format_exc()))
-	
-	# Verify conversion
-	if type(value) != int:
-		raise OperationError(CONVERT2INT_EMSG, error_code=gapicodes.API_OP_ERROR,
-			user_message=CONVERT2INT_EMSG, http_code=409)
-
-	return value
-
-
-def datetime2str(dateobject, datetime_format=None):
-	'''	Convert a datetime object to a string, uses the project DATETIME_FORMAT setting
-		by default with a fallback to the ISO datetime string format specified in guru/apisettings
-		if the DATETIME_FORMAT global is not defined in the Django settings module.
-		@input dateboject (datetime.datetime): Datetime object to be converted to string
-	'''
-	# Date/time format
-	if not datetime_format:
-		datetime_format = gsetting('DATESTRING_FORMAT', None) if gsetting('DATETIME_FORMAT', None) \
-			else gapicodes.DATESTRING_FORMAT
-	if isinstance(dateobject, (datetime.datetime, datetime.date)):
-		return dateobject.strftime(datetime_format)
-	raise TypeError('Unable to convert dateboject to string, wrong type')
-
-
-def str2datetime(datestr, datetime_format=None):
-	'''	Convert a date/time string to a datetime object. Uses the project DATETIME_FORMAT setting
-		by a default with a fallback to the ISO datetime string format specified in guru/apisettings
-		if the DATETIME_FORMAT global is not defined in the Django settings module.
-
-		@input datestr (str)
-	'''
-	# Date/time format
-	if not datetime_format:
-		datetime_format = gsetting('DATESTRING_FORMAT', gapicodes.DATESTRING_FORMAT)
-	
-	# Convert the object using the provided datetime
-	try: return datetime.datetime.strptime(datestr, datetime_format)
-
-	# Unable to convert with provided datetime, try other datetime formats
-	except ValueError:
-		datetime_formats = tuple(set(gapicodes.GURU_DATESTRING_FORMATS + (gsetting('DATETIME_FORMAT'),) \
-			+ gsetting('DATETIME_INPUT_FORMATS', tuple())))
-
-		# Attempt conversion via alternative formats
-		for datetime_format in datetime_formats:
-			try: return datetime.datetime.strptime(datestr, datetime_format)
-			except ValueError as err: pass
-
-		# Attempt conversion via dateutil.parser
-		try: return dateutil.parser.parse(datestr)
-		except ValueError as err: pass
-		
-		raise ValueError(('Unable to convert time data %s to datetime object via provided formats'
-				+ ' or via dateutils.parser.parse. Formats: %s') % (datestr, ', '.join(datetime_formats)))
-
-
-def str2date(datestr, datetime_format=None):
-	'''	Convert a date string to a date object. For conversion to datetime objects use str2datetime.
-	'''
-	d = str2datetime(datestr, datetime_format)
-	return datetime.date(d.year, d.month, d.day)
 
 
 def detect_encoding_by_bom(path, default='utf-8'):
@@ -212,6 +132,7 @@ def encode_request_META_keyname(keyname, prefix='HTTP_'):
 
 
 # Helper methods for encoding JSON (encodes datetimes)
+
 class GuruLabsJsonEncoder(json.JSONEncoder):
 	'''	Expanded JSON encoder that offers support for both date time objects and decimal values.
 		Date time objects are converted to ISO8601 strings. Decimals are converted to floats.
