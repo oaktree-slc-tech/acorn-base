@@ -467,11 +467,8 @@ class RelatedModelField(RelatedModelBaseField):
 		if parent_modelclass:
 			
 			# Retrieve related field manager from parent model class
-			try:
-				related_field_data = parent_modelclass._meta.get_field_by_name(getattr(self, 'modelfield_name', ''))
-				related_manager = related_field_data[0]
-			except Exception as err:
-				related_manager = None
+			try: related_manager = parent_modelclass._meta.get_field(getattr(self, 'modelfield_name', ''))
+			except Exception as err: related_manager = None
 
 			# Retrieve related_manager field name
 			if related_manager: return related_manager.field.name
