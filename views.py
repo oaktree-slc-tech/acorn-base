@@ -1,4 +1,4 @@
-import json, traceback, logging, six
+import json, traceback, logging, six, django
 
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.template import Context, RequestContext, loader, Template, TemplateDoesNotExist
@@ -13,6 +13,7 @@ from django.forms.models import model_to_dict
 from .auth import secure_signature_cleanup
 
 from .helpers import each, assignkey, parse_request, operation_results, GuruLabsJsonEncoder
+from .helpers.compatability import guru_page_not_found
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError, GuruFormError
 from .errors import operation_error
 from .forms.helpers import validate_form_data
@@ -624,7 +625,8 @@ class GuruApiRestView(GuruApiBaseView):
 		''' Retrieve a model instance encoded as JSON
 		'''
 		try: gobject = self.getObject(objectid, request, vargs=args, vkwargs=kwargs)
-		except self.DoesNotExist as err: return page_not_found(request)
+		except self.DoesNotExist as err:
+			return guru_page_not_found(request, err)
 
 		return HttpResponse(json.dumps(self.getModelJsonData(gobject, request, vargs=args, vkwargs=kwargs),
 			cls=GuruLabsJsonEncoder))
@@ -666,7 +668,7 @@ class GuruApiRestView(GuruApiBaseView):
 		
 		# Unable to retrieve object
 		except self.DoesNotExist as err:
-			return page_not_found(request)
+			return guru_page_not_found(request, err)
 		
 		# Unable to validate form
 		except GuruFormError as err:
@@ -695,7 +697,8 @@ class GuruApiRestView(GuruApiBaseView):
 
 		# Retrieve object
 		try: gobject = self.getObject(objectid, request, vargs=args, vkwargs=kwargs)
-		except self.DoesNotExist: return page_not_found(request)
+		except self.DoesNotExist as err:
+			return guru_page_not_found(request, err)
 
 		# Remove object
 		self.deleteObject(gobject, request=request, vargs=args, vkwargs=kwargs)
