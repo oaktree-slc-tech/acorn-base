@@ -1075,6 +1075,7 @@ GuruLabs.getPaginationData = function(jqxhr) {
 
 GuruLabs.parsePaginationData = function(pcollection, data, pagedata) {
 	if (pagedata) {
+
 		// Trigger 'fetch:paginated' and 'first', 'more', and 'last' pagination signals
 		pcollection.trigger(pcollection.paginated_fetch_signalname, pcollection, data, pagedata);
 		if (_.has(pagedata, GuruLabs.api.pagination.page)) {
@@ -1087,6 +1088,10 @@ GuruLabs.parsePaginationData = function(pcollection, data, pagedata) {
 			//	Check if last page of results
 			if (cpagenum == totalpagenum) pcollection.trigger(pcollection.paginated_fetch_signalname+':last');
 		}
+	} else {
+
+		// No pagedata associated with the request
+		pcollection.trigger(pcollection.paginated_fetch_signalname+':none', pcollection, data, pagedata);
 	}
 }
 
