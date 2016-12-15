@@ -75,7 +75,8 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 		page_next: 'page-next',
 		result_range_start: 'result-range-start',
 		result_range_stop: 'result-range-stop',
-		result_total: 'result-total'
+		result_total: 'result-total',
+		errors: { out_of_bounds: 'result-out-of-bounds' },
 	},
 	xhr_status_abort: 'abort',
 	http: {

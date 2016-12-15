@@ -72,10 +72,15 @@ API_META_OBJECT_DATA_HEADER = 'HTTP_X_OBJECT_DATA'
 API_OBJECT_DATA = 'object-data'
 API_OBJECT_TYPE = 'object-type'
 
+
+# General Error Codes
+API_PARSE_ERROR = 'parse-error'
+
 # API - Error Codes
 API_JSON_PARSE_ERROR = 'error-parse-JSON'
 API_AUTH_ERROR = 'error-authorization'
 API_OP_ERROR = 'error-operation'
+
 
 # API - Update URL Codes
 API_CREATE_URL = 'href-create'
@@ -122,6 +127,11 @@ API_PAGINATION_RESULT_TOTAL = 'result-total'
 API_PAGINATION_PAGE_DEFAULT = 1
 API_PAGINATION_ITEMS_DEFAULT = 10
 
+# API - Pagination Errors
+API_PAGINATION_ERROR_OUT_OF_BOUNDS = 'result-out-of-bounds'
+API_PAGINATION_ERROR_TRANSFORM_FUNCTION = 'invalid-json-transform'
+
+
 # Status Codes
 API_STATUS_CODE = 'status-code'
 STATUS_404 = 404
@@ -144,7 +154,3 @@ HTTP_CONTENT_DISPOSITION_HEADER = 'Content-Disposition'
 HTTP_CONTENT_TYPE_JSON = 'application/json'
 
 HTTP_CONTENT_ATTACHMENT_TEMPLATE = 'attachment; filename=%s'
-
-
-# General Error Codes
-API_PARSE_ERROR = 'parse-error'

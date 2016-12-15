@@ -63,6 +63,12 @@ class GuruValidationError(ValidationError):
 		super(GuruValidationError, self).__init__(*args, **kwargs)
 
 
+class ApiPaginationError(OperationError):
+	''' Error occurred while attempting to create paginated results
+	'''
+	pass
+
+
 class GuruFormError(OperationError):
 	'''	Unable to validate form (used by form validation helpers)
 	'''

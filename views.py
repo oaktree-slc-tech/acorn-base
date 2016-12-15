@@ -14,8 +14,8 @@ from .auth import secure_signature_cleanup
 
 from .helpers import each, assignkey, parse_request, operation_results, GuruLabsJsonEncoder
 from .helpers.compatability import guru_page_not_found
-from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError, GuruFormError
-from .errors import operation_error
+from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError, GuruFormError, \
+	ApiPaginationError, operation_error
 from .forms.helpers import validate_form_data
 
 import guru.apisettings as gapicodes
@@ -91,7 +91,8 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 		@input items (int, default=100): Number of items to include on each page
 	'''
 	if not callable(jsontransform):
-		raise OperationError('jsontransform not a callable function')
+		raise ApiPaginationError('jsontransform not a callable function', 
+			error_code=gapicodes.API_PAGINATION_ERROR_TRANSFORM_FUNCTION)
 	
 	# Create paginator object for managing the loading of items
 	pagemanager = Paginator(queryset, items)
@@ -103,8 +104,8 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 
 	# Verify that the requested page falls within the range of results
 	if not pagenum in pagemanager.page_range:
-		raise OperationError('Requested page, %r, outside of results: %r-%r'
-			% (pagenum, 1, pagemanager.num_pages))
+		emsg = 'Requested page, %r, outside of results: %r-%r' % (pagenum, 1, pagemanager.num_pages)
+		raise ApiPaginationError(emsg, user_message=emsg, error_code=gapicodes.API_PAGINATION_ERROR_OUT_OF_BOUNDS)
 
 	# Generate page and response for requested page
 	page = pagemanager.page(pagenum)
