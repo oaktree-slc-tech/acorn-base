@@ -607,7 +607,7 @@ class GuruApiRestView(GuruApiBaseView):
 			@returns Django model instance
 		'''
 		# Attempt to retrieve cached value from vkwargs
-		if vkwargs.get(self.cache_object_argument_name):
+		if vkwargs and vkwargs.get(self.cache_object_argument_name):
 			return vkwargs.get(self.cache_object_argument_name)
 
 		# Retrieve object from the database
