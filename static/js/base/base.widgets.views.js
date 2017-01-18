@@ -10,6 +10,7 @@ GuruLabs.widgets.api = _.extend(GuruLabs.widgets.api || {}, {
 // Global Variables and Data Structures - Toggle Switch
 GuruLabs.toggleswitch_selector = '.guru-switch, .switch'
 
+
 // Helper Methods
 GuruLabs.toggleswitchFieldnames = function(mform, options) {
 	// 	Return an array of fieldnames from a form.
