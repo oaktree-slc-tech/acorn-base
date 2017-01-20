@@ -20,6 +20,9 @@ class GuruFilterView(View, GuruApiRequestMixin):
 		@property filterform (default=guru.filter.forms.GuruFilterForm, required): 
 			Filter form class which should be used for vaildating and submitting the filter query.
 
+		@property filter_results_limit (int, default=None): Number of results to which the filter
+			should be limited.
+
 		@property response_message (default=None): Callback which can be used to attach messages to
 			the view response. Signature:
 				
@@ -32,6 +35,7 @@ class GuruFilterView(View, GuruApiRequestMixin):
 				dictionary will be added directly to the response dictionary.
 	'''
 	filterform = GuruFilterForm
+	filter_results_limit = None
 
 	response_message = None
 
@@ -71,8 +75,10 @@ class GuruFilterView(View, GuruApiRequestMixin):
 			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
 				method (get, put, post, delete).
 		'''
-		return map(lambda filterresult: self.filterResultJsonData(
-			filterresult, request, vargs=vargs, vkwargs=vkwargs), filterforminstance.execute_filter())
+		return map(
+			lambda filterresult: self.filterResultJsonData(filterresult, request, vargs=vargs, vkwargs=vkwargs),
+			filterforminstance.execute_filter() if self.filter_results_limit is None \
+				else filterforminstance.execute_filter()[:self.filter_results_limit])
 
 	def post(self, request, *args, **kwargs):
 		'''	Proces a filter request
