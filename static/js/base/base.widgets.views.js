@@ -492,6 +492,53 @@ GuruLabs.autocompleteViewSearchSourceFunction = function(searchview, options) {
 }
 
 
+GuruLabs.Views.AutocomleteMixin = {
+	// View mixin which can be used to autocomplete properties and methods to a view
+
+	// @option autocomplete_minLength (int, default=2): Minimum number of characters a user must type before search is triggered
+	// @option autocomplete_maxLength (int, default=5):	Maximum number of characters a user will type before search is triggered
+
+	// Autocomplete options: number of characters a user must type before the search is performed
+	autocomplete_minLength: 2,	// Minimum number of characters a user must type before search is triggered
+	autocomplete_maxLength: 5,	// Maximum number of characters a user will type before search is triggered
+
+	// UI References
+	autocomplete_selector: GuruLabs.autocomplete_selector, // Class name for autocomplete input widget
+	$autocomplete_control: undefined, // Autocomplete input widget
+
+	initAutocompleteOptions: function(options) {
+		options = options || {};
+		_.defaults(options, _.extend({},
+			_.pick(this, 'autocomplete_selector', 'autocomplete_minLength', 'autocomplete_maxLength')));
+
+		this.autocomplete_selector = options.autocomplete_selector;
+		this.autocomplete_minLength = options.autocomplete_minLength;
+		this.autocomplete_maxLength = options.autocomplete_maxLength;
+	},
+
+	initViewAutocomplete: function() {
+		// Initialize autocomplete components for the view
+		this.$autocomplete_control = this.$(this.autocomplete_selector);
+	},
+
+	initAutocompleteWidget: function() {
+		throw new Error('Autocomplete widget initialization must be implemented in view subclasses.');
+	},
+
+	search: function(options) {
+		// Sends search text to the server (triggers 'search' method on Autocomplete jQuery UI widget)
+		//	@option method (str, default='search'): Autocomplete jQuery UI method name
+		//	@option value (str, default=text of autocomplete control): Search text to be sent to server
+		options = options || {};
+		_.defaults(options, {
+			method: 'search',
+			value: this.$autocomplete_control.val() || '',
+		});
+		this.$autocomplete_control.autocomplete(options.method, options.value)
+	},
+}
+
+
 GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	// Autocomplete search manager: Used to remotely query remote values and add
 	// the results to a model related items collection
@@ -518,8 +565,6 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	// @option fieldvalue_searchresult_allfields (bool, default=false): Toggles whether all search result fields should
 	//		be used for initializing field value models
 
-	// @option autocomplete_minLength (int, default=2): Minimum number of characters a user must type before search is triggered
-	// @option autocomplete_maxLength (int, default=5):	Maximum number of characters a user will type before search is triggered
 	// @option autocomplete_source (function, default=GuruLabs.autocompleteViewSearchSourceFunction generated function):
 	//		Source function which should be used with the autocomplete widget
 
@@ -562,7 +607,6 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	searchurl: undefined, // URL where search querries should be sent
 
 	// UI Class Names
-	autocomplete_selector: GuruLabs.autocomplete_selector, // Class name for autocomplete input widget
 	autocomplete_results_selector: '.search-results', // Class name for search results list
 	fieldvalue_list_selector: '.field-values', // Class name for the field values list
 	fieldvalue_selector: '.field-value',	// Class name for individual field values
@@ -570,16 +614,13 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	fieldvalue_selectors: undefined, // Hash of selector strings to pass to field value views
 	fieldvalue_data_attr: 'data-value',	// Element attribute used to specify the field value data
 
-	// Autocomplete options: number of characters a user must type before the search is performed
-	autocomplete_minLength: 2,	// Minimum number of characters a user must type before search is triggered
-	autocomplete_maxLength: 5,	// Maximum number of characters a user will type before search is triggered
-	autocomplete_source: undefined,
-
 	// UI References
-	$autocomplete_control: undefined, // Autocomplete input widget
 	$search_resultslist: undefined, // Autocomplete search results list
 	$fieldvalue_list: undefined, // Related items list
 	$fieldvalue_newitem: undefined, // Blank new field item template, added to the view collection
+
+	// Autocomplete options
+	autocomplete_source: undefined,
 
 	// Error messages and templates
 	errormessage_alreadyselected: '<%= value %> has already been selected',	// Default template to use for error messages
@@ -616,7 +657,6 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		this.model_fieldname = options.model_fieldname || options.fieldname;
 		this.init_autocomplete = options.init_autocomplete;
 		this.form_loaddata = options.form_loaddata;
-		this.autocomplete_selector = options.autocomplete_selector;
 		this.autocomplete_results_selector = options.autocomplete_results_selector;
 		this.fieldvalue_model = options.fieldvalue_model;
 		this.fieldvalue_list_selector = options.fieldvalue_list_selector;
@@ -624,8 +664,6 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		this.fieldvalue_newitem_selector = options.fieldvalue_newitem_selector;
 		this.render_fieldvalue_items_template = options.render_fieldvalue_items_template;
 		this.fieldvalue_searchresult_allfields = options.fieldvalue_searchresult_allfields;
-		this.autocomplete_minLength = options.autocomplete_minLength;
-		this.autocomplete_maxLength = options.autocomplete_maxLength;
 		this.emptylist_selector = options.emptylist_selector;
 		this.searchresult_value_attribute = options.searchresult_value_attribute;
 		this.fieldvalue_selectors = options.fieldvalue_selectors;
@@ -634,6 +672,8 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		// Check for the search URL
 		if (!this.searchurl)
 			throw new Error('AutocompleteSearchManager: search URL not provided to view');
+
+		this.initAutocompleteOptions(options);
 
 		// Compile the default autocomplete_source function
 		_.defaults(options, {
@@ -671,50 +711,9 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 	},
 
 	initView: function() {
-		// Initialize view, create autocomplete search widget
-		var searchmanager = this;
-
-		// UI References
-		this.$autocomplete_control = this.$(this.autocomplete_selector);
-		this.$search_resultslist = this.$(this.autocomplete_results_selector);
-		this.$fieldvalue_list = this.$(this.fieldvalue_list_selector);
-		this.$fieldvalue_newitem = this.$(this.fieldvalue_newitem_selector);
-		this.$emptylist = this.$(this.emptylist_selector);
 		
-		// Initialize jQuery autocomplete widget
-		if (this.$autocomplete_control.length > 0) {
-			this.$autocomplete_control.autocomplete({
-			 	minLength: this.autocomplete_minLength,
-				maxLength: this.autocomplete_maxLength,
-				source: this.autocomplete_source,
-				select: function(event, ui) {
-					if (!_.isUndefined(searchmanager.collection)) {
-						// Check to see if model exists in collection
-						searchmanager.trigger('autocomplete:search:result:select', ui.item);
-					}
-					// Clear the autocomplete control value
-					searchmanager.$autocomplete_control.val(''); return false;
-				},
-				appendTo: searchmanager.$search_resultslist,
-			}).focus(function(){
-				searchmanager.trigger('autocomplete:focus');
-			}).data("ui-autocomplete")._renderItem = function( ul, item) {
-				return $(searchmanager.template_searchitem(item)).prependTo(ul);
-			};
-		} else {
-			throw new Error('Unable to initialize autocomplete control')
-		}
-
-		// Verify that the view initialized correctly (element init of field value views)
-		if (!this.render_fieldvalue_items_template) {
-			if (this.$fieldvalue_newitem.length == 0)
-				throw new Error('AutocompleteSearchManager: Element rendering of field value '
-					+ 'views enabled, but unable to locate the field value new item element.');
-		}
-
-		// Verify that view components exist
-		if (this.$fieldvalue_list.length == 0)
-			throw new Error('AutocompleteSearchManager: field value list is not defined');
+		// Initialize view, create autocomplete search widget
+		this.initAutocompleteWidget();
 
 		if (this.form_loaddata) this.loadFormData();
 
@@ -831,18 +830,6 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		this.emptylistStatusMessage();
 	},
 
-	search: function(options) {
-		// Sends search text to the server (triggers 'search' method on Autocomplete jQuery UI widget)
-		//	@option method (str, default='search'): Autocomplete jQuery UI method name
-		//	@option value (str, default=text of autocomplete control): Search text to be sent to server
-		options = options || {};
-		_.defaults(options, {
-			method: 'search',
-			value: this.$autocomplete_control.val() || '',
-		});
-		this.$autocomplete_control.autocomplete(options.method, options.value)
-	},
-
 	emptylistStatusMessage: function() {
 		if (this.collection.length == 0) this.trigger('autocomplete:collection:empty');
 		if (this.$emptylist.length > 0) {
@@ -850,6 +837,55 @@ GuruLabs.Views.AutocompleteSearchManager = GuruLabs.Views.BaseView.extend({
 		}
 	},
 
+});
+_.extend(GuruLabs.Views.AutocompleteSearchManager.prototype, GuruLabs.Views.AutocomleteMixin, {
+	
+	initAutocompleteWidget: function() {
+		// Initialize autocomplete widget for search manager
+		var searchmanager = this;
+
+		// UI References
+		this.initViewAutocomplete();
+		this.$search_resultslist = this.$(this.autocomplete_results_selector);
+		this.$fieldvalue_list = this.$(this.fieldvalue_list_selector);
+		this.$fieldvalue_newitem = this.$(this.fieldvalue_newitem_selector);
+		this.$emptylist = this.$(this.emptylist_selector);
+		
+		// Initialize jQuery autocomplete widget
+		if (this.$autocomplete_control.length > 0) {
+			this.$autocomplete_control.autocomplete({
+			 	minLength: this.autocomplete_minLength,
+				maxLength: this.autocomplete_maxLength,
+				source: this.autocomplete_source,
+				select: function(event, ui) {
+					if (!_.isUndefined(searchmanager.collection)) {
+						// Check to see if model exists in collection
+						searchmanager.trigger('autocomplete:search:result:select', ui.item);
+					}
+					// Clear the autocomplete control value
+					searchmanager.$autocomplete_control.val(''); return false;
+				},
+				appendTo: searchmanager.$search_resultslist,
+			}).focus(function(){
+				searchmanager.trigger('autocomplete:focus');
+			}).data("ui-autocomplete")._renderItem = function( ul, item) {
+				return $(searchmanager.template_searchitem(item)).prependTo(ul);
+			};
+		} else {
+			throw new Error('Unable to initialize autocomplete control')
+		}
+
+		// Verify that the view initialized correctly (element init of field value views)
+		if (!this.render_fieldvalue_items_template) {
+			if (this.$fieldvalue_newitem.length == 0)
+				throw new Error('AutocompleteSearchManager: Element rendering of field value '
+					+ 'views enabled, but unable to locate the field value new item element.');
+		}
+
+		// Verify that view components exist
+		if (this.$fieldvalue_list.length == 0)
+			throw new Error('AutocompleteSearchManager: field value list is not defined');
+	}
 });
 
 
