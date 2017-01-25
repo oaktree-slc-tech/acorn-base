@@ -514,7 +514,7 @@ GuruLabs.forwardSignalsToContainer = function(gobject, container, signals, optio
 	//	Forward view signals to a container. View signals are forwarded by binding a listener
 	//	to the signal, which then triggers the same signal (with the same arguments) on the container.
 	
-	//	@input view (Backbone.object): Object from which the signals originate
+	//	@input gobject (Backbone.object): Object from which the signals originate
 	//	@input container (Backbone.object): Object to where the signals should be forwarded
 	//	@input signals (array): Array of signals which should be forwarded
 
