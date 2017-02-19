@@ -464,6 +464,31 @@ GuruLabs.getJSON = function(options) {
 }
 
 
+GuruLabs.initWebWorker = function(options) {
+	// 	Initialize and retrieve a web worker. The script is retrieved via an XMLHttpRequest.
+
+	//	@input options (object): Options hash
+	//	@input url (str, required): URL from which the worker should be retrieved.
+	//	@callback ready (function): Function to be invoked after the remote worker script has been
+	//		retrieved. Signature:
+	//		@input worker (WebWorker): Initialized web worker instance
+	options = options || {};
+	_.defaults(options, { method: 'get', async: true });
+	if (!options.url)
+		throw new Error('Unable to retrieve web worker script, invalid URL');
+	if (!_.isFunction(options.ready))
+		throw new Error('Unable to retrieve web worker script, invalid ready function');
+
+	var oReq = new XMLHttpRequest();
+	oReq.addEventListener('load', function() {
+		var worker = new Worker(window.URL.createObjectURL(new Blob([this.responseText])));
+		options.ready(worker);
+	}, oReq);
+	oReq.open(options.method, options.url, options.async);
+	oReq.send();
+}
+
+
 GuruLabs.titleCase = function(istr) {
 	// Convert a string to title case: "A tale of two cities" -> "A Tale of Two Cities"
 	//	@input istr (str): String to convert to proper case
