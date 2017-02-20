@@ -321,6 +321,28 @@ GuruLabs.template_keyvalues_string = _.template(
 	'<% _.each(object, function(val, key){ %><%= key %>=<%= val %>,<% }) %>');
 
 
+GuruLabs.resourceFullUrl = function(resource) {
+	// Determine if the resource URL is a full URL include protocol, network location, and path.
+	// If not, add the protocol and scheme data from the currently loaded resource.
+
+	//	@input resource (str): Resource to which the network connection and other information
+	//		should be added
+	//	@returns full connection URL
+
+	var urlparts = GuruLabs.parseUri(resource);
+
+	// Complete base URL
+	if (urlparts.protocol && urlparts.host) return resource;
+
+	// Add protocol, domain, and port from href
+	var chost_urlparts = GuruLabs.parseUri(window.location.href);
+	var chost_netloc = chost_urlparts.host && chost_urlparts.port 
+		? chost_urlparts.host + ':' + chost_urlparts.port : chost_urlparts.host;
+	
+	return chost_urlparts.protocol + '://' + chost_netloc + resource;
+}
+
+
 // Base - Views
 
 GuruLabs.Views.BaseView = Backbone.View.extend({
