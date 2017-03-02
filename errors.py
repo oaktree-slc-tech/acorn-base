@@ -1,5 +1,5 @@
 #! RLabs Errors and Warnings
-import json, traceback, logging, six
+import sys, json, traceback, logging, six
 from django.forms import ValidationError
 from django.http import HttpResponse, HttpResponseBadRequest
 
@@ -121,3 +121,16 @@ def operation_error(err, response, err_traceback=None):
         return HttpResponse(content=json.dumps(response), status=err.http_code)
     # Generic bad request response code
     return HttpResponseBadRequest(json.dumps(response))
+
+
+def reraise_exception(err, errmsg):
+	'''	Re-raise an existing error with a new error message
+
+		@input err (Exception instance)
+		@input errmsg (str): New error message to be attached to the exception instance
+	'''
+	# Insert the new error message
+	if not getattr(err, 'args', None):
+		err.args = ('',)
+	err.args = (errmsg,)+err.args[1:]
+	raise err

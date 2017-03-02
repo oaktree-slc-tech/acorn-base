@@ -135,6 +135,8 @@ API_PAGINATION_ERROR_TRANSFORM_FUNCTION = 'invalid-json-transform'
 # Status Codes
 API_STATUS_CODE = 'status-code'
 STATUS_404 = 404
+STATUS_401 = 401
+STATUS_403 = 403
 
 API_SERVER_RESPONSE = 'server-response'
 API_SERVER_URL = 'href'
