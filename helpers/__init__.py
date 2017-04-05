@@ -32,6 +32,7 @@ from .utils.conversion import POSITIVE, str2bool, decimal2hexstr, int2str, \
 	kb2byte, byte2kb, mb2byte, byte2mb, gb2byte, byte2gb
 from .utils.decorators import classproperty
 from .utils.urls import build_url
+from .utils.serialization import GuruLabsBaseJsonEncoder
 
 from .conversion import  unixtimestamp, convert2int, datetime2str, str2datetime, str2date
 
@@ -133,21 +134,11 @@ def encode_request_META_keyname(keyname, prefix='HTTP_'):
 
 # Helper methods for encoding JSON (encodes datetimes)
 
-class GuruLabsJsonEncoder(json.JSONEncoder):
+class GuruLabsJsonEncoder(GuruLabsBaseJsonEncoder):
 	'''	Expanded JSON encoder that offers support for both date time objects and decimal values.
 		Date time objects are converted to ISO8601 strings. Decimals are converted to floats.
 	'''
-
 	datetime_format = gsetting('DATESTRING_FORMAT', None) or gapicodes.DATESTRING_FORMAT
-
-	def default(self, obj):
-		''' Encode datetime objects to a string representation
-		'''
-		if isinstance(obj, (datetime.datetime, datetime.date)):
-			return datetime2str(obj, self.datetime_format)
-		elif isinstance(obj, Decimal): return float(obj)
-
-		return super(GuruLabsJsonEncoder, self).default(obj)
 
 
 # Helper methods for testing
