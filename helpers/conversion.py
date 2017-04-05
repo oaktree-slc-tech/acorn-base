@@ -4,6 +4,7 @@ from .. import apisettings as gapicodes
 from ..errors import OperationError
 
 from .base import gsetting
+from .utils.serialization import datetime2str as datetime2str_base
 
 logger = logging.getLogger(__name__)
 
@@ -50,12 +51,8 @@ def datetime2str(dateobject, datetime_format=None):
 		@input dateboject (datetime.datetime): Datetime object to be converted to string
 	'''
 	# Date/time format
-	if not datetime_format:
-		datetime_format = gsetting('DATESTRING_FORMAT', None) if gsetting('DATETIME_FORMAT', None) \
-			else gapicodes.DATESTRING_FORMAT
-	if isinstance(dateobject, (datetime.datetime, datetime.date)):
-		return dateobject.strftime(datetime_format)
-	raise TypeError('Unable to convert dateboject to string, wrong type')
+	return datetime2str_base(
+		dateobject, datetime_format or gsetting('DATESTRING_FORMAT') or gapicodes.DATESTRING_FORMAT)
 
 
 def str2datetime(datestr, datetime_format=None):
