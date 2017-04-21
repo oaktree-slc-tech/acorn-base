@@ -931,15 +931,22 @@ GuruLabs.Collections.GuruCoreModelCollection = Backbone.Collection.extend({
 	//  Collection which serves as the foundation for the BaseModel and ApplicationModel
 	//	collections. Child models should inherit from either BaseModel or Application model.
 
+	//	@signal 'clear:prep': Triggered at the beginning of a clear operation, prior to
+	//		models being retired.
+	//	@signal 'clear:success': Triggered at the end of a clear operation, after all models
+	//		in the collection have been retired.
+
 	json_output_type: GuruLabs.Collections.output_type_full,
 	json_full_changed_models: false,
 
 	clear: function() {
 		// Remove all models from the collection after calling retire
+		this.trigger('clear:prep');
 		this.each(function(lmodel) {
 			if (!_.isUndefined(lmodel)) lmodel.retire();
 		});
 		if (this.length > 0) this.reset();
+		this.trigger('clear:success');
 	},
 
 	toJSON: function(options) {
