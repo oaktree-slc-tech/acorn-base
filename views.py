@@ -1,4 +1,5 @@
 import json, traceback, logging, six, django
+from collections import namedtuple
 
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.template import Context, RequestContext, loader, Template, TemplateDoesNotExist
@@ -23,6 +24,11 @@ import guru.apisettings as gapicodes
 logger = logging.getLogger(__name__)
 
 
+# View helper structures: pagination
+
+RequestPaginationComponents = namedtuple('RequestPaginationComponents', ('page', 'items'))
+
+
 PAGINATION_COMPONENTS = {
 	'page_number': gapicodes.API_PAGINATION_PAGE,
 	'page_num_results': gapicodes.API_PAGINATION_PAGE_NUM_RESULTS,
@@ -37,7 +43,30 @@ PAGINATION_COMPONENTS = {
 PAGINATION_PARAMETERS = dict((val, key) for key, val in six.iteritems(PAGINATION_COMPONENTS))
 
 
-# View helper methods
+# View helper methods: pagination
+
+def request_pagination_components(request, 
+		pagination_page_query_parameter_name, pagination_page_default,
+		pagination_items_query_parameter_name, pagination_items_default):
+	'''	Retrieve the pagination components (page, items) from the request querystring parameters
+
+		@input pagination_page_query_parameter_name (str): Name of the query string parameter from which
+			pagination should be taken.
+		@input pagination_page_default (int or str): Page number to be used by default if the
+			the querystring does not specify the page.
+		@input pagination_items_query_parameter_name (str): Name of the query string parameter from
+			which the number of desired items should be taken for the request.
+		@input pagination_items_default (int or str): Default number of items to be used if the 
+			querystring does not specify the number of items.
+
+		@returns RequestPaginationComponents: page (int), items (int)
+	'''
+	# Retrieve page and items parameters from the request
+	page = int(request.GET.get(pagination_page_query_parameter_name, pagination_page_default))
+	items = int(request.GET.get(pagination_items_query_parameter_name, pagination_items_default))
+
+	return RequestPaginationComponents(page, items)
+
 
 def pagination_data(pagedata, page_number=None, page_num_results=None, page_first=None,
 		page_last=None, result_total=None, result_range_start=None, result_range_stop=None,
@@ -149,7 +178,7 @@ def object_lookup(request, lookupQuery=None, objectData=None, response=None, **k
 
 
 class GuruApiRequestMixin(object):
-	'''	Mixin used to add properties for retrieving 
+	'''	Mixin used to add properties for retrieving object JSON and file data from Django requests
 	'''
 	def getRequestJsonData(self, request, vargs=None, vkwargs=None):
 		''' Retrieve JSON API data from an HTTP request body
@@ -178,13 +207,9 @@ class GuruApiRequestMixin(object):
 		return request.FILES
 
 
-class GuruApiCoreView(View, GuruApiRequestMixin):
-	'''	Core class used for RLabs API views. Provides convenience methods for retrieving
-		objects and serializing data in a uniform fashion. The core class is the ancestor
-		for all Guru Labs API views.
-
-		For views which will validate data using Guru model forms use the GuruApiBaseView
-		as a parent class.
+class GuruApiObjectMixin(object):
+	'''	Mixin used to add propertis and methods for serializing Django models to a format compatible with the
+		Guru Labs API.
 
 		@property model: Model class associated with the view
 
@@ -194,11 +219,93 @@ class GuruApiCoreView(View, GuruApiRequestMixin):
 		@model_objectid_fieldname (str, default='id'): Field name which should be used
 			when serializing objects to JSON.
 	'''
-
 	model = None
 	model_objectid_fieldname = 'pk'
 	response_objectid_fieldname = 'id'
+	
+	def getModelJsonData(self, instance, request, vargs=None, vkwargs=None):
+		'''	Convert model instance data to JSON (dictionary)
 
+			@input instance (model instance or None): Model instance for which the data should be converted.
+			@input request (Django requst): Request object
+			@input vargs (tuple, default=None): List of arguments provided to the view processing method
+				(get, put, post, delete).
+			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
+				method (get, put, post, delete).
+		'''
+		return model_to_dict(instance) if instance else {}
+
+
+
+class GuruApiGroupPaginationMixin(object):
+	'''	Mixion used to add properties and methods for retrieving paginated API results
+	'''
+	pagination_page_query_parameter_name = gapicodes.API_PAGINATION_PAGE
+	pagination_page_default = gapicodes.API_PAGINATION_PAGE_DEFAULT
+	pagination_items_query_parameter_name = gapicodes.API_PAGINATION_ITEMS
+	pagination_items_default = gapicodes.API_PAGINATION_ITEMS_DEFAULT
+
+
+class GuruApiGroupObjectMixin(GuruApiGroupPaginationMixin):
+	'''	Mixin used to add properties and methods for retrieving groups of Django models and serializing the results
+		to a format compatible with the Guru Labs API. The mixin is intended to be used with GuruApiCoreView
+		subclasses and requires that a getObjectManager and getModelJsonData be implemented on the view class to which
+		it is added.
+
+		GET: Retrieve a paginated list of existing model instances
+	'''
+
+	def initGroupObjectFeatures(self):
+		'''	Ensure that required components for the mixin are available and initialize properties
+		'''
+		if not callable(getattr(self, 'getObjectManager', None)):
+			raise ConfigurationError('Unable to initialize API group object features, no '
+				+ 'getObjectManager method available. This must be implemented on the view class.')
+		if not callable(getattr(self, 'getModelJsonData', None)):
+			raise ConfigurationError('Unable to initialize API group object features, no '
+				+ 'getModelJsonData method available. This must be implemented on the view class.')
+
+	def getQueryset(self, request=None, vargs=None, vkwargs=None):
+		'''	Retrieve the queryset for the model managed for the view
+		'''
+		return self.getObjectManager(request=request, vargs=vargs, vkwargs=vkwargs).all()
+
+	def getModelJsonData(self, instance, request, vargs=None, vkwargs=None):
+		'''	Convert model instance data to JSON (dictionary)
+
+			@input instance (model instance or None): Model instance for which the data should be converted.
+			@input request (Django requst): Request object
+			@input vargs (tuple, default=None): List of arguments provided to the view processing method
+				(get, put, post, delete).
+			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
+				method (get, put, post, delete).
+		'''
+		data = super(GuruApiObjectManagementView, self).getModelJsonData(instance, request, vargs=vargs, vkwargs=vkwargs)
+		if instance and request.method == 'GET':
+			data[instance._meta.pk.name] = instance.pk
+
+		return data
+
+	def get(self, request, *args, **kwargs):
+		'''	Provide paginated results of existing model instances
+		'''
+		# Retrieve page and items parameters from the request
+		page, items = request_pagination_components(request, 
+			self.pagination_page_query_parameter_name, self.pagination_page_default,
+			self.pagination_items_query_parameter_name, self.pagination_items_default)
+		
+		return paginated_api_results(lambda gobject: self.getModelJsonData(gobject, request, vargs=args, vkwargs=kwargs), 
+			self.getQueryset(request=request, vargs=args, vkwargs=kwargs), page, items)
+
+
+class GuruApiCoreView(View, GuruApiObjectMixin, GuruApiRequestMixin):
+	'''	Core class used for RLabs API views. Provides convenience methods for retrieving
+		objects and serializing data in a uniform fashion. The core class is the ancestor
+		for all Guru Labs API views.
+
+		For views which will validate data using Guru model forms use the GuruApiBaseView
+		as a parent class.
+	'''
 	def __init__(self, *args, **kwargs):
 		super(GuruApiCoreView, self).__init__(*args, **kwargs)
 		if not self.model:
@@ -226,18 +333,6 @@ class GuruApiCoreView(View, GuruApiRequestMixin):
 			@returns Django model instance
 		'''
 		return self.getObjectManager(request, vargs, vkwargs).get(**{ self.model_objectid_fieldname : objectid })
-
-	def getModelJsonData(self, instance, request, vargs=None, vkwargs=None):
-		'''	Convert model instance data to JSON (dictionary)
-
-			@input instance (model instance or None): Model instance for which the data should be converted.
-			@input request (Django requst): Request object
-			@input vargs (tuple, default=None): List of arguments provided to the view processing method
-				(get, put, post, delete).
-			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
-				method (get, put, post, delete).
-		'''
-		return model_to_dict(instance) if instance else {}
 
 
 class GuruApiBaseView(GuruApiCoreView):
@@ -437,7 +532,6 @@ class GuruApiCreateView(GuruApiBaseView):
 
 		POST : Create a new model instance.
 	'''
-
 	property_url_apiupdate = 'url_apiupdate'
 	property_url_admin_apiupdate = 'url_admin_apiupdate'
 
@@ -520,47 +614,18 @@ class GuruApiCreateView(GuruApiBaseView):
 		return operation_results(response, gapicodes.API_FAIL, badrequest=True)
 
 
-class GuruApiObjectManagementView(GuruApiCreateView):
+class GuruApiObjectManagementView(GuruApiGroupObjectMixin, GuruApiCreateView):
 	'''	API view class which can be used to list existing instances and create new instances 
 		of model data (inherits from GuruApiCreateView).
 
 		POST: Create a new instance of a model
 		GET: Retrieve a paginated list of existing model instances
 	'''
-	pagination_page_query_parameter_name = gapicodes.API_PAGINATION_PAGE
-	pagination_page_default = gapicodes.API_PAGINATION_PAGE_DEFAULT
-	pagination_items_query_parameter_name = gapicodes.API_PAGINATION_ITEMS
-	pagination_items_default = gapicodes.API_PAGINATION_ITEMS_DEFAULT
-
-	def getQueryset(self, request=None, vargs=None, vkwargs=None):
-		'''	Retrieve the queryset for the model managed for the view
+	def __init__(self, *args, **kwargs):
+		'''	Initialize the grou API object management view
 		'''
-		return self.getObjectManager(request=request, vargs=vargs, vkwargs=vkwargs).all()
-
-	def getModelJsonData(self, instance, request, vargs=None, vkwargs=None):
-		'''	Convert model instance data to JSON (dictionary)
-
-			@input instance (model instance or None): Model instance for which the data should be converted.
-			@input request (Django requst): Request object
-			@input vargs (tuple, default=None): List of arguments provided to the view processing method
-				(get, put, post, delete).
-			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
-				method (get, put, post, delete).
-		'''
-		data = super(GuruApiObjectManagementView, self).getModelJsonData(instance, request, vargs=vargs, vkwargs=vkwargs)
-		if instance and request.method == 'GET':
-			data[instance._meta.pk.name] = instance.pk
-
-		return data
-
-	def get(self, request, *args, **kwargs):
-		'''	Provide paginated results of existing model instances
-		'''
-		# Retrieve page and items parameters from the request
-		page = int(request.GET.get(self.pagination_page_query_parameter_name, self.pagination_page_default))
-		items = int(request.GET.get(self.pagination_items_query_parameter_name, self.pagination_items_default))
-		return paginated_api_results(lambda gobject: self.getModelJsonData(gobject, request, vargs=args, vkwargs=kwargs), 
-			self.getQueryset(request=request, vargs=args, vkwargs=kwargs), page, items)
+		super(GuruApiObjectManagementView, self).__init__(*args, **kwargs)
+		self.initGroupObjectFeatures()
 
 
 class GuruApiRestView(GuruApiBaseView):

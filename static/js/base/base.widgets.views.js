@@ -1,7 +1,7 @@
 // Backbone.js classes used for managing Guru Labs jQuery UI widgets
 GuruLabs.widgets = GuruLabs.widgets || {};
 GuruLabs.widgets.api = _.extend(GuruLabs.widgets.api || {}, {
-	searchurl: 'href-search',
+	searchurl: GuruLabs.api.searchurl,
 	attr_model_fieldname: GuruLabs.api.attr_model_fieldname,
 });
 
