@@ -436,6 +436,10 @@ GuruLabs.autocompleteViewSearchSourceFunction = function(searchview, options) {
 	// Compile an autocomplete `source` function compatible with GuruLabs autocomplete
 	// search views
 
+	// 	@option url (str or function): URL to which the request should be sent. May either be a URL string
+	//		or a callable function. If a callable function, it should accept an input, the term entered
+	//		into the autocomplete widget.
+	
 	//	@option serialize_data (function, default=JSON.stringify(term), required): Function used
 	//		to serialize the search term prior to sending it to the server. Sinature:
 	//		@input term (object): Search term as taken from the autocomplete search widget
@@ -444,12 +448,20 @@ GuruLabs.autocompleteViewSearchSourceFunction = function(searchview, options) {
 	//		can be used to sanitize search results before passing them for rendering
 	//		@input data (object): Response from the server
 	//		@returns array of JSON objects: Desired search results ready for rendering
+	
 	//	@option signalname (str, default='autocomplete:search'): Signalname to be used for the response and results
 	//		signal (see below for more details)
-	//	@option signal_response (bool, default=true): Trigger a signal with the full server response
+	
+	//	@option signal_response (bool, default=true): Trigger a signal with the full server response. The signal
+	//		includes both the sever response data and the autocomplete response function.
 	//	@option signal_results (bool, default=true): Trigger a signal with the server results (parsed via parse_results)
 	//	@option autocomplete_response (bool, default=true): Pass the results to the autocomplete search widget
-	//		for display.
+	//		for display. When true, the autocomplete response function will be called with the results
+	//		returned from options.parse_results. (See above for more detail.)
+
+	//	@option search_minLength (int, default=0): Requires that the search term be at least the minimum specified
+	//		length in order to trigger a data exchange with the server.
+	//	@option signal_empty_search (bool, default=false): Trigger a signal if the search term is empty.
 
 	//	@signal {{ signalname }}:response `data` (object): Signal emitted from view when a response is successfully
 	//		returned from the server. The data object contains the JSON serialized version of the server
@@ -457,6 +469,8 @@ GuruLabs.autocompleteViewSearchSourceFunction = function(searchview, options) {
 	//	@ignal {{ signalname }}:results `results` (array of objects): Signal emitted from view when a response is
 	//		successfully returned from the server and the results have been parsed. The results object
 	//		contains the results after having been parsed by parse_results.
+	//	@signal {{ signalname }}:search:empty: Signal emitted from view when an empty search term is passed
+	//		to the source function. (Only enabled when options.signal_empty_search is true.)
 
 	options = options || {};
 	_.defaults(options, {
@@ -466,6 +480,8 @@ GuruLabs.autocompleteViewSearchSourceFunction = function(searchview, options) {
 		signal_response: true,
 		signal_results: true,
 		autocomplete_response: true,
+		search_minLength: 0,
+		signal_empty_search: false,
 	});
 
 	// Validate required components of the callback
@@ -476,18 +492,40 @@ GuruLabs.autocompleteViewSearchSourceFunction = function(searchview, options) {
 	if (!_.isFunction(options.parse_results))
 		throw new Error('Unable to create source function, parse_results is not a callable function');
 
+	// Compile Autocomplete source function
 	return function(term, response) {
-		GuruLabs.postJSON({
-			url: options.url,
-			data: options.serialize_data(term),
-			success: function(data) {
-				// Trigger response signal
-				if (options.signal_response) searchview.trigger(options.signalname+':response', data);
-				var sresults = options.parse_results(data);
-				if (options.signal_results) searchview.trigger(options.signalname+':results', sresults);
-				if (options.autocomplete_response) response(sresults);
-			}
-		});
+		// 	@input term: search term from autocopmlete widget
+		// 	@input response (function): response function from autocomplete function, invoked
+		//		when options.autocomplete_response is true.
+		term = term || { term: '' };
+
+		// Trigger signal if the search from the autocomplete widget is empty
+		if (options.signal_empty_search && term.term.length == 0)
+			searchview.trigger(options.signalname+':empty');
+
+		// Trigger search if the search term is longer than the specified minimum length
+		if (term.term.length >= options.search_minLength) {
+
+			GuruLabs.postJSON({
+				url: _.isFunction(options.url) ? options.url(term) : options.url,
+				data: options.serialize_data(term),
+				success: function(data) {
+					
+					// Trigger response signal
+					if (options.signal_response)
+						searchview.trigger(options.signalname+':response', data, response);
+
+					// Parse results, trigger results signal
+					var sresults = options.parse_results(data);
+					if (options.signal_results)
+						searchview.trigger(options.signalname+':results', sresults);
+					
+					// Pass results to autocomplete response function
+					if (options.autocomplete_response) response(sresults);
+				}
+			});
+
+		}
 	}
 }
 
