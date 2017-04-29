@@ -515,6 +515,7 @@ GuruLabs.parseUri = function(str) {
 	return uri;
 };
 
+
 GuruLabs.parseUri.options = {
 	strictMode: false,
 	key: ["source","protocol","authority","userInfo","user","password","host","port","relative","path","directory","file","query","anchor"],
@@ -527,6 +528,40 @@ GuruLabs.parseUri.options = {
 		loose:  /^(?:(?![^:@]+:[^:@\/]*@)([^:\/?#.]+):)?(?:\/\/)?((?:(([^:@]*)(?::([^:@]*))?)?@)?([^:\/?#]*)(?::(\d*))?)(((\/(?:[^?#](?![^?#\/]*\.[^?#\/.]+(?:[?#]|$)))*\/?)?([^?#\/]*))(?:\?([^#]*))?(?:#(.*))?)/
 	}
 };
+
+
+GuruLabs.path = _.extend(GuruLabs.path || {}, {
+	join: function(/* path segments */) {
+		// Join a set of path segments into a complete path
+
+		// Split the inputs into a list of path commands.
+		var parts = [];
+		for (var i = 0, l = arguments.length; i < l; i++) {
+			parts = parts.concat(arguments[i].split("/"));
+		}
+		// Interpret the path commands to get the new resolved path.
+		var newParts = [];
+		for (i = 0, l = parts.length; i < l; i++) {
+			var part = parts[i];
+			// Remove leading and trailing slashes
+			// Also remove "." segments
+			if (!part || part === ".") continue;
+			// Interpret ".." to pop the last segment
+			if (part === "..") newParts.pop();
+			// Push new path segments.
+			else newParts.push(part);
+		}
+		// Preserve the initial slash if there was one.
+		if (parts[0] === "") newParts.unshift("");
+		// Turn back into a single string path.
+		return newParts.join("/") || (newParts.length ? "/" : ".");
+	}, 
+	dirname: function(path) {
+		// Retrieve the directory name of a path. Trailing slashes are ignored.
+		// Leading slash is preserved.
+		return GuruLabs.path.join(path, "..");
+	}
+});
 
 
 // Base - Models and Collections
