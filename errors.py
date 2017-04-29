@@ -22,7 +22,7 @@ class OperationError(Exception):
 	'''
 	def __init__(self, message, error_code=None, user_message=None, 
 			http_code=None, details=None, *args, **kwargs):
-		super(Exception, self).__init__(message, *args, **kwargs)
+		super(OperationError, self).__init__(message, *args, **kwargs)
 		self.error_code = error_code
 		self.user_message = user_message
 		self.http_code = http_code
