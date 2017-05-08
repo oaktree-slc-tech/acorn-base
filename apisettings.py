@@ -60,7 +60,10 @@ API_COMPLETE = 'complete'			# Completed State: Indeterminate State
 API_PENDING = 'pending'	
 API_OP_CANCELED = 'canceled'		# Completed State: Canceled
 API_OP_RETRY = 'retry'				# Completed State: Retry
-API_UNDEFINE = 'undefine'
+
+# Object Update Codes
+API_UNDEFINE = 'undefine'				# Update property (deprecated). When true, object is removed and redefined.
+API_UPDATE_INPLACE = 'update-inplace'	# Update property: attempt to modify properties without removing and redefining
 
 # API - Operation Codes
 API_CLIENT_ID = 'cid'
