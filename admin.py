@@ -12,7 +12,7 @@ from django.core.urlresolvers import reverse
 from django.views.decorators.cache import never_cache
 from django.views.defaults import permission_denied, page_not_found, server_error
 
-from django.shortcuts import render_to_response
+from django.shortcuts import render, render_to_response
 from django.template import RequestContext
 
 from secure.helpers import api_request
@@ -141,8 +141,7 @@ class GuruModelAdmin(GuruTokenModelAdminMixin, admin.ModelAdmin):
 				'changeform_list_display' : form_listheaders,
 			})
 		
-		return render_to_response(self.object_changeform if changeform else self.objectrow_template, 
-			fcontext, context_instance=RequestContext(request))
+		return render(request, self.object_changeform if changeform else self.objectrow_template, fcontext)
 
 	def admin_change_url(self, object):
 		return reverse(
