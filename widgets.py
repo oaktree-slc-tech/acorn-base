@@ -4,6 +4,8 @@ import logging
 from django import forms
 from django.conf import settings
 from django.utils.safestring import mark_safe
+from django.utils.encoding import force_text
+from django.utils.html import format_html
 
 from django.core.urlresolvers import reverse, NoReverseMatch
 
@@ -121,6 +123,37 @@ AUTOCOMPLETE_FIELDVALUE_BASE = '''<li data-value=%(autocomplete_option_value)s c
 	+ '''<a class="%(autocomplete_option_remove_class)s" href="#"></a></li>\n'''
 
 
+def legacy_render_option(field_instance, selected_choices, option_value, option_label, 
+		option_python_template='<option value="{}"{}>{}</option>'):
+	'''	Django 1.11 introduced a new API for rendering custom widgets based on Django templates.
+		This method is used by several Widget subclasses to handle changes in the API while rendering
+		options for widgets based on HTML Selects. Over time, these subclasses should be re-written 
+		to make use of the behavior of the new API.
+
+		@input field_instance: Field instance being rendered
+		@input selected_choices: Choice values to be rendered
+		@input option_value: Value for the option being rendered
+		@input option_label: Label for the option being rendered
+	'''
+	if option_value is None:
+		option_value = ''
+
+	option_value = force_text(option_value)
+
+	if option_value in selected_choices:
+		selected_html = mark_safe(' selected="selected"')
+		
+		if not field_instance.allow_multiple_selected:
+			
+			# Only allow for a single selection.
+			selected_choices.remove(option_value)
+	else:
+		selected_html = ''
+
+	return format_html(option_python_template, option_value, selected_html, force_text(option_label))
+
+
+
 class AutocompleteSearch(forms.CheckboxSelectMultiple):
 	'''	Widget which can be used to render an autocomplete search box and options
 
@@ -226,10 +259,21 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 		else: option_choices = self.choices.queryset
 		return dict((optionmodel.pk, str(optionmodel)) for optionmodel in option_choices)
 
+	def render_option(self, selected_choices, option_value, option_label):
+		'''	Render the autocomplete search field option
+		'''
+		return legacy_render_option(self, selected_choices, option_value, option_label)
+
 	def render(self, *args, **kwargs):
+		'''	Render the autocomplete Search field name and value
+		'''
+		# Retrieve autocomplete field name and field values
+		if args:
+			fname, fvalues = args
+		else:
+			fname, fvalues = kwargs.get('name'), kwargs.get('value')
 		
-		# Autocomplete attributes
-		fname, fvalues = args
+		# Provide a viable default set of values
 		if not fvalues: fvalues = []
 		attrs = kwargs.get('attrs', {})
 		attrs['name'] = fname
@@ -244,6 +288,7 @@ class AutocompleteSearch(forms.CheckboxSelectMultiple):
 			if fvalue in foptions.keys():
 				fselections.append(self.autocomplete_fieldvalue_template \
 					% self.autocomplete_fieldvalue_context(fvalue, foptions[fvalue]))
+		
 		# Render a blank placeholder to be used by the frontend client
 		if self.include_empty_option:
 			fselections.append(self.autocomplete_fieldvalue_template \
