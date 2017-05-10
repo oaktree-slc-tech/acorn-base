@@ -2,7 +2,7 @@ import json, sys, datetime, traceback, logging
 from django.conf import settings
 from django import forms
 from django.contrib import admin
-from django.conf.urls import patterns, include, url
+from django.conf.urls import include, url
 from django.http import HttpResponse, HttpResponseBadRequest
 
 from django.db.models import Q
@@ -85,14 +85,14 @@ class GuruModelAdmin(GuruTokenModelAdminMixin, admin.ModelAdmin):
 
 	def get_urls(self):
 		urls = super(GuruModelAdmin, self).get_urls()
-		guru_urls = patterns('',
+		guru_urls = [
 			url(r'^(?P<objectid>.+)/admin/managementform/$', 
 				self.admin_site.admin_view(never_cache(self.objectManagementForm)),
 				name='%s-%s-object-changeform' % self.app_model_labels),
 			url(r'^(?P<objectid>.+)/admin/objectrow/$', 
 				self.admin_site.admin_view(never_cache(self.objectRowHtml)),
 				name='%s-%s-objectrow' % self.app_model_labels),
-		)
+		]
 		return guru_urls + urls
 
 	def objectManagementForm(self, request, objectid):
@@ -171,11 +171,11 @@ class SearchModelAdmin(GuruModelAdmin):
 				{"term" : "Example search term"}
 				URL name: {{ appname }}-{{ modelname }}-lookup
 		'''
-		return patterns('',
+		return [
 			url(r'^search/json/$',
 				self.admin_site.admin_view(self.objectLookup),
 				name='%s-%s-lookup' % self.app_model_labels),
-		)
+		]
 
 	def objectLookupQuery(self, search_terms):
 		raise OperationError('Object search query undefined',
@@ -228,7 +228,7 @@ class RestModelAdmin(GuruModelAdmin):
 		return modeladmin_readonly_fields(self, request)
 
 	def restUrls(self):
-		return patterns('',
+		return [
 			
 			# Create new objects
 			url(r'^api/$',
@@ -248,7 +248,7 @@ class RestModelAdmin(GuruModelAdmin):
 					get_modelform=self.get_form,
 					rest_readonly_fields=self.rest_readonly_fields)),
 				name='%s-%s-apiupdate' % self.app_model_labels),
-		)
+		]
 
 	def get_urls(self):
 		urls = super(RestModelAdmin, self).get_urls()
