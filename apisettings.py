@@ -159,3 +159,11 @@ HTTP_CONTENT_DISPOSITION_HEADER = 'Content-Disposition'
 HTTP_CONTENT_TYPE_JSON = 'application/json'
 
 HTTP_CONTENT_ATTACHMENT_TEMPLATE = 'attachment; filename=%s'
+
+
+# HTTP Request Verbs
+HTTP_GET = 'GET'
+HTTP_PUT = 'PUT'
+HTTP_POST = 'POST'
+HTTP_DELETE = 'DELETE'
+HTTP_OPTIONS = 'OPTIONS'
