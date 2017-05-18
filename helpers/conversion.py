@@ -72,7 +72,7 @@ def str2datetime(datestr, datetime_format=None):
 	# Unable to convert with provided datetime, try other datetime formats
 	except ValueError:
 		datetime_formats = tuple(set(gapicodes.GURU_DATESTRING_FORMATS + (gsetting('DATETIME_FORMAT'),) \
-			+ gsetting('DATETIME_INPUT_FORMATS', tuple())))
+			+ tuple(gsetting('DATETIME_INPUT_FORMATS', tuple()))))
 
 		# Attempt conversion via alternative formats
 		for datetime_format in datetime_formats:
