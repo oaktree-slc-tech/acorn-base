@@ -280,7 +280,7 @@ class GuruApiGroupObjectMixin(GuruApiGroupPaginationMixin):
 			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
 				method (get, put, post, delete).
 		'''
-		data = super(GuruApiObjectManagementView, self).getModelJsonData(instance, request, vargs=vargs, vkwargs=vkwargs)
+		data = super(GuruApiGroupObjectMixin, self).getModelJsonData(instance, request, vargs=vargs, vkwargs=vkwargs)
 		if instance and request.method == 'GET':
 			data[instance._meta.pk.name] = instance.pk
 
