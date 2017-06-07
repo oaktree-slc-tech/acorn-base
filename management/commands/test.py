@@ -9,7 +9,7 @@ class DisableMigrations(object):
         return True
 
     def __getitem__(self, item):
-        return "notmigrations"
+        return None if DJANGO_VERSION >= (1, 11) else "notmigrations"
 
 
 class Command(TestCommand):
@@ -34,7 +34,7 @@ class Command(TestCommand):
     def handle(self, *test_labels, **options):
         from django.conf import settings
 
-        if options['nomigrations']:
+        if options.get('nomigrations'):
             settings.MIGRATION_MODULES = DisableMigrations()
 
         super(Command, self).handle(*test_labels, **options)
