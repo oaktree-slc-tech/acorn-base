@@ -88,10 +88,7 @@ GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
 					// Notify user that the model was saved and redirect to index
 					adminpage_view.userMessage(adminpage_view.successmessage_save, {
 						type : 'success',
-						callback: {
-							// Redirect to home page after save
-							afterShow: function() { toindex(); },
-						}
+						close: function() { toindex(); },
 					});
 				},
 			});

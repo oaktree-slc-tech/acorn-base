@@ -21,4 +21,7 @@ $mfp-close-textcolor: transparent !important;	// MFP Text Color
 @import "magnific/mlightbox.admin";
 
 /* Admin Notifications */
+@import "animate/source/_base";
+@import "animate/source/fading_entrances/fadeIn";
+@import "animate/source/fading_exits/fadeOut";
 @import "guru/guru.toastr";

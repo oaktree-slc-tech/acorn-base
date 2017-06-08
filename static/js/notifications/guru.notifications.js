@@ -165,6 +165,8 @@ GuruLabs.initNotifications = function(options) {
 	GuruLabs.Notifications.options = options;
 	if (!GuruLabs.Notifications.$container) 
 		GuruLabs.Notifications.$container = GuruLabs.Notifications.createContainer(options);
+
+	console.log('Notifications initialize with options', options);
 }
 
 
