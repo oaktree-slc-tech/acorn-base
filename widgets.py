@@ -20,9 +20,10 @@ logger = logging.getLogger(__name__)
 # Site Core JS - JavaScript assets used on all Guru Labs sites
 UNDERSCORE_JS = (settings.STATIC_URL + 'js/core/underscore-min.js',)
 JQUERY_JS = ( settings.STATIC_URL + 'js/core/jquery-min.js', )
-JQUERY_UI_JS = ( settings.STATIC_URL + 'js/core/backbone-min.js', )
+BACKBONE_JS = ( settings.STATIC_URL + 'js/core/backbone-min.js', )
+MODERNIZR_JS = ( settings.STATIC_URL + 'js/core/modernizr.min.js', )
 
-BASE_JS = UNDERSCORE_JS + JQUERY_JS + JQUERY_UI_JS + (
+BASE_JS = UNDERSCORE_JS + JQUERY_JS + BACKBONE_JS + MODERNIZR_JS + (
 		settings.STATIC_URL + 'js/core/jquery-ui.min.js',
 	)
 
@@ -50,20 +51,13 @@ ADMIN_BASE_FUNCTIONS = (
 		settings.STATIC_URL + 'js/base/admin.base.js',
 	)
 
-# Noty - Notifications (Deprecated)
-NOTY_JS = (
-		settings.STATIC_URL + 'js/noty/jquery.noty.js',
-		settings.STATIC_URL + 'js/noty/layouts/bottom.js',
-		settings.STATIC_URL + 'js/noty/themes/default.js',
-	)
-
 # Guru Labs Notifications
 NOTIFICATIONS_JS = (
 		settings.STATIC_URL + 'js/notifications/guru.notifications.js',
 	)
 
 MLIGHTBOX_JS = (
-		settings.STATIC_URL + 'js/mlightbox/mlightbox.js',
+		settings.STATIC_URL + 'js/mlightbox/jquery.magnific-popup.min.js',
 	)
 
 # Autocomplete Search - Backbone.js Views

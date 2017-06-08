@@ -16,3 +16,6 @@
 [submodule "jslib/css-queries"]
 	path = jslib/css-queries
 	url = git@dev.oak-tree.us:guru-frontend/css-element-queries.git
+[submodule "styles/animate"]
+	path = styles/animate
+	url = git@dev.oak-tree.us:guru-frontend/scss.animations.git
