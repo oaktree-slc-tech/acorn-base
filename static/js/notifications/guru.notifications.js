@@ -12,7 +12,7 @@ GuruLabs.Notifications.api = _.extend(GuruLabs.Notifications.api || {}, {
 	data: {
 		default_selector: 'data'
 	},
-})
+});
 
 GuruLabs.Notifications.template_popup_notification = _.template('<% if (data.title) { %><h3 class="notification"><%- data.title %></h3><% } %><div><%- data.message %></div>', { variable: 'data' });
 GuruLabs.Notifications.notification_types = { alert: 'alert', error: 'error', warning:'warning', success: 'success' }
