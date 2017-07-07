@@ -7,7 +7,14 @@ from . import apisettings as gapicodes
 
 
 class GuruModel(models.Model):
-	'''Base class for Guru Labs Django models'''
+	'''	Base class for Guru Labs Django models. Provides convenience methods for retrieving the 
+		model app name, model label, and other convenience properties for working with Guru Labs
+		application components.
+
+		@property iid: Temporary instance ID that uniquely identifies the model instance while
+			instantiated. Two model instances with the same primary key will not share
+			the same iid.
+	'''
 
 	@classproperty
 	def app_label(cls): return cls._meta.app_label.lower()
@@ -21,6 +28,16 @@ class GuruModel(models.Model):
 	class Meta:
 		abstract = True
 		verbose_name = 'Guru Labs Model Base Class'
+
+	def __init__(self, *args, **kwargs):
+		super(GuruModel, self).__init__(*args, **kwargs)
+		self._iid = None
+
+	@property
+	def iid(self):
+		if self._iid is None:
+			self._iid = create_token(4)
+		return self._iid
 
 	def updateData(self, key, value):
 		'''Update the value for the provided key. Override to provide custom logic
