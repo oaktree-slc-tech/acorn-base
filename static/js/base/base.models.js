@@ -1096,8 +1096,24 @@ GuruLabs.Collections.BaseModelCollection = GuruLabs.Collections.GuruCoreModelCol
 		this.json_full_changed_models = options.json_full_changed_models;
 	},
 
-	url: function() { return this.collectionurl },	
+	url: function() { return this.collectionurl },
 
+	fetch: function(options) {
+		//	Fetch the default set of models for the collection. Attach success event handler
+		//	which scans the response for pagination data (located in the headers) and triggers
+		//	pagination events if the headers are present.
+
+		// 	If the page is the first in the collection (where 'page' is equal to 'page-first'),
+		//	a 'fetch:paginated:first' signal is triggered. If the page is the last in the collection
+		//	where ('page' is equal to 'page-last'), a 'fetch:paginated:last' signal is triggered,
+		//	If there are additional pages in the collection (where 'page' is not equal to `page-last`),
+		//	a 'fetch:paginated:more' signal will be triggered.
+		var pcollection = this;
+		pcollection.trigger('fetch:prep');
+		var fetchjqxhr = GuruLabs.Collections.GuruCoreModelCollection.prototype.fetch.apply(this, arguments);
+		fetchjqxhr.always(function(){ pcollection.trigger('fetch:always'); });
+		return fetchjqxhr;
+	}
 });
 
 
