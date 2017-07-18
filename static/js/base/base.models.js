@@ -566,6 +566,68 @@ GuruLabs.path = _.extend(GuruLabs.path || {}, {
 
 // Base - Models and Collections
 
+GuruLabs.createTrackedObjectProperty = function(gobject, attrname, options) {
+	// 	Create a set of JavaScript getter/setter methods for the object which allow for the value
+	// 	to be tracked and signals to be emitted on addition, change, or removal. The signal
+	//	name is a combination of the signalname option + ':add', ':change', ':remove'.
+	//	All signals are triggered prior to setting the value on the object and have the same signature.
+	//	Getter and setters are created by invoking Object.defineProperty.
+
+	//	@input gobject (Backbone.js object: Model, Collection, or View): Backbone.js object
+	//		for which the tracked property should be created.
+	//	@input attrname (str): Name to be used for the tracked property
+	//	@input options (options hash)
+
+	//	@option storage_attr (str, default='_'+attrname): Internal attribute to be used for
+	//		storing the object attribute data.
+	//	@option signalname (str, default='attr:'+attrname): Signal root name to be triggered
+	//		upon addition, change, or removal of the property.
+
+	//	@signal signalname+':add': Invoked on addition of a new value to the property.
+	//		The value of the property is determined to be 'new' if it was previously undefined
+	//		and then modified to any defined value type. Signature:
+	//		@input attr_value: Value for the tracked property
+
+	//	@signal signalname+':change': Invoked on change of the property. Any change in value
+	//		such as transition from undefined -> new value or value -> undefined will trigger the signal.
+	//		@input attr_value: Value for the tracked property
+
+	//	@signal signalname+':remove': Invoked on removal of the property value.
+	//		The value of the property is determiend to 'removed' if it was a previously
+	//		defined value and transitions to undefined.
+	//		@input attr_value: Value for the tracked property
+
+	options = options || {};
+	_.defaults(options, { storage_attr: '_'+attrname, signalname: 'attr:'+attrname });
+
+	Object.defineProperty(gobject, attrname, {
+		get: function() { return this[options.storage_attr] },
+		set: function(val) {
+			// Set the value on the object, trigger appropriate signals.
+
+			var attr_undefined = _.isUndefined(this[options.storage_attr]);
+			var val_undefined = _.isUndefined(val);
+			var val0 = this[options.storage_attr];
+			
+			// New property added to the object: transition from undefined -> value
+			if (attr_undefined && !val_undefined)
+				gobject.trigger(options.signalname+':add', val);
+
+			// Property value changed
+			if (val0 != val) 
+				gobject.trigger(options.signalname+':change', val);
+
+			// Property value removed from the object: transition from value -> undefined
+			if (!attr_undefined && val_undefined)
+				gobject.trigger(options.signalname+':remove', val);
+			
+			// Set value
+			this[options.storage_attr] = val;
+		},
+	});
+}
+
+
 GuruLabs.dataExchangeDefaultOptions = function(options, modelref) {
 	// 	Helper method which attaches default option values to a data exchange options object
 	//	@input options (object)
