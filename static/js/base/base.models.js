@@ -796,8 +796,6 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 	//	@option json_fields_exclude (array, default=undefined): Array of fields to exclude
 	//		when calling the model's toJSON array.
 	
-	createurl: undefined,
-	updateurl: undefined,
 	related: undefined,
 
 	json_fields_exclude: undefined,
@@ -809,11 +807,19 @@ GuruLabs.Models.BaseModel = GuruLabs.Models.GuruCoreModel.extend({
 			json_fields_exclude: this.json_fields_exclude,
 		});
 		bmodel = this;
+
+		// Create tracked properties for URLs
+		GuruLabs.createTrackedObjectProperty(this, 'createurl', { signalname: 'url:create' });
+		GuruLabs.createTrackedObjectProperty(this, 'updateurl', { signalname: 'url:update' });
+
+		// Object URL properties
 		this.createurl = options.createurl;
 		this.updateurl = options.updateurl;
 		this.json_fields_exclude = options.json_fields_exclude;
+		
 		// Default options
 		this.related = {};
+		
 		// Add related model collections
 		_.each(options.related, function(rcollection, rname){
 			bmodel.addRelatedCollection(rname, rcollection);
