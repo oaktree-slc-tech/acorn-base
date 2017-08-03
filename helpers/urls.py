@@ -22,6 +22,7 @@ from django.contrib.sites.models import Site
 
 from django.utils.html import urlize
 
+from .base import gsetting
 from ..errors import ConfigurationError
 from .utils.urls import build_url
 
@@ -57,7 +58,30 @@ def html_extract_urls(text):
   return link_parser.links
 
 
-def site_fullurl(resource_url='', site_model=Site):
+def fetch_site_scheme():
+  ''' Return the scheme fot the current site of the installation
+  '''
+  scheme = getattr(settings, 'SITE_CONNECT_SCHEME', '')
+  if not scheme:
+    raise ConfigurationError('No connection scheme was provided as part of '
+      + 'the unsigned  URL and no SITE_CONNECT_SCHEME is specified as '
+      + 'part of the site configuration')
+  return scheme
+
+
+def fetch_site_netloc(site_model=Site):
+  ''' Return the network location of the site from the current site of the installation
+  '''
+  csite = site_model.objects.get_current()
+  netloc = csite.domain
+  if getattr(settings, 'SITE_CONNECT_PORT', None):
+    netloc = ':'.join((netloc, getattr(settings, 'SITE_CONNECT_PORT')))
+
+  return netloc
+
+
+def site_fullurl(resource_url='', 
+    fetch_site_scheme=fetch_site_scheme, fetch_site_netloc=fetch_site_netloc):
   ''' Check the resource url to ensure that it is a fully qualified resource url
     with a connection scheme and domain. If the URL does not contain the needed
     information, it will be taken from the connection cheme (SITE_CONNECT_SCHEME)
@@ -69,26 +93,20 @@ def site_fullurl(resource_url='', site_model=Site):
     of the website.
 
     @input resource_url (default=''): URL of the resource that should be checked.
-    @input site_model (default=django.contrib.sites.models.Site): Model which should
-      be used for retrieving the site connection data.
+    @input fetch_site_scheme (callable, default=fetches site scheme from configuration):
+      Callable function used to retrieve the site scheme of the installation.
+    @input fetch_site_netloc (callable, default=fetches site scheme from django.contrib.sites):
+      Callable function used to retrieve the network location of the current site.
   '''
   # Parse URL to components
   durl = urlparse.urlparse(resource_url)
+  
   # Check for URL connection scheme, read from settings if not provided
-  if not durl.scheme:
-    scheme = getattr(settings, 'SITE_CONNECT_SCHEME', '')
-    if not scheme:
-      raise ConfigurationError('No connection scheme was provided as part of '
-        + 'the unsigned  URL and no SITE_CONNECT_SCHEME is specified as '
-        + 'part of the site configuration')
+  if not durl.scheme: scheme = fetch_site_scheme()
   else: scheme = durl.scheme
 
   # Check for connection domain, read from sites framework if not provided
-  if not durl.netloc:
-    csite = site_model.objects.get_current()
-    netloc = csite.domain
-    if getattr(settings, 'SITE_CONNECT_PORT', None):
-      netloc = ':'.join((netloc, getattr(settings, 'SITE_CONNECT_PORT')))
+  if not durl.netloc: netloc = fetch_site_netloc()
   else: netloc = durl.netloc
 
   return build_url(scheme=scheme, netloc=netloc, path=durl.path, 
