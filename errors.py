@@ -4,54 +4,13 @@ from django.forms import ValidationError
 from django.http import HttpResponse, HttpResponseBadRequest
 
 from . import apisettings as gapicodes
+from .helpers.utils.errors import OperationError, AuthError, ConfigurationError, \
+	ConnectionError, ParseError
 
 logger = logging.getLogger(__name__)
 
+
 # Error Classes
-
-class OperationError(Exception):
-	'''	Operation or applicaion error
-
-		@input message: Message describing the error
-		@input error_code (default=None): Error code describing the type of error
-		@input user_message (default=None): User facing message describing the error
-		@input http_code (default=None): Numeric http code which should be added to 
-			error reports that are sent to user's or clients.
-		@input details (default=None): Details describing the error. Added to reports
-			and log entries.
-	'''
-	def __init__(self, message, error_code=None, user_message=None, 
-			http_code=None, details=None, *args, **kwargs):
-		super(OperationError, self).__init__(message, *args, **kwargs)
-		self.error_code = error_code
-		self.user_message = user_message
-		self.http_code = http_code
-		self.details=details
-
-
-class AuthError(OperationError):
-	'''	Authentication, permissions, or access error
-	'''
-	pass
-
-
-class ConfigurationError(OperationError):
-	'''	Incorrect configuration parameter or value	
-	'''
-	pass
-
-
-class ConnectionError(OperationError):
-	''' Unable to connect to a related resource
-	'''
-	pass
-
-
-class ParseError(OperationError):
-	''' Incorrect arguments or syntax provided to parser
-	'''
-	pass
-
 
 class GuruValidationError(ValidationError):
 	'''	Subclass of django.forms.ValidationError which allows for additional
