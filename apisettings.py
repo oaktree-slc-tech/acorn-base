@@ -48,6 +48,8 @@ API_MESSAGE_HEADER = 'header'
 API_MESSAGE_SUBHEAD = 'subheader'
 API_OPTION = 'value'
 
+API_TRACEBACK = 'traceback'
+
 # API - Status Codes
 API_OP = 'operation'
 API_OPRESULT = 'operation-result'
