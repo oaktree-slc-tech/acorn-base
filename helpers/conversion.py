@@ -1,15 +1,13 @@
-import traceback, calendar, datetime, logging, dateutil
+import traceback, calendar, datetime, logging
+import dateutil.parser
 
 from .. import apisettings as gapicodes
 from ..errors import OperationError
 
 from .base import gsetting
-from .utils.serialization import datetime2str as datetime2str_base
+from .utils.serialization import datetime2str as datetime2str_base, unixtimestamp
 
 logger = logging.getLogger(__name__)
-
-
-def unixtimestamp(dateobj): return calendar.timegm(dateobj.utctimetuple())
 
 
 CONVERT2INT_EMSG = 'Unable to convert object to integer'
