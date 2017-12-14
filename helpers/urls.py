@@ -24,7 +24,7 @@ from django.utils.html import urlize
 
 from .base import gsetting
 from ..errors import ConfigurationError
-from .utils.urls import build_url
+from .utils.urls import build_url, merge_url_querystring
 
 
 class HtmlLinkParser(html_parser.HTMLParser):
