@@ -1,2 +1,5 @@
 # Guru Package Dependencies
-python-dateutil==2.5.3
+python-dateutil>=2.5.3
+
+# Guru Utils Requirements
+-r helpers/utils/requirements.txt

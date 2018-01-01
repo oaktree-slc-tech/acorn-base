@@ -366,6 +366,7 @@ GuruLabs.Views.BaseView = Backbone.View.extend({
 
 });
 
+
 GuruLabs.Views.BaseModelView = GuruLabs.Views.BaseView.extend({
 	// 	Backbone.us view used as a foundation for views closely associated with models
 	//	@property template (_.template function): Function which should be used to render
