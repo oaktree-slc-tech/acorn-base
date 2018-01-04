@@ -1,8 +1,11 @@
 from collections import OrderedDict
 import six
 
+from django.db import models
+
 from . import apisettings as gapicodes
 from .helpers.utils.conversion import unicode_or_none, int_or_none
+from .validators import RelativeURLValidator
 
 DJANGO_MODEL_FIELD_AUTOFIELD = 'AutoField'
 DJANGO_MODEL_FIELD_CHARFIELD = 'CharField'
@@ -29,3 +32,10 @@ def model_fields(fields, modelfieldclass, inheritance=True):
 	'''
 	typecheck = isinstance if inheritance else lambda field, fieldclass: type(field) in list(fieldclass)
 	return [ field for field in fields if typecheck(field, modelfieldclass) ]
+
+
+class RelativeURLField(models.CharField):
+	'''	CharField which can be used to store relative application URLs/endpoints
+	'''
+	default_validators = [RelativeURLValidator,]
+	description = 'Relative URL'
