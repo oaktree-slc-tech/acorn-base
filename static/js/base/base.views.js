@@ -22,6 +22,36 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 });
 
 
+// jQuery Compatability: jQuery 2.0/3.0
+
+GuruLabs.jQuery = GuruLabs.jQuery || {};
+
+// Determine jQuery version active on the page
+GuruLabs.jQuery.version = {
+	raw: $.fn.jquery,
+	parts: _.chain($.fn.jquery.split('.')).map(function(val){ return val ? parseInt(val) : 0; }).value(),
+}
+if (GuruLabs.jQuery.version.parts.length > 2) {
+	GuruLabs.jQuery.version.major = GuruLabs.jQuery.version.parts[0];
+	GuruLabs.jQuery.version.minor = GuruLabs.jQuery.version.parts[1];
+	GuruLabs.jQuery.version.release = GuruLabs.jQuery.version.parts[2];
+}
+_.defaults(GuruLabs.jQuery, { exceptions: {log: true }});
+
+// For jQuery 3.0, create an exception hook which maintains the logging behavior of previous versions
+if (GuruLabs.jQuery.version.major && GuruLabs.jQuery.version.major >= 3.0) {
+	GuruLabs.jQuery.Deferred = GuruLabs.jQuery.Deferred || {};
+	GuruLabs.jQuery.Deferred.exceptionHook = $.Deferred.exceptionHook;
+
+	$.Deferred.exceptionHook = function(error, stack) {
+		// Log jQuery exceptions to the console
+		if (window.console && GuruLabs.jQuery.exceptions.log) {
+			console.error('jQuery exception: ' + error.message, error.stack ? error.stack : '', stack ? stack : ''); 
+		} else { GuruLabs.jQuery.Deferred.exceptionHook(error, stack); }
+	}
+}
+
+
 // Helper functions
 
 GuruLabs.isDOM = function (obj) {

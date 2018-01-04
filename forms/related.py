@@ -66,7 +66,7 @@ class GuruCoreForm(forms.ModelForm, GuruFormWidgetModelFieldnameAttr):
 		related_model_fields = self.related_model_field_names
 		
 		# Related form fields
-		if len(related_model_fields) > 0:
+		if len(list(related_model_fields)) > 0:
 
 			# Related model form data
 			self.related_model_fields = True
