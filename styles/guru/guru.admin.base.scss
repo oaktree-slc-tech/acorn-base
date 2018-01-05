@@ -138,6 +138,12 @@ input[name=_addanother] { display: none; }
 .fixed-submit-bottom .submit-row {
 	margin-bottom: 0px !important;
 }
+.fullwidth-submit-bottom {
+	position: absolute;
+	left: 0; right: 0;
+	margin-top: 1rem;
+}
+
 #page-content .page-content:nth-last-child(2) {
 	margin-bottom: 30px;
 }
