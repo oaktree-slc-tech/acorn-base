@@ -107,26 +107,34 @@ GuruLabsAdmin.Views.AdminPageView = GuruLabs.Views.BaseView.extend({
 		// Append form errors 
 		var adminpage_view = this;
 		if (_.isObject(server_response)) {
+			
 			// Notify the user of field errors
 			if (_.has(server_response, 'errors')) {
 				var form_errors = server_response.errors;
+				
 				// Clear any previous errors
 				adminpage_view.clearFormErrors();
+				
 				// Compile error list html, append to DOM
 				_.each(form_errors, function(error_list, field_name){
 					if (_.isFunction(adminpage_view.template_formerror)) {
+						
 						// Compile using the form error template
 						var error_html = adminpage_view.template_formerror({
 							'field_name' : field_name,
 							'errors' : error_list
 						});
-						// Locate field in DOM, add error list before
-						var field_control = adminpage_view.$('[name='+field_name+']')
-							.before(error_html);
+						
+						// Locate field in DOM, add error list
+						var $field = $('[name='+field_name+']');
+						var $field_formrow = $field.parents('.form-row');
+						if ($field_formrow.length) {
+							$(error_html).prependTo($field_formrow);
+						} else { $field.before(error_html); }
 					}
 				});
 			}
 		}
 	},
 
-});;
+});

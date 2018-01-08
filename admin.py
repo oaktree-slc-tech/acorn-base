@@ -208,6 +208,8 @@ class SearchModelAdmin(GuruModelAdmin):
 
 
 class RestModelAdmin(GuruModelAdmin):
+	'''	A Django model admin that provides JSON API endpoints
+	'''
 
 	object_apicreate_permission = None
 	object_apiupdate_permission = None

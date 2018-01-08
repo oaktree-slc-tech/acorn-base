@@ -140,10 +140,28 @@ input[name=_addanother] { display: none; }
 }
 .fullwidth-submit-bottom {
 	position: absolute;
-	left: 0; right: 0;
+	left: 40px; right: 40px;
 	margin-top: 1rem;
 }
 
 #page-content .page-content:nth-last-child(2) {
 	margin-bottom: 30px;
+}
+
+.help {
+	code {
+		color: rgb(153, 153, 153);
+		font-size: 10px;
+	}
+}
+
+.errorlist {
+	pre {
+		margin-top: 0;
+		padding-left: 0; padding-right: 0;
+		& code {
+			color: rgb(186, 33, 33);
+			font-size: 10px;
+		}
+	}
 }
