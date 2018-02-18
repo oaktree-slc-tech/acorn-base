@@ -1,6 +1,13 @@
 import django
+
 from django.core.exceptions import PermissionDenied, ObjectDoesNotExist
 from django.views.defaults import page_not_found, permission_denied
+
+# Backwards compatability imports for URL resolvers
+if django.VERSION >= (1, 11):
+	from django.urls import reverse, NoReverseMatch
+else:
+	from django.core.urlresolvers import reverse, NoReverseMatch
 
 
 def guru_page_not_found(request, err=None):

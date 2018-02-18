@@ -7,9 +7,8 @@ from django.utils.safestring import mark_safe
 from django.utils.encoding import force_text
 from django.utils.html import format_html
 
-from django.core.urlresolvers import reverse, NoReverseMatch
-
 from .errors import ConfigurationError
+from .helpers.compatability import reverse, NoReverseMatch
 from . import apisettings as gapicodes
 
 logger = logging.getLogger(__name__)

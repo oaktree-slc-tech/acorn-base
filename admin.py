@@ -1,4 +1,7 @@
 import json, sys, datetime, traceback, logging
+
+import django
+
 from django.conf import settings
 from django import forms
 from django.contrib import admin
@@ -6,8 +9,6 @@ from django.conf.urls import include, url
 from django.http import HttpResponse, HttpResponseBadRequest
 
 from django.db.models import Q
-
-from django.core.urlresolvers import reverse
 
 from django.views.decorators.cache import never_cache
 from django.views.defaults import permission_denied, page_not_found, server_error
@@ -19,6 +20,7 @@ from secure.helpers import api_request
 
 from .models import GuruTokenModel
 from .helpers import parse_request, operation_results, modeladmin_readonly_fields
+from .helpers.compatability import reverse
 from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError
 from .errors import operation_error
 from .views import bad_request, object_lookup, GuruApiCreateView, GuruApiRestView, GuruApiObjectManagementView
