@@ -1,8 +1,10 @@
 # Guru Labs - Base Test Case
-import os, logging, functools, logging, six
+import os, sys, logging, functools, logging, six
 
 from . import unittest
-import mock
+
+if sys.version_info > (2, 7): from unittest import mock
+else: import mock
 
 import django
 from django.test import TestCase, RequestFactory
