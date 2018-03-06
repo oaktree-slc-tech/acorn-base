@@ -30,3 +30,10 @@ def guru_permission_denied(request, err=None):
 	err = err or PermissionDenied()
 	return permission_denied(request, err) if (django.VERSION[0] >= 1 and django.VERSION[1] >= 11) \
 		else permission_denied(request)
+
+
+def guru_user_authenticated(user):
+	'''	Check to see if the user is authenticated. If Django 1.11 and earlier, the value is accessed
+		as a method. For Django 2.0 and greater, it is accesed as a property
+	'''
+	return user.is_authenticated if django.VERSION >= (2, 0) else user.is_authenticated()
