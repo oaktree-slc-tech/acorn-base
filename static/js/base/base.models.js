@@ -1,5 +1,4 @@
-// Backbone.js helper methods, models, and collections 
-// which can be used to manage complex data structures
+// Backbone.js helper methods, models, and collections which can be used to manage complex data structures
 var GuruLabs = GuruLabs || {
 	Models: {},
 	Collections: {},
