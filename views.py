@@ -128,7 +128,7 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 
 	# Determine if data needs to be paginated, if not return results without headers
 	if not pagemanager.num_pages > 1 and pagenum == 1:
-		return HttpResponse(json.dumps(map(jsontransform, queryset), cls=GuruLabsJsonEncoder),
+		return HttpResponse(json.dumps(list(map(jsontransform, queryset)), cls=GuruLabsJsonEncoder),
 			content_type='application/json; charset=utf-8')
 
 	# Verify that the requested page falls within the range of results
@@ -138,7 +138,7 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 
 	# Generate page and response for requested page
 	page = pagemanager.page(pagenum)
-	response = HttpResponse(json.dumps(map(jsontransform, page.object_list), cls=GuruLabsJsonEncoder),
+	response = HttpResponse(json.dumps(list(map(jsontransform, page.object_list)), cls=GuruLabsJsonEncoder),
 		content_type='application/json; charset=utf-8')
 
 	# Attach pagination data as JSON encoded header string
@@ -170,7 +170,7 @@ def object_lookup(request, lookupQuery=None, objectData=None, response=None, **k
 	# Search database
 	results = lookupQuery(d, **kwargs)
 	# Return search data
-	response['results'] = map(objectData, results)
+	response['results'] = list(map(objectData, results))
 	return HttpResponse(json.dumps(response), cls=GuruLabsJsonEncoder)
 
 
