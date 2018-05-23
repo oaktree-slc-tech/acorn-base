@@ -95,8 +95,8 @@ class GuruCoreForm(forms.ModelForm, GuruFormWidgetModelFieldnameAttr):
 	def related_model_field_names(self):
 		if not self._related_model_field_names:
 			# Generate and validate the related model fields for the form
-			self._related_model_field_names = filter(lambda fieldname: fieldname != '',
-				form_fieldnames(self.fields, RelatedModelBaseField).split(' '))
+			self._related_model_field_names = tuple(filter(lambda fieldname: fieldname != '',
+				form_fieldnames(self.fields, RelatedModelBaseField).split(' ')))
 			# If a related model field name order is specified, ensure that all fields are accounted for
 			if self.related_model_field_validation_order:
 				if set(self._related_model_field_names).difference(self.related_model_field_validation_order):
@@ -421,7 +421,7 @@ class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 					return errorlist
 
 				# Validate the related model field data
-				vdata = filter(lambda v: v is not None, map(validate_related_fielddata, value))
+				vdata = tuple(filter(lambda v: v is not None, map(validate_related_fielddata, value)))
 			except Exception as err:
 				logger.info(six.u('Unable to validate the related field data. Error: %s\nTraceback: %s') 
 					% (err, traceback.format_exc()))
@@ -567,12 +567,12 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 			except modelclass.DoesNotExist:
 				raise forms.ValidationError(
 					'Unable to retrieve a model instance for primary key %r' % pk, code='invalid')
-		field_data = map(generate_existing_forminstance,
-			filter(lambda val: isinstance(val, six.string_types+(int, float)), value))
+		field_data = tuple(map(generate_existing_forminstance,
+			filter(lambda val: isinstance(val, six.string_types+(int, float)), value)))
 
 		# Create form instances for new instances
 		new_instances = super(ManyToManyRelatedModelField, self).to_python(
-			filter(lambda val: not isinstance(val, six.string_types+(int, float)), value))
+			tuple(filter(lambda val: not isinstance(val, six.string_types+(int, float)), value)))
 		field_data.extend(new_instances)
 
 		return field_data
@@ -580,7 +580,7 @@ class ManyToManyRelatedModelField(RelatedModelBaseField):
 	def validate(self, value):
 		# Validate forms with bound data
 		if value is not None:
-			super(ManyToManyRelatedModelField, self).validate(filter(lambda rform: rform.is_bound, value))
+			super(ManyToManyRelatedModelField, self).validate(tuple(filter(lambda rform: rform.is_bound, value)))
 
 	def prepareRelatedModelData(self, parent, formdata):
 		''' Process form instances to model instances

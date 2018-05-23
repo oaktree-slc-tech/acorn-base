@@ -148,7 +148,7 @@ class MultipleNestedFormField(forms.Field, NestedFormPropertiesMixin):
 				if len(value) < 1:
 					raise forms.ValidationError('At least one set of field data is required', code='required')
 
-				vdata = filter(lambda v: v is not None, map(lambda formval: validate_nested_formdata(formval), value))
+				vdata = tuple(ilter(lambda v: v is not None, map(lambda formval: validate_nested_formdata(formval), value)))
 			
 			# Catch any issues that occurred in form validation
 			except Exception as err:
