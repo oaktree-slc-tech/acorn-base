@@ -399,7 +399,7 @@ class RelatedModelBaseField(forms.Field, RelatedModelFieldPropertiesMixin):
 				modelform_instance = modelform_class(vdata, **modelform_kwargs)
 				return modelform_instance
 
-			try: return map(generate_forminstance, pvalue)
+			try: return tuple(map(generate_forminstance, pvalue))
 			except Exception as err:
 				raise forms.ValidationError('Invalid data format', code='invalid')
 
