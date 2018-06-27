@@ -117,3 +117,20 @@ def apply_object_operation(robject, operation, preop=None, postop=None, containe
 		if callable(preop): preop(robject)
 		operation(robject)
 		if callable(postop): postop(robject)
+
+
+def database_model_instance(instance):
+	'''	Retrieve a version of the model from the database, returns None if not able
+		to retrieve the model instance from the database.
+		
+		@input instance (model instance): Model instance for which the database/presave instance
+			should be retrieved
+		
+		@returns database model instance or None
+	'''
+	if instance.pk:
+		try: instance_db = type(instance).objects.get(pk=instance.pk)
+		except type(instance).DoesNotExist: instance_db = None
+	else: instance_db = None
+	
+	return instance_db
