@@ -20,7 +20,7 @@ from .errors import OperationError, AuthError, ConfigurationError, ConnectionErr
 from .forms.helpers import validate_form_data
 
 from . import apisettings as gapicodes
-from .helpers.utils import apisettings as gutilapi
+from .helpers.utils import apisettings as gutilsapi
 
 logger = logging.getLogger(__name__)
 
@@ -30,8 +30,8 @@ logger = logging.getLogger(__name__)
 RequestPaginationComponents = namedtuple('RequestPaginationComponents', ('page', 'items'))
 
 
-PAGINATION_COMPONENTS = gutilapi.PAGINATION_COMPONENTS
-PAGINATION_PARAMETERS = gutilapi.PAGINATION_PARAMETERS
+PAGINATION_COMPONENTS = gutilsapi.PAGINATION_COMPONENTS
+PAGINATION_PARAMETERS = gutilsapi.PAGINATION_PARAMETERS
 
 
 # View helper methods: pagination
@@ -71,15 +71,15 @@ def pagination_data(pagedata, page_number=None, page_num_results=None, page_firs
 	if not isinstance(pagedata, dict):
 		raise ConfigurationError('pagedata must be a dictionary instance')
 
-	if page_number: pagedata[gutilapi.API_PAGINATION_PAGE] = page_number
-	if page_num_results: pagedata[gutilapi.API_PAGINATION_PAGE_NUM_RESULTS] = page_num_results
-	if page_first: pagedata[gutilapi.API_PAGINATION_PAGE_FIRST] = page_first
-	if page_last: pagedata[gutilapi.API_PAGINATION_PAGE_LAST] = page_last
-	if result_total: pagedata[gutilapi.API_PAGINATION_RESULT_TOTAL] = result_total
-	if result_range_start: pagedata[gutilapi.API_PAGINATION_RESULT_RANGE_START] = result_range_start
-	if result_range_stop: pagedata[gutilapi.API_PAGINATION_RESULT_RANGE_STOP] = result_range_stop
-	if next_page_number: pagedata[gutilapi.API_PAGINATION_PAGE_NEXT] = next_page_number
-	if previous_page_number: pagedata[gutilapi.API_PAGINATION_PAGE_PREVIOUS] = previous_page_number
+	if page_number: pagedata[gutilsapi.API_PAGINATION_PAGE] = page_number
+	if page_num_results: pagedata[gutilsapi.API_PAGINATION_PAGE_NUM_RESULTS] = page_num_results
+	if page_first: pagedata[gutilsapi.API_PAGINATION_PAGE_FIRST] = page_first
+	if page_last: pagedata[gutilsapi.API_PAGINATION_PAGE_LAST] = page_last
+	if result_total: pagedata[gutilsapi.API_PAGINATION_RESULT_TOTAL] = result_total
+	if result_range_start: pagedata[gutilsapi.API_PAGINATION_RESULT_RANGE_START] = result_range_start
+	if result_range_stop: pagedata[gutilsapi.API_PAGINATION_RESULT_RANGE_STOP] = result_range_stop
+	if next_page_number: pagedata[gutilsapi.API_PAGINATION_PAGE_NEXT] = next_page_number
+	if previous_page_number: pagedata[gutilsapi.API_PAGINATION_PAGE_PREVIOUS] = previous_page_number
 
 	return pagedata
 
@@ -112,7 +112,7 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 	'''
 	if not callable(jsontransform):
 		raise ApiPaginationError('jsontransform not a callable function', 
-			error_code=gapicodes.API_PAGINATION_ERROR_TRANSFORM_FUNCTION)
+			error_code=gutilsapi.API_PAGINATION_ERROR_TRANSFORM_FUNCTION)
 	
 	# Create paginator object for managing the loading of items
 	pagemanager = Paginator(queryset, items)
@@ -125,7 +125,7 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 	# Verify that the requested page falls within the range of results
 	if not pagenum in pagemanager.page_range:
 		emsg = 'Requested page, %r, outside of results: %r-%r' % (pagenum, 1, pagemanager.num_pages)
-		raise ApiPaginationError(emsg, user_message=emsg, error_code=gapicodes.API_PAGINATION_ERROR_OUT_OF_BOUNDS)
+		raise ApiPaginationError(emsg, user_message=emsg, error_code=gutilsapi.API_PAGINATION_ERROR_OUT_OF_BOUNDS)
 
 	# Generate page and response for requested page
 	page = pagemanager.page(pagenum)
@@ -133,7 +133,7 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 		content_type='application/json; charset=utf-8')
 
 	# Attach pagination data as JSON encoded header string
-	response[gapicodes.API_PAGINATION_HEADER] = json.dumps(queryset_pagination_data(page, pagemanager))
+	response[gutilsapi.API_PAGINATION_HEADER] = json.dumps(queryset_pagination_data(page, pagemanager))
 
 	return response
 
@@ -231,10 +231,10 @@ class GuruApiObjectMixin(object):
 class GuruApiGroupPaginationMixin(object):
 	'''	Mixion used to add properties and methods for retrieving paginated API results
 	'''
-	pagination_page_query_parameter_name = gutilapi.API_PAGINATION_PAGE
-	pagination_page_default = gutilapi.API_PAGINATION_PAGE_DEFAULT
-	pagination_items_query_parameter_name = gutilapi.API_PAGINATION_ITEMS
-	pagination_items_default = gutilapi.API_PAGINATION_ITEMS_DEFAULT
+	pagination_page_query_parameter_name = gutilsapi.API_PAGINATION_PAGE
+	pagination_page_default = gutilsapi.API_PAGINATION_PAGE_DEFAULT
+	pagination_items_query_parameter_name = gutilsapi.API_PAGINATION_ITEMS
+	pagination_items_default = gutilsapi.API_PAGINATION_ITEMS_DEFAULT
 
 
 class GuruApiGroupObjectMixin(GuruApiGroupPaginationMixin):
