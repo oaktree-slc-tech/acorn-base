@@ -124,7 +124,6 @@ STATUS_401 = 401
 STATUS_403 = 403
 
 API_SERVER_RESPONSE = 'server-response'
-API_SERVER_URL = 'href'
 
 
 # Remote Request Settings
