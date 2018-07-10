@@ -32,6 +32,14 @@ class GuruQueryParamFilterFormMixin(object):
 		return self.filterform(
 			dict(django_querystring_filter_transform(key,val) for key,val in six.iteritems(request.GET)))
 
+	def getFilterParams(self, request=None, vargs=None, vkwargs=None):
+		'''	Retrieve view or request parameters which should be added to the those provided by the
+			filter form.
+
+			@returns dict
+		'''
+		return {}
+
 	def getQueryset(self, request=None, vargs=None, vkwargs=None):
 		'''	Retrieve the queryset for the model managed for the view
 		'''
@@ -41,7 +49,7 @@ class GuruQueryParamFilterFormMixin(object):
 			if not fform.is_valid():
 				raise InvalidFilterFormOperation('Invalid request option', details=fform.errors.as_json())
 
-			return fform.execute_filter(user=request.user)
+			return fform.execute_filter(**self.getFilterParams(request=request, vargs=vargs, vkwargs=vkwargs))
 
 		return super(GuruQueryParamFilterFormMixin, self).getQueryset(request=request, vargs=vargs, vkwargs=vkwargs)
 
