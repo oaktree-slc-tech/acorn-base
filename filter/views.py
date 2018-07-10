@@ -10,8 +10,40 @@ from ..forms.helpers import validate_form_data
 from ..helpers import operation_results
 
 from .forms import GuruFilterForm
+from .helpers import django_querystring_filter_transform
+from .errors import InvalidFilterFormOperation
 
 logger = logging.getLogger(__name__)
+
+
+class GuruQueryParamFilterFormMixin(object):
+	'''	Mixin class which provides methods and properties for filtering view objects
+		(using a filter form) via querystring parameters
+	'''
+	filterform = None
+
+	def initFilterForm(self):
+		if not self.filterform:
+			raise ConfigurationError('No filter form class defined for the view')
+
+	def getFilterForm(self, request, vargs=None, vkwargs=None):
+		'''	Create the filter form instance which should be used for data validation
+		'''
+		return self.filterform(
+			dict(django_querystring_filter_transform(key,val) for key,val in six.iteritems(request.GET)))
+
+	def getQueryset(self, request=None, vargs=None, vkwargs=None):
+		'''	Retrieve the queryset for the model managed for the view
+		'''
+		# Create filter form
+		if self.filterform:
+			fform = self.getFilterForm(request, vargs=vargs, vkwargs=vkwargs)
+			if not fform.is_valid():
+				raise InvalidFilterFormOperation('Invalid request option', details=fform.errors.as_json())
+
+			return fform.execute_filter(user=request.user)
+
+		return super(GuruQueryParamFilterFormMixin, self).getQueryset(request=request, vargs=vargs, vkwargs=vkwargs)
 
 
 class GuruFilterView(View, GuruApiRequestMixin):
