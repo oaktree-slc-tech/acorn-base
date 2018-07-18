@@ -227,7 +227,6 @@ class GuruApiObjectMixin(object):
 		return model_to_dict(instance) if instance else {}
 
 
-
 class GuruApiGroupPaginationMixin(object):
 	'''	Mixion used to add properties and methods for retrieving paginated API results
 	'''
@@ -289,22 +288,10 @@ class GuruApiGroupObjectMixin(GuruApiGroupPaginationMixin):
 			self.getQueryset(request=request, vargs=args, vkwargs=kwargs), page, items)
 
 
-class GuruApiCoreView(View, GuruApiObjectMixin, GuruApiRequestMixin):
-	'''	Core class used for RLabs API views. Provides convenience methods for retrieving
-		objects and serializing data in a uniform fashion. The core class is the ancestor
-		for all Guru Labs API views.
-
-		For views which will validate data using Guru model forms use the GuruApiBaseView
-		as a parent class.
+class GuruApiCoreViewMixin(GuruApiObjectMixin):
+	'''	Mixin class that inherits from GuruApiObjectMixin that provides additional methods
+		for retrieving object instances from a Django model.
 	'''
-	def __init__(self, *args, **kwargs):
-		super(GuruApiCoreView, self).__init__(*args, **kwargs)
-		if not self.model:
-			raise ValueError('Unable to initialize %s: invalid model class %r' 
-				% (str(type(self)), self.model))
-
-		self.DoesNotExist = self.getDoesNotExist()
-
 	def getDoesNotExist(self):
 		'''	Retrieve the DoesNotExist error that should be used for the view
 		'''
@@ -324,6 +311,23 @@ class GuruApiCoreView(View, GuruApiObjectMixin, GuruApiRequestMixin):
 			@returns Django model instance
 		'''
 		return self.getObjectManager(request, vargs, vkwargs).get(**{ self.model_objectid_fieldname : objectid })
+
+
+class GuruApiCoreView(View, GuruApiCoreViewMixin, GuruApiRequestMixin):
+	'''	Core class used for RLabs API views. Provides convenience methods for retrieving
+		objects and serializing data in a uniform fashion. The core class is the ancestor
+		for all Guru Labs API views.
+
+		For views which will validate data using Guru model forms use the GuruApiBaseView
+		as a parent class.
+	'''
+	def __init__(self, *args, **kwargs):
+		super(GuruApiCoreView, self).__init__(*args, **kwargs)
+		if not self.model:
+			raise ValueError('Unable to initialize %s: invalid model class %r' 
+				% (str(type(self)), self.model))
+
+		self.DoesNotExist = self.getDoesNotExist()
 
 
 class GuruApiBaseView(GuruApiCoreView):
@@ -613,9 +617,21 @@ class GuruApiObjectManagementView(GuruApiGroupObjectMixin, GuruApiCreateView):
 		GET: Retrieve a paginated list of existing model instances
 	'''
 	def __init__(self, *args, **kwargs):
-		'''	Initialize the grou API object management view
+		'''	Initialize the group API object management view
 		'''
 		super(GuruApiObjectManagementView, self).__init__(*args, **kwargs)
+		self.initGroupObjectFeatures()
+
+
+class GuruApiListView(View, GuruApiGroupObjectMixin, GuruApiCoreViewMixin):
+	'''	API view class which can be used to list existing instances of model data.
+
+		GET: Retrieve a paginated list of existing model instances
+	'''
+	def __init__(self, *args, **kwargs):
+		'''	Initilaize the group API list view
+		'''
+		super(GuruApiListView, self).__init__(*args, **kwargs)
 		self.initGroupObjectFeatures()
 
 
