@@ -7,7 +7,7 @@ def user_displayname(user):
 	'''
 	# Return full name if method call is available
 	if callable(getattr(user, 'get_full_name', None)):
-		return user.get_full_name() or user.__unicode__()
+		return user.get_full_name() or '%s' % user
 
 	# Inspect object properties and return the best displayname match
 	if getattr(user, 'name', None): return user.name
@@ -44,3 +44,4 @@ def create_testuser(username, password=None,
 	testuser.set_password(password)
 	if dbcommit: testuser.save()
 	return testuser, password
+	
