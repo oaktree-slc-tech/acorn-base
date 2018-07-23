@@ -95,7 +95,7 @@ class NestedFormField(forms.Field, NestedFormPropertiesMixin):
 			try: errorlist = validate_nested_formdata(value)
 			
 			except Exception as err:
-				logger.info(six.u('Unable to validate the nested field data. Error: %s\nTraceback: %s') 
+				logger.debug(six.u('Unable to validate the nested field data. Error: %s\nTraceback: %s') 
 					% (err, traceback.format_exc()))
 				
 				# Raise validation error
@@ -152,7 +152,7 @@ class MultipleNestedFormField(forms.Field, NestedFormPropertiesMixin):
 			
 			# Catch any issues that occurred in form validation
 			except Exception as err:
-				logger.info(six.u('Unable to validate the nested field data. Error: %s\nTraceback: %s') 
+				logger.debug(six.u('Unable to validate the nested field data. Error: %s\nTraceback: %s') 
 					% (err, traceback.format_exc()))
 				
 				# Raise validation error
