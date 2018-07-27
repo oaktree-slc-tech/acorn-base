@@ -292,6 +292,16 @@ class GuruApiCoreViewMixin(GuruApiObjectMixin):
 	'''	Mixin class that inherits from GuruApiObjectMixin that provides additional methods
 		for retrieving object instances from a Django model.
 	'''
+	def initCoreViewFeatures(self):
+		'''	Ensure that a model is present and add DoesNotExist to the model as a property
+		'''
+		if not self.model:
+			raise ValueError('Unable to initialize %s: invalid model class %r' 
+				% (str(type(self)), self.model))
+
+		self.DoesNotExist = self.getDoesNotExist()
+
+
 	def getDoesNotExist(self):
 		'''	Retrieve the DoesNotExist error that should be used for the view
 		'''
@@ -323,11 +333,7 @@ class GuruApiCoreView(View, GuruApiCoreViewMixin, GuruApiRequestMixin):
 	'''
 	def __init__(self, *args, **kwargs):
 		super(GuruApiCoreView, self).__init__(*args, **kwargs)
-		if not self.model:
-			raise ValueError('Unable to initialize %s: invalid model class %r' 
-				% (str(type(self)), self.model))
-
-		self.DoesNotExist = self.getDoesNotExist()
+		self.initCoreViewFeatures()
 
 
 class GuruApiBaseView(GuruApiCoreView):
@@ -635,7 +641,32 @@ class GuruApiListView(View, GuruApiGroupObjectMixin, GuruApiCoreViewMixin):
 		self.initGroupObjectFeatures()
 
 
-class GuruApiRestView(GuruApiBaseView):
+class GuruApiDetailsMixin(object):
+	'''	Mixin object that provides a GET method for retrieving individual object instances.
+	'''
+
+	def get(self, request, objectid, *args, **kwargs):
+		''' Retrieve a model instance encoded as JSON
+		'''
+		try: gobject = self.getObject(objectid, request, vargs=args, vkwargs=kwargs)
+		except self.DoesNotExist as err:
+			return guru_page_not_found(request, err)
+
+		return HttpResponse(json.dumps(self.getModelJsonData(gobject, request, vargs=args, vkwargs=kwargs),
+			cls=GuruLabsJsonEncoder))
+
+
+class GuruApiDetailsView(View, GuruApiDetailsMixin, GuruApiCoreViewMixin):
+	'''	API view which can be used to retrieve the details of an existing model instance.
+
+		GET: Retrieve details for an existing model instance
+	'''
+	def __init__(self, *args, **kwargs):
+		super(GuruApiDetailsView, self).__init__(*args, **kwargs)
+		self.initCoreViewFeatures()
+
+
+class GuruApiRestView(GuruApiDetailsMixin, GuruApiBaseView):
 	'''Provide API access points to retrieve JSON encoded model data,
 		update/modify, or delete a model instance
 
@@ -693,16 +724,6 @@ class GuruApiRestView(GuruApiBaseView):
 			@input request (Django request, default=None): View request
 		'''
 		instance.delete()
-
-	def get(self, request, objectid, *args, **kwargs):
-		''' Retrieve a model instance encoded as JSON
-		'''
-		try: gobject = self.getObject(objectid, request, vargs=args, vkwargs=kwargs)
-		except self.DoesNotExist as err:
-			return guru_page_not_found(request, err)
-
-		return HttpResponse(json.dumps(self.getModelJsonData(gobject, request, vargs=args, vkwargs=kwargs),
-			cls=GuruLabsJsonEncoder))
 
 	def put(self, request, objectid, *args, **kwargs):
 		''' Update model instance attribute. Model data should be sent as JSON
