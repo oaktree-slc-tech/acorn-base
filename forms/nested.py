@@ -134,7 +134,7 @@ class MultipleNestedFormField(forms.Field, NestedFormPropertiesMixin):
 			raise forms.ValidationError(
 				'Invalid container type for field data, containers must be a JSON array', code='invalid')
 
-		return map(lambda fdata: self.formclass(fdata), pvalue)
+		return tuple(map(lambda fdata: self.formclass(fdata), pvalue))
 
 	def validate(self, value):
 		'''	Validate nested form data
@@ -148,7 +148,7 @@ class MultipleNestedFormField(forms.Field, NestedFormPropertiesMixin):
 				if len(value) < 1:
 					raise forms.ValidationError('At least one set of field data is required', code='required')
 
-				vdata = tuple(ilter(lambda v: v is not None, map(lambda formval: validate_nested_formdata(formval), value)))
+				vdata = tuple(filter(lambda v: v is not None, map(lambda formval: validate_nested_formdata(formval), value)))
 			
 			# Catch any issues that occurred in form validation
 			except Exception as err:

@@ -35,10 +35,16 @@ class GuruCoreDataForm(forms.Form):
 
 	def __init__(self, *args, **kwargs):
 		
-		# If no error_class, specified, substitute GuruCoreErrorList for ErrorList
-		if not kwargs.get('error_class'): kwargs['error_class'] = GuruCoreErrorList
-
+		# `error_class` is removed from arguments and re-applied to allow for
+		# GuruCoreDataForm to be used in form classes with multiple inheritance.
+		error_class = kwargs.pop('error_class', None)
+		
+		# Initialize form via parent
 		super(GuruCoreDataForm, self).__init__(*args, **kwargs)
+		
+		# If no error_class, specified, substitute GuruCoreErrorList for ErrorList.
+		if not error_class:
+			self.error_class = GuruCoreErrorList
 
 
 class GuruCoreForm(forms.ModelForm, GuruFormWidgetModelFieldnameAttr):
@@ -64,10 +70,16 @@ class GuruCoreForm(forms.ModelForm, GuruFormWidgetModelFieldnameAttr):
 	def __init__(self, *args, **kwargs):
 		'''	Initialize form
 		'''
-		# If no error_class, specified, substitute GuruCoreErrorList for ErrorList
-		if not kwargs.get('error_class'): kwargs['error_class'] = GuruCoreErrorList
-		
+		# `error_class` is removed from arguments and re-applied to allow for
+		# GuruCoreDataForm to be used in form classes with multiple inheritance.
+		error_class = kwargs.pop('error_class', None)
+
+		# Initialize form via parent
 		super(GuruCoreForm, self).__init__(*args, **kwargs)
+
+		# If no error_class, specified, substitute GuruCoreErrorList for ErrorList
+		if not error_class:
+			self.error_class = GuruCoreErrorList
 
 		# Add a model fieldname property to form widgets if the form uses a prefix
 		self.initWidgetModelFieldnameAttrs()
