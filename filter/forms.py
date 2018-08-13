@@ -1,4 +1,4 @@
-import logging, six
+import logging, six, copy
 
 from django import forms
 from guru.helpers.utils.object import omit
@@ -65,6 +65,10 @@ class GuruFilterForm(forms.Form):
 		self.fields.get('order_by').choices.extend(
 			('-%s' % k, '%s (Asc)' % k) for k in six.iterkeys(self.order_by_transforms))
 
+		# Create combined lookup for all order_by_transforms including both asc and desc
+		self._otransforms = copy.deepcopy(self.order_by_transforms)
+		self._otransforms.update(('-%s' % k, v) for k, v in six.iteritems(self.order_by_transforms) if not ('-%s' % k) in self._otransforms)
+
 		# Order-by data processing to ensure that it is processed correctly
 		if self.data.get('order_by'):
 
@@ -108,7 +112,8 @@ class GuruFilterForm(forms.Form):
 		queryset = self.getObjectManager().filter(**fparams)
 
 		if self.cleaned_data.get('order_by'):
-			oparams = tuple((self.order_by_transforms.get(v) if v in self.order_by_transforms else v) for v in self.cleaned_data.get('order_by'))
+			oparams = tuple((self._otransforms.get(v) if v in self._otransforms else v) for v in self.cleaned_data.get('order_by'))
+			logger.critical('Order by fields: %s' % ', '.join(oparams))
 			queryset = queryset.order_by(*oparams)
 
 		return queryset
