@@ -33,7 +33,7 @@ class GuruFilterForm(forms.Form):
 			values must be valid Django queryset filter parameters (refer to the Django documentation for more
 			information).
 	'''
-	order_by = forms.MultipleChoiceField(required=False, choices=[],
+	order_by = forms.MultipleChoiceField(required=False, choices=[('pk', 'Primary Key (Asc)'), ('-pk', 'Primary Key (Desc)')],
 		help_text='Ordering which should be applied to the filter results.')
 
 	filtermodel = None
@@ -67,7 +67,7 @@ class GuruFilterForm(forms.Form):
 
 		# Create combined lookup for all order_by_transforms including both asc and desc
 		self._otransforms = copy.deepcopy(self.order_by_transforms)
-		self._otransforms.update(('-%s' % k, v) for k, v in six.iteritems(self.order_by_transforms) if not ('-%s' % k) in self._otransforms)
+		self._otransforms.update(('-%s' % k, '-%s' % v) for k, v in six.iteritems(self.order_by_transforms) if not ('-%s' % k) in self._otransforms)
 
 		# Order-by data processing to ensure that it is processed correctly
 		if self.data.get('order_by'):
