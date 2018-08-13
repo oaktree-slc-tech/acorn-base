@@ -11,6 +11,12 @@ logger = logging.getLogger(__name__)
 
 class GuruFilterForm(forms.Form):
 	'''	Form which can be used to filter model results
+	
+		@form-field order_by (django.forms.MultipleChoiceField): A special field which allows for the
+			results of a query to be ordered by the fields of the model. The choices property is 
+			populated dynamically from the field names (and their corresponding inverted order_by
+			counterparts -- e.g., -pk, -ctime, etc) at the time the form is initialized. Fields that should
+			be omited from the list of order_by choices can be added to the order_by_exclude property.
 
 		@property filtermodel (django.models.Model): Model which should be used to filter results
 		@property omit_empty_filters (bool, default=True): Removes empty form values from the
@@ -27,10 +33,15 @@ class GuruFilterForm(forms.Form):
 			values must be valid Django queryset filter parameters (refer to the Django documentation for more
 			information).
 	'''
+	order_by = forms.MultipleChoiceField(required=False, choices=[],
+		help_text='Ordering which should be applied to the filter results.')
+
 	filtermodel = None
 	
 	omit_empty_filters = True
 	empty_filter_values = EMPTY_FILTER_VALUES
+	order_by_exclude = tuple()
+	order_by_transforms = {}
 	
 	filterkey_transforms = {}
 
@@ -41,6 +52,33 @@ class GuruFilterForm(forms.Form):
 		# Verify view required components
 		if not self.filtermodel:
 			raise ConfigurationError('Unable to initialize filter form, invalid filter model: %r' % self.filtermodel)
+
+		# Add order_by choices from filter model fields
+		self.fields.get('order_by').choices.extend(
+			(f.name, '%s (Asc)' % f.verbose_name) for f in self.filtermodel._meta.fields if not f.name in self.order_by_exclude)
+		self.fields.get('order_by').choices.extend(
+			('-%s' % f.name, '%s (Desc)' % f.verbose_name) for f in self.filtermodel._meta.fields if not f.name in self.order_by_exclude)
+
+		# Add order_by choices from order_by_transforms
+		self.fields.get('order_by').choices.extend(
+			(k, '%s (Asc)' % k) for k in six.iterkeys(self.order_by_transforms))
+		self.fields.get('order_by').choices.extend(
+			('-%s' % k, '%s (Asc)' % k) for k in six.iterkeys(self.order_by_transforms))
+
+		# Order-by data processing to ensure that it is processed correctly
+		if self.data.get('order_by'):
+
+			# Split comma separated lists
+			if isinstance(self.data.get('order_by'), six.string_types) and ',' in self.data.get('order_by'):
+				self.data['order_by'] = self.data.get('order_by').split(',')
+
+			# Re-code order_by to a list if only a single value is submitted
+			if isinstance(self.data.get('order_by'), six.string_types):
+				self.data['order_by'] = [self.data.get('order_by')]
+
+	def clean(self, *args, **kwargs):
+		cleaned_data = super(GuruFilterForm, self).clean(*args, **kwargs)
+		return cleaned_data
 	
 	def getObjectManager(self):
 		return self.filtermodel.objects
@@ -52,7 +90,8 @@ class GuruFilterForm(forms.Form):
 			raise OperationError('Unable to execute filter search, invalid filters specified. Errors: %s'
 				% self.errors.as_json())
 
-		fparams.update(self.cleaned_data)
+		# Add form filter params (omit internal fields)
+		fparams.update(omit(self.cleaned_data, ('order_by',)))
 
 		# Remove empty filter values from the parameters
 		if self.omit_empty_filters:
@@ -64,5 +103,12 @@ class GuruFilterForm(forms.Form):
 			if fkey in six.iterkeys(self.filterkey_transforms):
 				fparams[self.filterkey_transforms.get(fkey)] = fparams.pop(fkey)
 
+		# Retrieve filter results
 		logger.debug('Filter parameters: %r' % fparams)
-		return self.getObjectManager().filter(**fparams)
+		queryset = self.getObjectManager().filter(**fparams)
+
+		if self.cleaned_data.get('order_by'):
+			oparams = tuple((self.order_by_transforms.get(v) if v in self.order_by_transforms else v) for v in self.cleaned_data.get('order_by'))
+			queryset = queryset.order_by(*oparams)
+
+		return queryset
