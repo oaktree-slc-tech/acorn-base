@@ -1,7 +1,7 @@
 import django
 
 from django.core.exceptions import PermissionDenied, ObjectDoesNotExist
-from django.views.defaults import page_not_found, permission_denied
+from django.views.defaults import page_not_found, permission_denied, bad_request
 
 # Backwards compatability imports for URL resolvers
 if django.VERSION >= (1, 11):
@@ -30,6 +30,17 @@ def guru_permission_denied(request, err=None):
 	err = err or PermissionDenied()
 	return permission_denied(request, err) if (django.VERSION[0] >= 1 and django.VERSION[1] >= 11) \
 		else permission_denied(request)
+
+
+def guru_bad_request(request, err=None):
+	'''	Compatability view which wraps the built-in bad_request method.
+
+		@input request (WSGI request instance)
+		@input err (error instance)
+	'''
+	err = err or Exception()
+	return bad_request(request, err) if (django.VERSION[0] >= 1 and django.VERSION[1] >= 11) \
+		else bad_request(request)
 
 
 def guru_user_authenticated(user):
