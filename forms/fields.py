@@ -1,13 +1,14 @@
 import logging
+from decimal import Decimal
 
 from django import forms
 from django.db.models import Model, Q
 from django.utils.encoding import force_text
 
-from guru.helpers import omit
-
 from ..db import DJANGO_MODEL_FIELD_MAPPINGS, DJANGO_MODEL_FIELD_CONVERSION
 from ..helpers.utils.general import unique_ordered_sequence
+from ..helpers import omit
+from ..errors import ConfigurationError
 
 logger = logging.getLogger(__name__)
 
@@ -108,3 +109,23 @@ class UserModelChoiceField(forms.ModelChoiceField):
 		except Exception as err: raise err
 		
 		return super(UserModelChoiceField, self).to_python(value)
+
+
+class RoundingDecimalField(forms.DecimalField):
+	'''	Form field which rounds form inputs to a specified number of decimal places.
+		By default, the number of decimal places specified by the model isused.
+	'''
+	def __init__(self, *args, **kwargs):
+		super(RoundingDecimalField, self).__init__(*args, **kwargs)
+
+		for fname in ('decimal_places', 'max_digits'):
+
+			if getattr(self, fname, None) is None:
+				raise ConfigurationError(('Unable to initialize rounding decimal form field, invalid '
+					+ '%s option.') % fname)
+
+	def to_python(self, value):
+		value = super(RoundingDecimalField, self).to_python(value)
+		if value is not None:
+			return value.quantize(Decimal(10) ** -self.decimal_places)
+		return value
