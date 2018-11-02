@@ -480,7 +480,15 @@ class GuruApiBaseView(GuruApiCoreView):
 		return self.getFormClass(request, vargs=vargs, vkwargs=vkwargs)(
 			self.prepareModelData(instance, request_data, request, vargs, vkwargs),		# Model data to be validated
 			self.getRequestFileData(request, vargs=vargs, vkwargs=vkwargs),				# Files associated with model
-			instance=instance)											# Model instance
+			instance=instance, 															# Model instance
+			**self.getFormKeywordArguments(request, vargs=vargs, vkwargs=vkwargs))		# Additional keyword arguments
+
+	def getFormKeywordArguments(self, request, vargs=None, vkwargs=None):
+		'''	Retrieve optional keyword arugments for the form
+
+			@returns dict or OrderedDict
+		'''
+		return {}
 
 	def validateData(self, request, object_data, objectid=None, vargs=None, vkwargs=None):
 		''' Validate the data from a REST request
@@ -797,3 +805,4 @@ class GuruApiRestView(GuruApiDetailsMixin, GuruApiBaseView):
 		# Remove object
 		self.deleteObject(gobject, request=request, vargs=args, vkwargs=kwargs)
 		return operation_results({}, gapicodes.API_SUCCESS, self.operationCode(request, vargs=args, vkwargs=kwargs))
+		
