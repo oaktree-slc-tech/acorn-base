@@ -64,6 +64,7 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 	createurl: 'href-create',
 	downloadurl: 'href-download',
 	searchurl: 'href-search',
+	autocomplete_suggestions_url: 'href-autocomplete',
 	attr_model_fieldname: 'model-fieldname',
 	pagination: {
 		header: 'X-Pagination',

@@ -21,6 +21,7 @@ from .forms.helpers import validate_form_data
 
 from . import apisettings as gapicodes
 from .helpers.utils import apisettings as gutilsapi
+from .helpers.utils import apisettings as gcapicodes
 
 logger = logging.getLogger(__name__)
 
@@ -37,8 +38,10 @@ PAGINATION_PARAMETERS = gutilsapi.PAGINATION_PARAMETERS
 # View helper methods: pagination
 
 def request_pagination_components(request, 
-		pagination_page_query_parameter_name, pagination_page_default,
-		pagination_items_query_parameter_name, pagination_items_default):
+		pagination_page_query_parameter_name=gcapicodes.API_PAGINATION_PAGE, 
+		pagination_page_default=gcapicodes.API_PAGINATION_PAGE_DEFAULT,
+		pagination_items_query_parameter_name=gcapicodes.API_PAGINATION_ITEMS, 
+		pagination_items_default=gcapicodes.API_PAGINATION_ITEMS_DEFAULT):
 	'''	Retrieve the pagination components (page, items) from the request querystring parameters
 
 		@input pagination_page_query_parameter_name (str): Name of the query string parameter from which
@@ -100,7 +103,8 @@ def queryset_pagination_data(page, pagemanager):
 		previous_page_number=page.previous_page_number() if page.has_previous() else None)
 
 
-def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
+def paginated_api_results(jsontransform, queryset, pagenum=1, items=100, 
+		response_content_type='%s; charset=utf-8' % gapicodes.HTTP_CONTENT_TYPE_JSON):
 	''' Returns an HTTP response which includes paginated data (attached as JSON encoded header value)
 		
 		@input jsontransform (callable): function which serializes individual model entries to JSON.
@@ -120,7 +124,7 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 	# Determine if data needs to be paginated, if not return results without headers
 	if not pagemanager.num_pages > 1 and pagenum == 1:
 		return HttpResponse(json.dumps(list(map(jsontransform, queryset)), cls=GuruLabsJsonEncoder),
-			content_type='application/json; charset=utf-8')
+			content_type=response_content_type)
 
 	# Verify that the requested page falls within the range of results
 	if not pagenum in pagemanager.page_range:
@@ -130,7 +134,7 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100):
 	# Generate page and response for requested page
 	page = pagemanager.page(pagenum)
 	response = HttpResponse(json.dumps(list(map(jsontransform, page.object_list)), cls=GuruLabsJsonEncoder),
-		content_type='application/json; charset=utf-8')
+		content_type=response_content_type)
 
 	# Attach pagination data as JSON encoded header string
 	response[gutilsapi.API_PAGINATION_HEADER] = json.dumps(queryset_pagination_data(page, pagemanager))
