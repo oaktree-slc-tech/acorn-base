@@ -530,7 +530,7 @@ GuruLabs.autocompleteViewSearchSourceFunction = function(searchview, options) {
 }
 
 
-GuruLabs.Views.AutocomleteMixin = {
+GuruLabs.Views.AutocompleteMixin = {
 	// View mixin which can be used to autocomplete properties and methods to a view
 
 	// @option autocomplete_minLength (int, default=2): Minimum number of characters a user must type before search is triggered
