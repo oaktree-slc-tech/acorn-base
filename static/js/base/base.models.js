@@ -78,6 +78,7 @@ GuruLabs.api = _.extend(GuruLabs.api || {}, {
 		result_range_stop: 'result-range-stop',
 		result_total: 'result-total',
 		errors: { out_of_bounds: 'result-out-of-bounds' },
+		signalname_default: 'fetch:paginated',
 	},
 	xhr_status_abort: 'abort',
 	http: {
@@ -1256,25 +1257,31 @@ GuruLabs.getPaginationData = function(jqxhr) {
 }
 
 
-GuruLabs.parsePaginationData = function(pcollection, data, pagedata) {
+GuruLabs.parsePaginationData = function(pcollection, data, pagedata, options) {
+	options = options || {};
+	_.defaults(options, {
+		paginated_fetch_signalname: pcollection.paginated_fetch_signalname 
+			|| GuruLabs.api.pagination.signalname_default,
+	});
+
 	if (pagedata) {
 
 		// Trigger 'fetch:paginated' and 'first', 'more', and 'last' pagination signals
-		pcollection.trigger(pcollection.paginated_fetch_signalname, pcollection, data, pagedata);
+		pcollection.trigger(options.paginated_fetch_signalname, pcollection, data, pagedata);
 		if (_.has(pagedata, GuruLabs.api.pagination.page)) {
 			var cpagenum = parseInt(pagedata[GuruLabs.api.pagination.page]);
 			var totalpagenum = parseInt(pagedata[GuruLabs.api.pagination.page_last] || 0);
 			// Check if first page of results
-			if (cpagenum == pagedata[GuruLabs.api.pagination.page_first]) pcollection.trigger(pcollection.paginated_fetch_signalname+':first');
+			if (cpagenum == pagedata[GuruLabs.api.pagination.page_first]) pcollection.trigger(options.paginated_fetch_signalname+':first');
 			// Check if additional results
-			if (cpagenum < totalpagenum) pcollection.trigger(pcollection.paginated_fetch_signalname+':more');
+			if (cpagenum < totalpagenum) pcollection.trigger(options.paginated_fetch_signalname+':more');
 			//	Check if last page of results
-			if (cpagenum == totalpagenum) pcollection.trigger(pcollection.paginated_fetch_signalname+':last');
+			if (cpagenum == totalpagenum) pcollection.trigger(options.paginated_fetch_signalname+':last');
 		}
 	} else {
 
 		// No pagedata associated with the request
-		pcollection.trigger(pcollection.paginated_fetch_signalname+':none', pcollection, data, pagedata);
+		pcollection.trigger(options.paginated_fetch_signalname+':none', pcollection, data, pagedata);
 	}
 }
 
