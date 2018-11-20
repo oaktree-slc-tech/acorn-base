@@ -1,6 +1,8 @@
 import logging, six, copy
 
+from django.db.models.query import QuerySet
 from django import forms
+
 from guru.helpers.utils.object import omit
 
 from ..errors import ConfigurationError, OperationError
@@ -53,11 +55,14 @@ class GuruFilterForm(forms.Form):
 		if not self.filtermodel:
 			raise ConfigurationError('Unable to initialize filter form, invalid filter model: %r' % self.filtermodel)
 
+		# Retrieve reference to the model class
+		fmodelclass = self.filtermodel.model if isinstance(self.filtermodel, QuerySet) else self.filtermodel
+
 		# Add order_by choices from filter model fields
 		self.fields.get('order_by').choices.extend(
-			(f.name, '%s (Asc)' % f.verbose_name) for f in self.filtermodel._meta.fields if not f.name in self.order_by_exclude)
+			(f.name, '%s (Asc)' % f.verbose_name) for f in fmodelclass._meta.fields if not f.name in self.order_by_exclude)
 		self.fields.get('order_by').choices.extend(
-			('-%s' % f.name, '%s (Desc)' % f.verbose_name) for f in self.filtermodel._meta.fields if not f.name in self.order_by_exclude)
+			('-%s' % f.name, '%s (Desc)' % f.verbose_name) for f in fmodelclass._meta.fields if not f.name in self.order_by_exclude)
 
 		# Add order_by choices from order_by_transforms
 		self.fields.get('order_by').choices.extend(
@@ -85,7 +90,11 @@ class GuruFilterForm(forms.Form):
 		return cleaned_data
 	
 	def getObjectManager(self):
-		return self.filtermodel.objects
+		'''	Return the filtermodel associated with the filter form. The filtermodel may either be a model
+			instance or a queryset. For queryset, the filtermodel is returned directly. For model instances,
+			the model manager (objects) is returned.
+		'''
+		return self.filtermodel if isinstance(self.filtermodel, QuerySet) else self.filtermodel.objects
 
 	def execute_filter(self, **fparams):
 		'''	Retrieve model results which match the filter
