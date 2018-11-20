@@ -1,5 +1,6 @@
 import logging, six, copy
 
+from django.db.models import Model
 from django.db.models.query import QuerySet
 from django import forms
 
@@ -52,7 +53,7 @@ class GuruFilterForm(forms.Form):
 		super(GuruFilterForm, self).__init__(*args, **kwargs)
 
 		# Verify view required components
-		if not self.filtermodel:
+		if not isinstance(self.filtermodel, (Model, QuerySet)):
 			raise ConfigurationError('Unable to initialize filter form, invalid filter model: %r' % self.filtermodel)
 
 		# Retrieve reference to the model class

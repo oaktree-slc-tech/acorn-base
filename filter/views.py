@@ -34,12 +34,11 @@ class GuruQueryParamFilterFormMixin(object):
 		'''
 		return {}
 
-	def getFilterForm(self, request, vargs=None, vkwargs=None):
+	def getFilterForm(self, request=None, vargs=None, vkwargs=None):
 		'''	Create the filter form instance which should be used for data validation
 		'''
-		return self.filterform(
-			dict(django_querystring_filter_transform(key,val) for key,val in six.iteritems(request.GET)),
-			**self.getFilterFormParams(request=request, vargs=vargs, vkwargs=vkwargs))
+		qparams = dict(django_querystring_filter_transform(key,val) for key,val in six.iteritems(request.GET)) if request else {}
+		return self.filterform(qparams, **self.getFilterFormParams(request=request, vargs=vargs, vkwargs=vkwargs))
 
 	def getFilterParams(self, request=None, vargs=None, vkwargs=None):
 		'''	Retrieve view or request parameters which should be added to the those provided by the
