@@ -271,6 +271,12 @@ GuruLabs.object_date2str = function(attributes, attrnames) {
 }
 
 
+GuruLabs.label_dollars = function(val) {
+	// Format the provided value in US dollars
+	return '$'+(val || 0).toLocaleString();
+}
+
+
 GuruLabs.object_str2date = function(attributes, attrnames) {
 	// Convert named ISO8601 encoded strings to JavaScript date objects
 	attributes = attributes || {};
