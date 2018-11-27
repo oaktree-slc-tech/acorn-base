@@ -53,7 +53,7 @@ class GuruFilterForm(forms.Form):
 		super(GuruFilterForm, self).__init__(*args, **kwargs)
 
 		# Verify view required components
-		if not issubclass(self.filtermodel, (Model, QuerySet)):
+		if not isinstance(self.filtermodel, (Model, QuerySet)) and not issubclass(self.filtermodel, (Model, QuerySet)):
 			raise ConfigurationError('Unable to initialize filter form, invalid filter model: %r' % self.filtermodel)
 
 		# Retrieve reference to the model class
