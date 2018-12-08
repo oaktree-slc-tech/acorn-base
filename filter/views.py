@@ -53,7 +53,12 @@ class GuruQueryParamFilterFormMixin(object):
 		'''
 		# Create filter form
 		if self.filterform:
+
+			# Create filter form instance
 			fform = self.getFilterForm(request, vargs=vargs, vkwargs=vkwargs)
+			setattr(self, 'filterform_instance', fform)
+
+			# Validate filter parameters
 			if not fform.is_valid():
 				logger.critical('Invalid filter form options. Errors:\n%s' % fform.errors.as_json())
 				raise InvalidFilterFormOperation('Invalid request option', details=fform.errors.as_json())
