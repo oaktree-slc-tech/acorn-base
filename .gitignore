@@ -4,3 +4,4 @@ auth
 # Ignore compiled JS libraries
 static/js/css-queries
 static/js/mlightbox
+static/js/backbone-epoxy

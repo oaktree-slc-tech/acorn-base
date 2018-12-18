@@ -19,3 +19,6 @@
 [submodule "styles/animate"]
 	path = styles/animate
 	url = git@dev.oak-tree.us:guru-frontend/scss.animations.git
+[submodule "jslib/backbone-epoxy"]
+	path = jslib/backbone-epoxy
+	url = git@code.oak-tree.tech:guru-frontend/backbone.epoxy.git
