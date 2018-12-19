@@ -35,14 +35,23 @@ class GuruFilterForm(forms.Form):
 			to run a case-insensitive containerment test. Keys must be the name of fields assigned to the form,
 			values must be valid Django queryset filter parameters (refer to the Django documentation for more
 			information).
+
+		@property omit_fields (iterable, default=empty iterable): Names of fields defined on the form which should 
+			be omitted from the query constructed by the form. By default, all fields included on the form
+			which meet other constraints will be used. This option is included because it can be useful to omit specific 
+			fields and override the `execute_filter` method to provide custom logic or advanced conditions.
+			An example of this might be the inclusion of an OR query.
 	'''
 	order_by = forms.MultipleChoiceField(required=False, choices=[('pk', 'Primary Key (Asc)'), ('-pk', 'Primary Key (Desc)')],
 		help_text='Ordering which should be applied to the filter results.')
 
 	filtermodel = None
 	
+	# Filter fields which should be omitted
 	omit_empty_filters = True
 	empty_filter_values = EMPTY_FILTER_VALUES
+	omit_fields = tuple()
+
 	order_by_exclude = tuple()
 	order_by_transforms = {}
 	
@@ -105,7 +114,7 @@ class GuruFilterForm(forms.Form):
 				% self.errors.as_json())
 
 		# Add form filter params (omit internal fields)
-		fparams.update(omit(self.cleaned_data, ('order_by',)))
+		fparams.update(omit(self.cleaned_data, ('order_by',)+tuple(self.omit_fields)))
 
 		# Remove empty filter values from the parameters
 		if self.omit_empty_filters:
@@ -123,7 +132,7 @@ class GuruFilterForm(forms.Form):
 
 		if self.cleaned_data.get('order_by'):
 			oparams = tuple((self._otransforms.get(v) if v in self._otransforms else v) for v in self.cleaned_data.get('order_by'))
-			logger.critical('Order by fields: %s' % ', '.join(oparams))
+			logger.debug('Order by fields: %s' % ', '.join(oparams))
 			queryset = queryset.order_by(*oparams)
 
 		return queryset
