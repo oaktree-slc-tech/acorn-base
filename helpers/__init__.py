@@ -94,7 +94,8 @@ def parse_request(request_content):
 			details=request_content)
 
 
-def operation_results(response, status=None, operation=None, badrequest=False, content_type=None):
+def operation_results(response, status=None, operation=None, badrequest=False, 
+		content_type=gapicodes.HTTP_CONTENT_TYPE_JSON):
 	'''	Return operation status
 		@input response (dict): response data to be serialized to JSON
 		@input status (str, default=None): Response to be returned with response

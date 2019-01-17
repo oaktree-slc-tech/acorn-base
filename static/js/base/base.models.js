@@ -99,7 +99,7 @@ GuruLabs.namespace_structure = { Models: {}, Collections: {}, Views: {} }
 // Functional helper functions
 
 GuruLabs._executeBound = function(sourceFunc, boundFunc, context, callingContext, args) {
-	// Determines whether to execute a function as a constructor or a normal functoin with the provided arguments
+	// Determines whether to execute a function as a constructor or a normal function with the provided arguments
 	if (!(callingContext instanceof boundFunc)) return sourceFunc.apply(context, args);
 	var self = baseCreate(sourceFunc.prototype);
 	var result = sourceFunc.apply(self, args);
@@ -124,6 +124,15 @@ GuruLabs.partialOnly = function(func) {
 		return GuruLabs._executeBound(func, bound, this, this, args);
 	}
 	return bound;
+}
+
+
+GuruLabs.arraySortedEquals = function(a, b) {
+	// Compare the contents of arrays a and b for equality. Sorts the contents before comparison.
+
+	return _.isArray(a) && _.isArray(b)
+		&& a.length == b.length 
+		&& JSON.stringify(a.sort()) == JSON.stringify(b.sort());
 }
 
 
@@ -334,6 +343,34 @@ GuruLabs.createToken = function(length, options) {
 		token += options.charset.charAt(_.random(0, options.charset.length));
 	});
 	return token;
+}
+
+
+GuruLabs.qs2object = function(qstr) {
+	// Parse a querystring and return an object of the key/value pairs
+	var qs = new URLSearchParams(qstr);
+	var qobj = {};
+	
+	_.each(Array.from(qs.entries()), function(i) {
+		var k = i[0].replace('[]', '');
+		var v = i[1];
+
+		// Add value to an existing key
+		if (k in qobj) {
+
+			// Encode value as an array (if not already encoded), add second value, reassign
+			var val = _.isArray(qobj[k]) ? qobj[k] : [qobj[k]];
+			val.push(v);
+			qobj[k] = val;
+
+		} else {
+
+			// Add value to the object
+			qobj[k] = v;
+		}
+	});
+
+	return qobj;
 }
 
 
