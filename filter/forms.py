@@ -1,6 +1,6 @@
-import logging, six, copy
+import logging, six, copy, inspect
 
-from django.db.models import Model
+from django.db.models import Model, Manager as ModelManager
 from django.db.models.query import QuerySet
 from django import forms
 
@@ -62,11 +62,12 @@ class GuruFilterForm(forms.Form):
 		super(GuruFilterForm, self).__init__(*args, **kwargs)
 
 		# Verify view required components
-		if not isinstance(self.filtermodel, (Model, QuerySet)) and not issubclass(self.filtermodel, (Model, QuerySet)):
+		if not isinstance(self.filtermodel, (Model, QuerySet)) and inspect.isclass(self.filtermodel) and not issubclass(self.filtermodel, (Model, QuerySet)):
 			raise ConfigurationError('Unable to initialize filter form, invalid filter model: %r' % self.filtermodel)
 
 		# Retrieve reference to the model class
-		fmodelclass = self.filtermodel.model if isinstance(self.filtermodel, QuerySet) else self.filtermodel
+		fmodelclass = self.filtermodel.model if isinstance(self.filtermodel, QuerySet) \
+			else self.filtermodel.model if isinstance(self.filtermodel, ModelManager) else self.filtermodel
 
 		# Add order_by choices from filter model fields
 		self.fields.get('order_by').choices.extend(
@@ -104,7 +105,9 @@ class GuruFilterForm(forms.Form):
 			instance or a queryset. For queryset, the filtermodel is returned directly. For model instances,
 			the model manager (objects) is returned.
 		'''
-		return self.filtermodel if isinstance(self.filtermodel, QuerySet) else self.filtermodel.objects
+		return self.filtermodel if isinstance(self.filtermodel, QuerySet) \
+			else self.filtermodel.objects if isinstance(self.filtermodel, Model) \
+			else self.filtermodel
 
 	def execute_filter(self, **fparams):
 		'''	Retrieve model results which match the filter
