@@ -280,9 +280,12 @@ GuruLabs.object_date2str = function(attributes, attrnames) {
 }
 
 
-GuruLabs.label_dollars = function(val) {
+GuruLabs.label_dollars = function(val, options) {
 	// Format the provided value in US dollars
-	return '$'+(val || 0).toLocaleString();
+	options = options || {};
+	_.defaults(options, { decimals: 2 });
+
+	return '$'+Number((val || 0).toFixed(options.decimals)).toLocaleString();
 }
 
 
