@@ -13,6 +13,28 @@ from ..errors import ConfigurationError
 logger = logging.getLogger(__name__)
 
 
+class GuruTemporalMixin(object):
+	'''	Mixin object which does type checking to ensure that the value provided
+		can be sucessfully converted to a date tinme.
+	'''
+	def to_python(self, value, *args, **kwargs):
+		value = value or ''
+		if isinstance(value, int):
+			raise ValidationError(
+				'Invalid data type, time fields require a valid encoded string', code='invalid')
+		return super(GuruTemporalMixin, self).to_python(value, *args, **kwargs)
+
+
+class GuruDateField(GuruTemporalMixin, forms.DateField):
+	'''	Date time field that can be used with None or int values
+	'''
+
+
+class GuruDateTimeField(GuruTemporalMixin, forms.DateTimeField):
+	'''	Date/time field that can be used with None or int values
+	'''
+
+
 # Form Fields
 
 class OrderedModelMultipleChoiceField(forms.ModelMultipleChoiceField):
