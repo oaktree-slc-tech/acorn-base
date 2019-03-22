@@ -106,7 +106,7 @@ class GuruFilterForm(forms.Form):
 			the model manager (objects) is returned.
 		'''
 		return self.filtermodel if isinstance(self.filtermodel, QuerySet) \
-			else self.filtermodel.objects if isinstance(self.filtermodel, Model) \
+			else self.filtermodel.objects if (isinstance(self.filtermodel, Model) or issubclass(self.filtermodel, Model)) \
 			else self.filtermodel
 
 	def execute_filter(self, **fparams):
