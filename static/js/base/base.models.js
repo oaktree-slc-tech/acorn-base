@@ -5,6 +5,7 @@ var GuruLabs = GuruLabs || {
 	Views: {},
 };
 
+
 // Create Base64 Object
 GuruLabs.Base64 = {
 	_keyStr:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=",
