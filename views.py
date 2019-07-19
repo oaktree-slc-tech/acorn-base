@@ -29,6 +29,7 @@ logger = logging.getLogger(__name__)
 # View helper structures: pagination
 
 RequestPaginationComponents = namedtuple('RequestPaginationComponents', ('page', 'items'))
+PaginationData = namedtuple('PaginationData', ('data', 'pagemanager', 'page'))
 
 
 PAGINATION_COMPONENTS = gutilsapi.PAGINATION_COMPONENTS
@@ -103,6 +104,32 @@ def queryset_pagination_data(page, pagemanager):
 		previous_page_number=page.previous_page_number() if page.has_previous() else None)
 
 
+def paginated_api_data(jsontransform, queryset, pagenum=1, items=100):
+	'''	Create a paginated set of results that can be encoded as a JSON string
+
+		@returns tuple(data, pagemanager, page)
+	'''
+	if not callable(jsontransform):
+		raise ApiPaginationError('jsontransform not a callable function', 
+			error_code=gutilsapi.API_PAGINATION_ERROR_TRANSFORM_FUNCTION)
+
+	# Create paginator object for managing the loading of items
+	pagemanager = Paginator(queryset, items)
+
+	# Determine if data needs to be paginated, if not return results
+	if not pagemanager.num_pages > 1 and pagenum == 1:
+		return PaginationData(list(map(jsontransform, queryset)), pagemanager, None)
+
+	# Verify that the requested page falls within the range of results
+	if not pagenum in pagemanager.page_range:
+		emsg = 'Requested page, %r, outside of results: %r-%r' % (pagenum, 1, pagemanager.num_pages)
+		raise ApiPaginationError(emsg, user_message=emsg, error_code=gutilsapi.API_PAGINATION_ERROR_OUT_OF_BOUNDS)
+
+	# Generate page and response for requested page
+	page = pagemanager.page(pagenum)
+	return PaginationData(list(map(jsontransform, page.object_list)), pagemanager, page)
+
+
 def paginated_api_results(jsontransform, queryset, pagenum=1, items=100, 
 		response_content_type='%s; charset=utf-8' % gapicodes.HTTP_CONTENT_TYPE_JSON):
 	''' Returns an HTTP response which includes paginated data (attached as JSON encoded header value)
@@ -114,30 +141,17 @@ def paginated_api_results(jsontransform, queryset, pagenum=1, items=100,
 		@input pagenum (int, default=1): Result page
 		@input items (int, default=100): Number of items to include on each page
 	'''
-	if not callable(jsontransform):
-		raise ApiPaginationError('jsontransform not a callable function', 
-			error_code=gutilsapi.API_PAGINATION_ERROR_TRANSFORM_FUNCTION)
-	
-	# Create paginator object for managing the loading of items
-	pagemanager = Paginator(queryset, items)
+	pdata = paginated_api_data(jsontransform, queryset, pagenum=pagenum, items=items)
 
 	# Determine if data needs to be paginated, if not return results without headers
-	if not pagemanager.num_pages > 1 and pagenum == 1:
-		return HttpResponse(json.dumps(list(map(jsontransform, queryset)), cls=GuruLabsJsonEncoder),
-			content_type=response_content_type)
-
-	# Verify that the requested page falls within the range of results
-	if not pagenum in pagemanager.page_range:
-		emsg = 'Requested page, %r, outside of results: %r-%r' % (pagenum, 1, pagemanager.num_pages)
-		raise ApiPaginationError(emsg, user_message=emsg, error_code=gutilsapi.API_PAGINATION_ERROR_OUT_OF_BOUNDS)
+	if not pdata.pagemanager.num_pages > 1 and pagenum == 1:
+		return HttpResponse(json.dumps(pdata.data, cls=GuruLabsJsonEncoder), content_type=response_content_type)
 
 	# Generate page and response for requested page
-	page = pagemanager.page(pagenum)
-	response = HttpResponse(json.dumps(list(map(jsontransform, page.object_list)), cls=GuruLabsJsonEncoder),
-		content_type=response_content_type)
+	response = HttpResponse(json.dumps(pdata.data, cls=GuruLabsJsonEncoder), content_type=response_content_type)
 
 	# Attach pagination data as JSON encoded header string
-	response[gutilsapi.API_PAGINATION_HEADER] = json.dumps(queryset_pagination_data(page, pagemanager))
+	response[gutilsapi.API_PAGINATION_HEADER] = json.dumps(queryset_pagination_data(pdata.page, pdata.pagemanager))
 
 	return response
 
@@ -185,7 +199,8 @@ class GuruApiRequestMixin(object):
 				method (get, put, post, delete).
 		'''
 		odata = parse_request(request.body)
-		secure_signature_cleanup(odata, allkeys=True)
+		if isinstance(odata, dict):
+			secure_signature_cleanup(odata, allkeys=True)
 		return odata
 
 	def getRequestFileData(self, request, vargs=None, vkwargs=None):
