@@ -25,3 +25,24 @@ def template_subtract_positive(val, arg):
 	'''
 	result = int(val) - int(arg)
 	return result if result > 0 else 0
+
+
+@register.filter
+def template_divide(val, arg):
+	'''	Divide the value and the argument. If unable to divide, returns None.
+
+		@returns float or None: value divided by argument. 
+	'''
+	try: return float(val)/float(arg)
+	except (ValueError, ZeroDivisionError):
+		return None
+
+
+@register.filter
+def template_multiply(val, arg):
+	'''	Multiply the value and the argument.
+
+		@returns float
+	'''
+	return float(val)*float(arg)
+
