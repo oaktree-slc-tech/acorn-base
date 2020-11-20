@@ -140,6 +140,7 @@ HTTP_CONTENT_TYPE_HEADER = 'Content-Type'
 HTTP_CONTENT_DISPOSITION_HEADER = 'Content-Disposition'
 HTTP_CONTENT_TYPE_JSON = 'application/json'
 HTTP_CONTENT_TYPE_CSV = 'text/csv'
+HTTP_CONTENT_TYPE_JS = 'text/javascript'
 
 HTTP_CONTENT_ATTACHMENT_TEMPLATE = 'attachment; filename=%s'
 
