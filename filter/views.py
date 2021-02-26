@@ -16,7 +16,18 @@ from .errors import InvalidFilterFormOperation
 logger = logging.getLogger(__name__)
 
 
-class GuruQueryParamFilterFormMixin(object):
+class GuruQueryParamMixin(object):
+	'''	Mixin class which provides methods for retrieving data from a querystring.
+	'''
+	def getQueryStringData(self, request=None, vargs=None, vkwargs=None):
+		'''	Retrieve the filter data from the request querystring parameters
+		'''
+		return dict(
+			django_querystring_filter_transform(key, request.GET.getlist(key) if '[]' in key else request.GET.get(key))
+				for key in six.iterkeys(request.GET)) if request else {}
+
+
+class GuruQueryParamFilterFormMixin(GuruQueryParamMixin):
 	'''	Mixin class which provides methods and properties for filtering view objects
 		(using a filter form) via querystring parameters
 	'''
@@ -35,11 +46,7 @@ class GuruQueryParamFilterFormMixin(object):
 		return {}
 
 	def getFilterData(self, request=None, vargs=None, vkwargs=None):
-		'''	Retrieve the filter data from the request querystring parameters
-		'''
-		return dict(
-			django_querystring_filter_transform(key, request.GET.getlist(key) if '[]' in key else request.GET.get(key))
-				for key in six.iterkeys(request.GET)) if request else {}
+		return self.getQueryStringData(self, request=request, vargs=vargs, vkwargs=vkwargs)
 
 	def getFilterForm(self, request=None, vargs=None, vkwargs=None):
 		'''	Create the filter form instance which should be used for data validation

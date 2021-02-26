@@ -1,24 +1,24 @@
 [submodule "auth"]
 	path = auth
-	url = git@dev.oak-tree.us:guru-labs/guru.auth.git
+	url = https://code.oak-tree.tech/guru-labs/guru.auth.git
 [submodule "docs"]
 	path = docs
-	url = git@dev.oak-tree.us:django-apps/guru.wiki.git
+	url = https://code.oak-tree.tech/django-apps/guru.wiki.git
 [submodule "helpers/utils"]
 	path = helpers/utils
-	url = git@dev.oak-tree.us:guru-labs/guru-utils.git
+	url = https://code.oak-tree.tech/guru-labs/guru-utils.git
 [submodule "jslib/mlightbox"]
 	path = jslib/mlightbox
-	url = git@dev.oak-tree.us:guru-frontend/magnific.git
+	url = https://code.oak-tree.tech/guru-frontend/magnific.git
 [submodule "static/js/core"]
 	path = static/js/core
-	url = git@dev.oak-tree.us:guru-frontend/frontend.base.git
+	url = https://code.oak-tree.tech/guru-frontend/frontend.base.git
 [submodule "jslib/css-queries"]
 	path = jslib/css-queries
-	url = git@dev.oak-tree.us:guru-frontend/css-element-queries.git
+	url = https://code.oak-tree.tech/guru-frontend/css-element-queries.git
 [submodule "styles/animate"]
 	path = styles/animate
-	url = git@dev.oak-tree.us:guru-frontend/scss.animations.git
+	url = https://code.oak-tree.tech/guru-frontend/scss.animations.git
 [submodule "jslib/backbone-epoxy"]
 	path = jslib/backbone-epoxy
-	url = git@code.oak-tree.tech:guru-frontend/backbone.epoxy.git
+	url = https://code.oak-tree.tech/guru-frontend/backbone.epoxy.git
