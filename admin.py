@@ -13,7 +13,7 @@ from django.db.models import Q
 from django.views.decorators.cache import never_cache
 from django.views.defaults import permission_denied, page_not_found, server_error
 
-from django.shortcuts import render, render_to_response
+from django.shortcuts import render
 from django.template import RequestContext
 
 from secure.helpers import api_request
