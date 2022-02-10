@@ -9,7 +9,7 @@ wrapping views at the urls.py/resolver level
 urlpatterns += required(
     login_required,
     patterns('',
-        (r'^api/', 
+        (r'^api/',
             include(api.urls)),
     )
 )
@@ -80,11 +80,13 @@ def fetch_site_netloc(site_model=Site):
   return netloc
 
 
-def site_fullurl(resource_url='', 
-    fetch_site_scheme=fetch_site_scheme, fetch_site_netloc=fetch_site_netloc):
+def site_fullurl(resource_url='',
+    fetch_site_scheme=fetch_site_scheme, fetch_site_netloc=fetch_site_netloc,
+    match_site_scheme=gsetting("SITE_CONNECT_MATCH_SITE_SCHEME"),
+    match_site_netloc=gsetting("SITE_CONNECT_MATCH_SITE_NETLOC")):
   ''' Check the resource url to ensure that it is a fully qualified resource url
     with a connection scheme and domain. If the URL does not contain the needed
-    information, it will be taken from the connection cheme (SITE_CONNECT_SCHEME)
+    information, it will be taken from the connection scheme (SITE_CONNECT_SCHEME)
     specified in the site settings, the domain which the site is linked to in the
     the Django sites framework, and the connection port listed in the settings
     (SITE_CONNECT_PORT).
@@ -97,10 +99,19 @@ def site_fullurl(resource_url='',
       Callable function used to retrieve the site scheme of the installation.
     @input fetch_site_netloc (callable, default=fetches site scheme from django.contrib.sites):
       Callable function used to retrieve the network location of the current site.
+    @input match_site_scheme (bool, default=retrieved from SITE_CONNECT_MATCH_SITE_SCHEME
+      in settings.py): Checks the input site scheme to ensure that it matches the value
+      returned by fetch_site_scheme() for resources that include the domian
+      of fetch_site_netloc(). When True and if there is a mismatch, the value from
+      fetch_site_scheme() will be used.
+    @input match_site_netloc (bool, default=retrieved from SITE_CONNECT_MATCH_NETLOC
+      in settings.py): Checks the input site network location to ensure that it matches
+      the value returned by fetch_site_netloc(). When True and if there is a mismatch,
+      the value from fetch_site_netloc() will be used.
   '''
   # Parse URL to components
   durl = urlparse.urlparse(resource_url)
-  
+
   # Check for URL connection scheme, read from settings if not provided
   if not durl.scheme: scheme = fetch_site_scheme()
   else: scheme = durl.scheme
@@ -109,7 +120,16 @@ def site_fullurl(resource_url='',
   if not durl.netloc: netloc = fetch_site_netloc()
   else: netloc = durl.netloc
 
-  return build_url(scheme=scheme, netloc=netloc, path=durl.path, 
+  # Check that Site Network Location matches for resources from current domain
+  if match_site_netloc and (netloc or '').split(":")[0] in fetch_site_netloc() \
+    and netloc != fetch_site_netloc():
+    netloc = fetch_site_netloc()
+
+  # Check that Site Scheme matches for resources from current domain
+  if match_site_scheme and netloc == fetch_site_netloc() and scheme != fetch_site_scheme():
+    scheme = fetch_site_scheme()
+
+  return build_url(scheme=scheme, netloc=netloc, path=durl.path,
     params=durl.params, query_params=durl.query, fragment=durl.fragment,
     query_lowercase=False)
 
@@ -123,8 +143,8 @@ def required(wrapping_functions, patterns_rslt):
       urlpatterns = required((func,func,func),patterns(...))
 
     Note:
-      Use functools.partial to pass keyword params to the required 
-      decorators. If you need to pass args you will have to write a 
+      Use functools.partial to pass keyword params to the required
+      decorators. If you need to pass args you will have to write a
       wrapper function.
 
     Example:
@@ -135,7 +155,7 @@ def required(wrapping_functions, patterns_rslt):
           patterns(...)
       )
     '''
-    if not hasattr(wrapping_functions,'__iter__'): 
+    if not hasattr(wrapping_functions,'__iter__'):
         wrapping_functions = (wrapping_functions,)
 
     return [
