@@ -136,9 +136,11 @@ HTTP_REQUEST_TIMEOUT_DEFAULT = 10
 HTTP = 'http'
 HTTPS = 'https'
 
+HTTP_CONTENT_JSON = 'json'
+HTTP_CONTENT_FORM_ENCODED = 'form-urlencoded'
 HTTP_CONTENT_TYPE_HEADER = 'Content-Type'
 HTTP_CONTENT_DISPOSITION_HEADER = 'Content-Disposition'
-HTTP_CONTENT_TYPE_JSON = 'application/json'
+HTTP_CONTENT_TYPE_JSON = 'application/%s' % HTTP_CONTENT_JSON
 HTTP_CONTENT_TYPE_CSV = 'text/csv'
 HTTP_CONTENT_TYPE_JS = 'text/javascript'
 
