@@ -6,7 +6,7 @@ from django import forms
 from django.forms.models import BaseInlineFormSet
 from django.forms import widgets as django_widgets
 from django.forms.utils import ErrorList, ErrorDict
-from django.forms.models import model_to_dict
+from django.forms.models import model_to_dict, modelform_factory
 
 from django.template.loader import render_to_string
 from django.template import Context
@@ -204,21 +204,21 @@ class GuruCoreForm(forms.ModelForm, GuruFormWidgetModelFieldnameAttr):
 
 # Guru Labs Related Model Helper Methods
 
-def create_modelform_class(modelclass, exclude_fields=None, base_formclass=GuruCoreForm):
-	'''	Create a form class that can be used to validate model data
+def create_modelform_class(modelclass, *args, base_formclass=GuruCoreForm, **kwargs):
+	'''	DEPRECATED: Create a form class that can be used to validate model data.
+
 		@input modelclass: Model class for which the form should be created
 		@input exclude_fields (list, default=[]): Fields which should be excluded from validation
 		@input base_formclass (default=GuruCoreForm): Form class which should be used as the 
 			base for initializing the form
+		
 		@returns model form class
 	'''
-	exclude_fields = exclude_fields or []
-	classattrs = { 'model' : modelclass }
-	# Attributes to include in model
-	if not exclude_fields: classattrs.update({ 'exclude' : exclude_fields })
-	else: classattrs.update({ 'include' : '__all__' })
-	modelform_class = type('ModelForm', (base_formclass, ), {'Meta' : meta})
-	return modelform_class
+	# Provide a default "fields" entry if fields, exclude, and localized fields are not defined.
+	if not kwargs.get('fields') and not kwargs.get('exclude') and not kwargs.get('localized_fields'):
+		kwargs['fields'] = '__all__'
+
+	return modelform_factory(modelclass, *args, form=base_formclass, **kwargs)
 
 
 def validate_related_modeldata(modelform_instance, data_objectid_fieldname, 
