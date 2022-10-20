@@ -46,13 +46,15 @@ class GuruQueryParamFilterFormMixin(GuruQueryParamMixin):
 		return {}
 
 	def getFilterData(self, request=None, vargs=None, vkwargs=None):
-		return self.getQueryStringData(self, request=request, vargs=vargs, vkwargs=vkwargs)
+		return self.getQueryStringData(request=request, vargs=vargs, vkwargs=vkwargs)
 
 	def getFilterForm(self, request=None, vargs=None, vkwargs=None):
 		'''	Create the filter form instance which should be used for data validation
 		'''
-		return self.filterform(self.getFilterData(request=request, vargs=vargs, vkwargs=vkwargs), 
+		fform = self.filterform(self.getFilterData(request=request, vargs=vargs, vkwargs=vkwargs), 
 			**self.getFilterFormParams(request=request, vargs=vargs, vkwargs=vkwargs))
+
+		return fform
 
 	def getFilterParams(self, request=None, vargs=None, vkwargs=None):
 		'''	Retrieve view or request parameters which should be added to the those provided by the
