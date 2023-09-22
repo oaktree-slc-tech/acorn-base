@@ -659,11 +659,13 @@ class GuruApiObjectManagementView(GuruApiGroupObjectMixin, GuruApiCreateView):
 		'''	Retrieve the JSON representation of the model schema (processed 
 			as part of options requests).
 		'''
+		schema_omit = getattr(self.model, 'schema_fields_omit', set())
+
 		return {
 			'api': self.model._meta.app_label,
 			'model': self.model._meta.verbose_name,
 			'pk': self.model._meta.pk.name,
-			'fields': [f.name for f in self.model._meta.fields],
+			'fields': [f.name for f in self.model._meta.fields if not f.name in schema_omit],
 			'schema': {
 				f.name: {
 					'verbose_name': f.verbose_name,
@@ -671,7 +673,7 @@ class GuruApiObjectManagementView(GuruApiGroupObjectMixin, GuruApiCreateView):
 					'blank': f.blank,
 					'null': f.null,
 					'editable': f.editable,
-				} for f in self.model._meta.fields
+				} for f in self.model._meta.fields if not f.name in schema_omit
 			},
 		}
 
