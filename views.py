@@ -602,7 +602,11 @@ class GuruApiCreateView(GuruApiBaseView):
 			
 			# Add object data properties to response
 			if callable(self.response_object_data):
-				response[gapicodes.API_OBJECT_DATA].update(self.response_object_data(gobject))
+
+				# Update object data with additional details (creae object data structure if it doesn't exist)
+				object_data = response.get(gapicodes.API_OBJECT_DATA, {})
+				object_data.update(self.response_object_data(gobject))
+				response[gapicodes.API_OBJECT_DATA] = object_data
 			
 			# Add message components to response
 			if callable(self.response_message):
