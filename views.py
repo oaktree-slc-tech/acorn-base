@@ -232,6 +232,31 @@ class GuruApiObjectMixin(object):
 	model = None
 	model_objectid_fieldname = 'pk'
 	response_objectid_fieldname = 'id'
+
+	def getModelPrimaryKeyField(self, instance=None, request=None, vargs=None, vkwargs=None):
+		'''	Retrieve the primary key field for the instance or model class associated with the view
+		'''
+		if not instance and not self.model:
+			raise ConfigurationError('Unable to initialize %s, invalid model reference' % type(self).__name__)
+
+		# Retrieve the meta class associated with the model
+		if instance:
+			meta,modelclass = instance._meta, type(instance)
+		else: meta,modelclass = self.model._meta, self.model
+
+		# If the model is part of an inheritance chain, iterate across the fields in the combined
+		# model instance to locate the first (root) primary key field. The fields should be ordered 
+		# by the inheritance tree with the most distance ancestor's fields first.
+		if meta.parents:
+			for f in meta.get_fields():
+				if f.primary_key:
+					return f
+
+		# Default case: retrieve the primary key via the `pk` attribute of the class.
+		else: return meta.pk
+
+		raise ValueError(
+			'Unable to retrieve primary key field for the provided model %s' % modelclass.__name__)
 	
 	def getModelJsonData(self, instance, request, vargs=None, vkwargs=None):
 		'''	Convert model instance data to JSON (dictionary)
@@ -291,7 +316,7 @@ class GuruApiGroupObjectMixin(GuruApiGroupPaginationMixin):
 		'''
 		data = super(GuruApiGroupObjectMixin, self).getModelJsonData(instance, request, vargs=vargs, vkwargs=vkwargs)
 		if instance and request.method == 'GET':
-			data[instance._meta.pk.name] = instance.pk
+			data[self.getModelPrimaryKeyField(instance=instance).name] = instance.pk
 
 		return data
 
@@ -319,7 +344,6 @@ class GuruApiCoreViewMixin(GuruApiObjectMixin):
 				% (str(type(self)), self.model))
 
 		self.DoesNotExist = self.getDoesNotExist()
-
 
 	def getDoesNotExist(self):
 		'''	Retrieve the DoesNotExist error that should be used for the view
@@ -668,7 +692,7 @@ class GuruApiObjectManagementView(GuruApiGroupObjectMixin, GuruApiCreateView):
 		return {
 			'api': self.model._meta.app_label,
 			'model': self.model._meta.verbose_name,
-			'pk': self.model._meta.pk.name,
+			'pk': self.getModelPrimaryKeyField(request=request, vargs=vargs, vkwargs=vkwargs).name,
 			'fields': [f.name for f in self.model._meta.fields if not f.name in schema_omit],
 			'schema': {
 				f.name: {
@@ -752,14 +776,11 @@ class GuruApiDetailsView(View, GuruApiDetailsMixin, GuruApiCoreViewMixin):
 		self.initCoreViewFeatures()
 
 
-class GuruApiRestView(GuruApiDetailsMixin, GuruApiBaseView):
-	'''Provide API access points to retrieve JSON encoded model data,
-		update/modify, or delete a model instance
 
-		POST : Returns a 400 error, creating models should be done with
-			a dedicated view at a create URL
-		PUT : Update model data
-		GET : Retrieve a JSON encoded version of the model data
+class GuruApiObjectUpdateMixin(object):
+	'''	Mixin object which provides PUT, PATCH, and DELETE methods for updating object properties.
+
+		PUT/PATCH : Update model data
 		DELETE : Remove the object from the database
 
 		@cache_object_argument_name (str, default='gobject'): Most methods within the 
@@ -783,8 +804,6 @@ class GuruApiRestView(GuruApiDetailsMixin, GuruApiBaseView):
 
 		raise OperationError('Unsupported request method: %r' % request.method)
 
-	def post(self, request, objectid, *args, **kwargs): return self.http_method_not_allowed(request)
-
 	def getObject(self, objectid, request=None, vargs=None, vkwargs=None):
 		'''	Retrieve a specific instance of the model. Looks first in the vkwargs to see if 
 			an object has been cached using self.cache_object_argument_name as a key.
@@ -800,8 +819,7 @@ class GuruApiRestView(GuruApiDetailsMixin, GuruApiBaseView):
 			return vkwargs.get(self.cache_object_argument_name)
 
 		# Retrieve object from the database
-		return super(GuruApiRestView, self).getObject(
-			objectid, request=request, vargs=vargs, vkwargs=vkwargs)
+		return super().getObject(objectid, request=request, vargs=vargs, vkwargs=vkwargs)
 
 	def deleteObject(self, instance, request=None, vargs=None, vkwargs=None):
 		''' Remove the object instance.
@@ -823,7 +841,7 @@ class GuruApiRestView(GuruApiDetailsMixin, GuruApiBaseView):
 		# Prevent overwriting a readonly field
 		invalid_keylist = set(udata.keys()).intersection(
 			set(self.rest_readonly_fields))
-		if  len(invalid_keylist) > 0:
+		if len(invalid_keylist) > 0:
 			errorstring_keylist = ', '.join((str(key) for key in invalid_keylist))
 			raise OperationError('Unable to update file keys: %s' 
 				% errorstring_keylist, http_code=400)
@@ -883,4 +901,28 @@ class GuruApiRestView(GuruApiDetailsMixin, GuruApiBaseView):
 		# Remove object
 		self.deleteObject(gobject, request=request, vargs=args, vkwargs=kwargs)
 		return operation_results({}, gapicodes.API_SUCCESS, self.operationCode(request, vargs=args, vkwargs=kwargs))
+
+
+class GuruApiRestView(GuruApiObjectUpdateMixin, GuruApiDetailsMixin, GuruApiBaseView):
+	'''Provide API access points to retrieve JSON encoded model data,
+		update/modify, or delete a model instance
+
+		POST : Returns a 400 error, creating models should be done with
+			a dedicated view at a create URL
+		PUT : Update model data
+		GET : Retrieve a JSON encoded version of the model data
+		DELETE : Remove the object from the database
+
+		@cache_object_argument_name (str, default='gobject'): Most methods within the 
+			the GuruApiRestView provide the view keyword arguments as an input.
+			This provides a mechanism that can be used to cache values from one method
+			for use in another. The view put, post, and delete methods will first
+			attempt to retrieve the object associated with the view from the keyword arguments
+			using the argument name specified by this property before attempting to retrieve
+			the object from the database. This provides a mechanism for child classes
+			to cache values and avoid fetching data from the database unnecessarily.
+	'''
+	def post(self, request, objectid, *args, **kwargs): return self.http_method_not_allowed(request)
+
+	
 		
