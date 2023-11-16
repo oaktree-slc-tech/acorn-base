@@ -5,7 +5,8 @@ import django
 from django.conf import settings
 from django import forms
 from django.contrib import admin
-from django.conf.urls import include, url
+from django.conf.urls import include
+from django.urls import re_path
 from django.http import HttpResponse, HttpResponseBadRequest
 
 from django.db.models import Q
@@ -88,10 +89,10 @@ class GuruModelAdmin(GuruTokenModelAdminMixin, admin.ModelAdmin):
 	def get_urls(self):
 		urls = super(GuruModelAdmin, self).get_urls()
 		guru_urls = [
-			url(r'^(?P<objectid>.+)/admin/managementform/$', 
+			re_path(r'^(?P<objectid>.+)/admin/managementform/$', 
 				self.admin_site.admin_view(never_cache(self.objectManagementForm)),
 				name='%s-%s-object-changeform' % self.app_model_labels),
-			url(r'^(?P<objectid>.+)/admin/objectrow/$', 
+			re_path(r'^(?P<objectid>.+)/admin/objectrow/$', 
 				self.admin_site.admin_view(never_cache(self.objectRowHtml)),
 				name='%s-%s-objectrow' % self.app_model_labels),
 		]
@@ -173,7 +174,7 @@ class SearchModelAdmin(GuruModelAdmin):
 				URL name: {{ appname }}-{{ modelname }}-lookup
 		'''
 		return [
-			url(r'^search/json/$',
+			re_path(r'^search/json/$',
 				self.admin_site.admin_view(self.objectLookup),
 				name='%s-%s-lookup' % self.app_model_labels),
 		]
@@ -234,7 +235,7 @@ class RestModelAdmin(GuruModelAdmin):
 		return [
 			
 			# Create new objects
-			url(r'^api/$',
+			re_path(r'^api/$',
 				api_request(self.object_apiupdate_permission)(GuruApiObjectManagementView.as_view(
 					model=self.model,
 					model_objectid_fieldname=self.objectid_fieldname,
@@ -243,7 +244,7 @@ class RestModelAdmin(GuruModelAdmin):
 				name='%s-%s-apicreate' % self.app_model_labels),
 
 			# Update existing objects
-			url(r'^api/(?P<objectid>.+)/$',
+			re_path(r'^api/(?P<objectid>.+)/$',
 				api_request(self.object_apicreate_permission,
 						allowed_http_methods_url_signature=('GET','DELETE',))(GuruApiRestView.as_view(
 					model=self.model,

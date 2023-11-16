@@ -1,10 +1,13 @@
 # Guru Labs Widget Sets
 import logging
 
+import django
 from django import forms
 from django.conf import settings
 from django.utils.safestring import mark_safe
-from django.utils.encoding import force_text
+if django.VERSION[0] >= 4:
+	from django.utils.encoding import force_str as force_text
+else: from django.utils.encoding import force_text
 from django.utils.html import format_html
 
 from .errors import ConfigurationError

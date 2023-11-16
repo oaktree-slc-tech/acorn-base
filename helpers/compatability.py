@@ -1,5 +1,7 @@
 import django
-from django.utils.http import is_safe_url
+if django.VERSION[0] >= 4:
+	from django.utils.http import url_has_allowed_host_and_scheme as is_safe_url
+else: from django.utils.http import is_safe_url
 
 from django.core.exceptions import PermissionDenied, ObjectDoesNotExist
 from django.views.defaults import page_not_found, permission_denied, bad_request

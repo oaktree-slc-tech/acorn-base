@@ -1,9 +1,12 @@
 import logging
 from decimal import Decimal
 
+import django
 from django import forms
 from django.db.models import Model, Q
-from django.utils.encoding import force_text
+if django.VERSION[0] >= 4:
+	from django.utils.encoding import force_str as force_text
+else: from django.utils.encoding import force_text
 
 from ..db import DJANGO_MODEL_FIELD_MAPPINGS, DJANGO_MODEL_FIELD_CONVERSION
 from ..helpers.utils.general import unique_ordered_sequence
