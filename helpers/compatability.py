@@ -60,3 +60,10 @@ def guru_is_safe_url(url, allowed_hosts=None, require_https=False):
 		and uses a safe scheme).
 	'''
 	return is_safe_url(url, allowed_hosts, require_https=require_https)
+
+
+def guru_is_ajax(request, *args, **kwargs):
+	'''	Test the provided request to determine if it is "AJAX" (XMLHttpRequest)
+	'''
+	return request.META.get('HTTP_X_REQUESTED_WITH') == 'XMLHttpRequest'
+ 
