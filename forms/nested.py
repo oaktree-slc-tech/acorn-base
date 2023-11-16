@@ -1,7 +1,12 @@
 # Guru Labs Nested Forms: Utilities which allow for form instances to be nested inside one another.
 # (For nested model forms see the classes in guru.forms.related.)
 import json, logging, traceback, six
-from collections import Iterable
+
+#Try and except added to keep backwards compatibility with older Python/Django versions
+try:
+    from collections.abc import Iterable
+except ImportError:
+    from collections import Iterable
 
 from django import forms
 from ..helpers import omit, gextend
@@ -17,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 def validate_nested_formdata(forminstance, data_clientid_fieldname=gapicodes.API_CLIENT_ID):
 	''' Validate instances of related models
-		
+
 		@input forminstance (Form instance): Form instance to be validated
 		@Input data_clientid_fieldname (str, default=gapicodes.API_CLIENT_ID):
 			Field name to which the client ID is attached. (Included in error responses.)
@@ -26,19 +31,19 @@ def validate_nested_formdata(forminstance, data_clientid_fieldname=gapicodes.API
 	'''
 	# Validate the form data
 	if forminstance.is_valid(): return None
-	
+
 	# Compile error list
 	errorlist =  { gapicodes.API_ERRORS : json.loads(forminstance.errors.as_json()) }
 	if getattr(forminstance, data_clientid_fieldname, None):
 		# Update error list with object client ID
-		errorlist.update({ data_clientid_fieldname : 
+		errorlist.update({ data_clientid_fieldname :
 			getattr(forminstance, data_clientid_fieldname, None) })
-	
+
 	return errorlist
 
 
 class NestedFormPropertiesMixin(object):
-	'''	Mixin which provides properties for initiailizing nested for subclasses. 
+	'''	Mixin which provides properties for initiailizing nested for subclasses.
 	'''
 
 	formclass = None
@@ -73,7 +78,7 @@ class NestedFormField(forms.Field, NestedFormPropertiesMixin):
 		super(NestedFormField, self).__init__(*args, **omit(kwargs, ('formclass', 'formclass_kwargs')))
 		self.initNestedFormProperties(
 			formclass=kwargs.get('formclass', None), formclass_kwargs=kwargs.get('formclass_kwargs', None))
-		
+
 	def to_python(self, value):
 		'''	Create form instance to validate the field data
 		'''
@@ -91,18 +96,18 @@ class NestedFormField(forms.Field, NestedFormPropertiesMixin):
 		'''	Validate nested form data
 		'''
 		if value is not None:
-			
+
 			try: errorlist = validate_nested_formdata(value)
-			
+
 			except Exception as err:
-				logger.debug(six.u('Unable to validate the nested field data. Error: %s\nTraceback: %s') 
+				logger.debug(six.u('Unable to validate the nested field data. Error: %s\nTraceback: %s')
 					% (err, traceback.format_exc()))
-				
+
 				# Raise validation error
 				errkwargs = { 'code': 'invalid' }
 				if isinstance(err, forms.ValidationError):
 					errkwargs.update({ 'details': ', '.join(err) })
-				
+
 				# Raise validation error
 				raise GuruValidationError(self.error_messages.get('invalid_form_data'), code='invalid')
 
@@ -149,12 +154,12 @@ class MultipleNestedFormField(forms.Field, NestedFormPropertiesMixin):
 					raise forms.ValidationError('At least one set of field data is required', code='required')
 
 				vdata = tuple(filter(lambda v: v is not None, map(lambda formval: validate_nested_formdata(formval), value)))
-			
+
 			# Catch any issues that occurred in form validation
 			except Exception as err:
-				logger.debug(six.u('Unable to validate the nested field data. Error: %s\nTraceback: %s') 
+				logger.debug(six.u('Unable to validate the nested field data. Error: %s\nTraceback: %s')
 					% (err, traceback.format_exc()))
-				
+
 				# Raise validation error
 				errkwargs = { 'code': 'invalid' }
 				if isinstance(err, forms.ValidationError):
