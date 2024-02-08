@@ -21,6 +21,7 @@ from django.conf import settings
 from django.contrib.sites.models import Site
 
 from django.utils.html import urlize
+from django.contrib.sites.shortcuts import get_current_site
 
 from .base import gsetting
 from ..errors import ConfigurationError
@@ -69,10 +70,10 @@ def fetch_site_scheme():
   return scheme
 
 
-def fetch_site_netloc(site_model=Site):
+def fetch_site_netloc(site_model=Site, request=None):
   ''' Return the network location of the site from the current site of the installation
   '''
-  csite = site_model.objects.get_current()
+  csite = get_current_site(request) if request else site_model.objects.get_current()
   netloc = csite.domain
   if getattr(settings, 'SITE_CONNECT_PORT', None):
     netloc = ':'.join((netloc, getattr(settings, 'SITE_CONNECT_PORT')))
@@ -83,7 +84,7 @@ def fetch_site_netloc(site_model=Site):
 def site_fullurl(resource_url='',
     fetch_site_scheme=fetch_site_scheme, fetch_site_netloc=fetch_site_netloc,
     match_site_scheme=gsetting("SITE_CONNECT_MATCH_SITE_SCHEME"),
-    match_site_netloc=gsetting("SITE_CONNECT_MATCH_SITE_NETLOC")):
+    match_site_netloc=gsetting("SITE_CONNECT_MATCH_SITE_NETLOC"), request=None):
   ''' Check the resource url to ensure that it is a fully qualified resource url
     with a connection scheme and domain. If the URL does not contain the needed
     information, it will be taken from the connection scheme (SITE_CONNECT_SCHEME)
@@ -117,16 +118,16 @@ def site_fullurl(resource_url='',
   else: scheme = durl.scheme
 
   # Check for connection domain, read from sites framework if not provided
-  if not durl.netloc: netloc = fetch_site_netloc()
+  if not durl.netloc: netloc = fetch_site_netloc(request=request)
   else: netloc = durl.netloc
 
   # Check that Site Network Location matches for resources from current domain
-  if match_site_netloc and (netloc or '').split(":")[0] in fetch_site_netloc() \
-    and netloc != fetch_site_netloc():
-    netloc = fetch_site_netloc()
+  if match_site_netloc and (netloc or '').split(":")[0] in fetch_site_netloc(request=request) \
+    and netloc != fetch_site_netloc(request=request):
+    netloc = fetch_site_netloc(request=request)
 
   # Check that Site Scheme matches for resources from current domain
-  if match_site_scheme and netloc == fetch_site_netloc() and scheme != fetch_site_scheme():
+  if match_site_scheme and netloc == fetch_site_netloc(request=request) and scheme != fetch_site_scheme():
     scheme = fetch_site_scheme()
 
   return build_url(scheme=scheme, netloc=netloc, path=durl.path,
