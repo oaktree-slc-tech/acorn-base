@@ -43,7 +43,11 @@ class GuruQueryParamFilterFormMixin(GuruQueryParamMixin):
 
 			@returns dict
 		'''
-		return {}
+		fparams = {}
+		if getattr(self.filterform, 'filtermodel', None) is None:
+			fparams['filtermodel'] = self.model
+
+		return fparams
 
 	def getFilterData(self, request=None, vargs=None, vkwargs=None):
 		return self.getQueryStringData(request=request, vargs=vargs, vkwargs=vkwargs)
