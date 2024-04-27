@@ -131,12 +131,26 @@ class GuruFilterView(View, GuruApiRequestMixin):
 		validate_form_data(forminstance)
 		return forminstance
 
+	def getModelJsonData(self, instance, request, vargs=None, vkwargs=None):
+		'''	Convert model instance data to JSON (dictionary).
+
+			@input instance (model instance or None): Model instance for which the data should be converted.
+			@input request (Django requst): Request object
+			@input vargs (tuple, default=None): List of arguments provided to the view processing method
+				(get, put, post, delete).
+			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
+				method (get, put, post, delete).
+		'''
+		return model_to_dict(instance) if instance else {}
+
 	def filterResultJsonData(self, fresult, request=None, vargs=None, vkwargs=None):
-		'''	Transform the filter result to a dict which can be serialized by json.dumps
+		'''	(DEPRECATED) Transform the filter result to a dict which can be serialized by json.dumps
+			Should use getModelJsonData preferentially.
+
 			@input fresult (django.models.Model): Filter result to serialize
 			@returns dict
 		'''
-		return model_to_dict(fresult)
+		return self.getModelJsonData(fresult, request=request, vargs=vargs, vkwargs=vkwargs)
 
 	def filterResults(self, filterforminstance, request=None, vargs=None, vkwargs=None):
 		'''	Retrieve the filter results from the filte rform
@@ -149,10 +163,10 @@ class GuruFilterView(View, GuruApiRequestMixin):
 			@input vkwargs (dict, default=None): List of keyword arguments provided to the view processing
 				method (get, put, post, delete).
 		'''
-		return map(
+		return list(map(
 			lambda filterresult: self.filterResultJsonData(filterresult, request, vargs=vargs, vkwargs=vkwargs),
 			filterforminstance.execute_filter() if self.filter_results_limit is None \
-				else filterforminstance.execute_filter()[:self.filter_results_limit])
+				else filterforminstance.execute_filter()[:self.filter_results_limit]))
 
 	def post(self, request, *args, **kwargs):
 		'''	Proces a filter request
