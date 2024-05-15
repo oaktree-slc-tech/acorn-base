@@ -118,10 +118,19 @@ class GuruFilterView(View, GuruApiRequestMixin):
 		if not self.filterform:
 			raise ConfigurationError('No filter form class defined for the view')
 
+	def getFilterFormParams(self, request=None, vargs=None, vkwargs=None):
+		'''	Retrieve view or request parameters which should be added to the filter form
+			initialization parameters.
+
+			@returns dict
+		'''
+		return {}
+
 	def getFilterForm(self, request, filter_data, vargs=None, vkwargs=None):
 		'''	Create the filter form instance which should be used for data validation
 		'''
-		return self.filterform(filter_data, self.getRequestFileData(request, vargs=vargs, vkwargs=vkwargs))
+		return self.filterform(filter_data, self.getRequestFileData(request, vargs=vargs, vkwargs=vkwargs),
+			**self.getFilterFormParams(request=request, vargs=vargs, vkwargs=vkwargs))
 
 	def validateFilterData(self, request, filter_data, vargs=None, vkwargs=None):
 		'''	Validate the filter data form a REST request
