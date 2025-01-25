@@ -1,9 +1,6 @@
 [submodule "auth"]
 	path = auth
 	url = https://code.oak-tree.tech/guru-labs/guru.auth.git
-[submodule "docs"]
-	path = docs
-	url = https://code.oak-tree.tech/django-apps/guru.wiki.git
 [submodule "helpers/utils"]
 	path = helpers/utils
 	url = https://code.oak-tree.tech/guru-labs/guru-utils.git
