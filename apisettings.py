@@ -1,3 +1,9 @@
+import os
+
+# Package Paths
+PACKAGE_ROOT = os.path.dirname(__file__)
+STYLES_ROOT = os.path.join(PACKAGE_ROOT, 'styles')
+
 # Date String Formats
 DATESTRING_MONTH_DAY = '%Y-%m-%d'
 DATESTRING_MONTH_DAY_US = '%m/%d/%Y'
