@@ -1,3 +1,27 @@
+''' Base Django views for the Guru and Acorn web frameworks. These view classes are part
+	of a larger framework to help facilitate the creation of REST-like APIs efficiently.
+
+	Within the Acorn framework, the view layer helps to orchestrate workflow. They accept
+	requests, transform the incoming data (via form instances) into a format that can be 
+	validated, persist the data back to database (also via form instances), and structure responses.
+	Refer to https://code.oak-tree.tech/django-apps/guru/-/wikis/dev.data-models
+	for additional detail.
+
+	The view classes within this "base" module provide the core functionality of the framework
+	and are primarily utilized for building interfaces which consume with the Django ORM. 
+	There are two primary view classes:
+
+	*	Management views: which manage "collections" of objects and provide methods to list,
+		filter/search, and create new instances. A management view typicaly provides the root of
+		related operations. Example: `/object/`
+	* 	REST views: which support operations for an individual model and provide the ability to
+		retrieve details, update attributes, and remove an object instance. It is typically
+		part of a resource tree and includes an object ID parameter in the URL. Example:
+		`/object/{ object-id }`.
+
+	View instances can be customized through their workflows and "lifecycle hooks." Refer to
+	https://code.oak-tree.tech/django-apps/guru/-/wikis/dev.view-workflow for additional detail.
+'''
 import json, traceback, logging, six, django
 from collections import namedtuple
 
@@ -11,17 +35,17 @@ from django.views.defaults import permission_denied, page_not_found, server_erro
 
 from django.forms.models import model_to_dict
 
-from .auth import secure_signature_cleanup
+from ..auth import secure_signature_cleanup
 
-from .helpers import each, assignkey, parse_request, operation_results, GuruLabsJsonEncoder
-from .helpers.compatability import guru_page_not_found
-from .errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError, GuruFormError, \
+from ..helpers import each, assignkey, parse_request, operation_results, GuruLabsJsonEncoder
+from ..helpers.compatability import guru_page_not_found
+from ..errors import OperationError, AuthError, ConfigurationError, ConnectionError, ParseError, GuruFormError, \
 	ApiPaginationError, operation_error
-from .forms.helpers import validate_form_data
+from ..forms.helpers import validate_form_data
 
-from . import apisettings as gapicodes
-from .helpers.utils import apisettings as gutilsapi
-from .helpers.utils import apisettings as gcapicodes
+from .. import apisettings as gapicodes
+from ..helpers.utils import apisettings as gutilsapi
+from ..helpers.utils import apisettings as gcapicodes
 
 logger = logging.getLogger(__name__)
 
